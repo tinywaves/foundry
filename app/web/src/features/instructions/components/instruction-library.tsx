@@ -275,7 +275,6 @@ function InstructionLibraryItem({
                 className="
                   -my-1.5 shrink-0 text-muted-foreground opacity-0
                   transition-opacity
-                  group-focus-within:opacity-100
                   group-hover:opacity-100
                   focus-visible:opacity-100
                   data-popup-open:opacity-100

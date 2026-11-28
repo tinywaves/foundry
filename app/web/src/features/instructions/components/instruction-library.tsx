@@ -1,12 +1,17 @@
 import { useDraggable } from '@dnd-kit/core';
 import type { Instruction } from '@dhzh/foundry-shared';
 import {
+  EllipsisIcon,
   FileTextIcon,
   GripVerticalIcon,
   PencilIcon,
   RotateCwIcon,
   Trash2Icon,
 } from 'lucide-react';
+import type {
+  ComponentType,
+  ReactNode,
+} from 'react';
 import {
   useRef,
   useState,
@@ -22,6 +27,12 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   Popover,
   PopoverContent,
@@ -211,6 +222,13 @@ function InstructionLibraryItem({
     },
   });
 
+  function requestDelete() {
+    const anchor = rowRef.current;
+    if (anchor) {
+      onRequestDelete(anchor);
+    }
+  }
+
   return (
     <ContextMenu>
       <ContextMenuTrigger
@@ -224,7 +242,7 @@ function InstructionLibraryItem({
             data-instruction-id={instruction.id}
             className={cn(
               `
-                flex cursor-grab items-center gap-2 px-3 py-2.5
+                group flex cursor-grab items-center gap-2 py-2.5 pr-1 pl-3
                 hover:bg-muted/40
                 active:cursor-grabbing
               `,
@@ -254,31 +272,109 @@ function InstructionLibraryItem({
             {instruction.name}
           </span>
         </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={(
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={t('instructions.actionsAria', {
+                  name: instruction.name,
+                })}
+                className="
+                  -my-1.5 shrink-0 text-muted-foreground opacity-0
+                  transition-opacity
+                  group-focus-within:opacity-100
+                  group-hover:opacity-100
+                  focus-visible:opacity-100
+                  data-popup-open:opacity-100
+                  [@media(hover:none)]:opacity-100
+                "
+                onKeyDown={(event) => {
+                  event.stopPropagation();
+                }}
+                onMouseDown={(event) => {
+                  event.stopPropagation();
+                }}
+                onPointerDown={(event) => {
+                  event.stopPropagation();
+                }}
+                onTouchStart={(event) => {
+                  event.stopPropagation();
+                }}
+              />
+            )}
+          >
+            <EllipsisIcon />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-40">
+            <InstructionMenuItems
+              Item={DropdownMenuItem}
+              isAssignmentStateReady={isAssignmentStateReady}
+              isInUse={isInUse}
+              onDelete={requestDelete}
+              onEdit={onEdit}
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
       </ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem onClick={onEdit}>
-          <PencilIcon />
-          <span>{t('instructions.edit')}</span>
-        </ContextMenuItem>
-        <ContextMenuItem
-          variant="destructive"
-          disabled={!isAssignmentStateReady || isInUse}
-          onClick={() => {
-            const anchor = rowRef.current;
-            if (anchor) {
-              onRequestDelete(anchor);
-            }
-          }}
-        >
-          <Trash2Icon />
-          <span>{t('instructions.delete')}</span>
-          {isInUse && (
-            <span className="ml-auto text-[10px] text-muted-foreground">
-              {t('instructions.inUse')}
-            </span>
-          )}
-        </ContextMenuItem>
+        <InstructionMenuItems
+          Item={ContextMenuItem}
+          isAssignmentStateReady={isAssignmentStateReady}
+          isInUse={isInUse}
+          onDelete={requestDelete}
+          onEdit={onEdit}
+        />
       </ContextMenuContent>
     </ContextMenu>
+  );
+}
+
+type InstructionMenuItem = ComponentType<{
+  variant?: 'default' | 'destructive';
+  disabled?: boolean;
+  onClick?: () => void;
+  children?: ReactNode;
+}>;
+
+interface InstructionMenuItemsProps {
+  Item: InstructionMenuItem;
+  isAssignmentStateReady: boolean;
+  isInUse: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+function InstructionMenuItems({
+  Item,
+  isAssignmentStateReady,
+  isInUse,
+  onEdit,
+  onDelete,
+}: InstructionMenuItemsProps) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <Item onClick={onEdit}>
+        <PencilIcon />
+        <span>{t('instructions.edit')}</span>
+      </Item>
+      <Item
+        variant="destructive"
+        disabled={!isAssignmentStateReady || isInUse}
+        onClick={onDelete}
+      >
+        <Trash2Icon />
+        <span>{t('instructions.delete')}</span>
+        {isInUse && (
+          <span className="ml-auto text-[10px] text-muted-foreground">
+            {t('instructions.inUse')}
+          </span>
+        )}
+      </Item>
+    </>
   );
 }

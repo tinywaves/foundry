@@ -1,20 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import {
-  chmodSync,
-  closeSync,
-  existsSync,
-  fsyncSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync } from 'node:fs';
 import os from 'node:os';
-import path from 'node:path';
-import process from 'node:process';
 import type {
   Agent,
   AgentInstructionsRecord,
@@ -22,16 +7,12 @@ import type {
 } from '@dhzh/foundry-shared';
 
 import { openPath } from '../../lib/open-path';
-import { syncDirectory } from '../../storage/files';
 import type { FoundryStorage } from '../../storage/store';
 import { InstructionsService } from '../instructions/service';
 import { AgentError } from './contracts';
 import { getAgentDefinitions } from './definitions';
 import type { AgentDefinition } from './definitions';
-import {
-  removeInstructionBlocks,
-  renderInstructionDocument,
-} from './document';
+import { writeAgentInstructionDocument } from './external-file';
 import {
   getAgentRecord,
   listAgentRecords,
@@ -83,24 +64,6 @@ export class AgentsService {
     });
   }
 
-  private writeAgentDocument(
-    definition: AgentDefinition,
-    contents: string[],
-    isRemoval: boolean,
-  ): void {
-    const hasFile = existsSync(definition.filePath);
-    if (isRemoval && !hasFile) {
-      return;
-    }
-    const existing = hasFile
-      ? readFileSync(definition.filePath, 'utf8')
-      : '';
-    const next = isRemoval
-      ? removeInstructionBlocks(existing)
-      : renderInstructionDocument(existing, contents);
-    writeExternalTextAtomic(definition.filePath, next);
-  }
-
   list(): Agent[] {
     const records = new Map(
       listAgentRecords(this.storage).map((record) => [record.id, record]),
@@ -121,7 +84,7 @@ export class AgentsService {
       const current = record.instructions;
       const isEnabled = instructionIds.length > 0 && current.enabled;
       if (current.enabled) {
-        this.writeAgentDocument(
+        writeAgentInstructionDocument(
           definition,
           instructions.map(({ content }) => content),
           instructionIds.length === 0,
@@ -158,13 +121,13 @@ export class AgentsService {
           );
         }
         const instructions = this.readAssignedInstructions(current.instructionIds);
-        this.writeAgentDocument(
+        writeAgentInstructionDocument(
           definition,
           instructions.map(({ content }) => content),
           false,
         );
       } else {
-        this.writeAgentDocument(definition, [], true);
+        writeAgentInstructionDocument(definition, [], true);
       }
 
       const updatedAt = Date.now();
@@ -194,7 +157,7 @@ export class AgentsService {
         );
       }
       const instructions = this.readAssignedInstructions(current.instructionIds);
-      this.writeAgentDocument(
+      writeAgentInstructionDocument(
         definition,
         instructions.map(({ content }) => content),
         false,
@@ -250,30 +213,4 @@ function defaultRecord(id: string): AgentRecord {
       updatedAt: now,
     },
   };
-}
-
-function writeExternalTextAtomic(filename: string, contents: string): void {
-  const directory = path.dirname(filename);
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
-  const mode = existsSync(filename)
-    ? statSync(filename).mode & 0o777
-    : 0o600;
-  const temporary = `${filename}.${randomUUID()}.tmp`;
-
-  try {
-    const fd = openSync(temporary, 'wx', mode);
-    try {
-      if (process.platform !== 'win32') {
-        chmodSync(temporary, mode);
-      }
-      writeFileSync(fd, contents);
-      fsyncSync(fd);
-    } finally {
-      closeSync(fd);
-    }
-    renameSync(temporary, filename);
-    syncDirectory(directory);
-  } finally {
-    rmSync(temporary, { force: true });
-  }
 }

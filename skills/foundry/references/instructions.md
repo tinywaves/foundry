@@ -156,23 +156,15 @@ foundry instructions delete <id>
 ```
 
 The command removes the instruction Markdown file and prints the deleted record
-as JSON. It does not remove assignments first.
-
-Deletion is allowed only when no agent assignment references the ID. If any
-assignment still contains it, the command fails with `INSTRUCTION_IN_USE` and
-leaves the file unchanged. Clear the instruction from every agent before
-retrying:
+as JSON. It also removes the ID from every agent assignment. If an affected
+agent is enabled, its managed block is rewritten with the remaining
+instructions. Removing the last assigned instruction turns that agent off and
+removes its managed block.
 
 ```bash
-foundry agents instructions list
-foundry agents instructions assign chatgpt --instructions <remaining-ids>
-foundry agents instructions assign claude-code --instructions ""
 foundry instructions delete <id>
+foundry agents instructions list
 ```
-
-Use `--instructions ""` when the agent should have no instructions. Otherwise
-pass the remaining IDs in their existing order. If an agent is enabled, that
-assignment update also rewrites or removes its managed block.
 
 A missing or malformed ID fails with `INSTRUCTION_NOT_FOUND`.
 
@@ -302,7 +294,6 @@ updatedAt: 1795801802798
 | --- | --- | --- |
 | `INVALID_INSTRUCTION_INPUT` | Empty name/content, over-limit value, or invalid input shape | Fix the argument and retry |
 | `INSTRUCTION_NOT_FOUND` | The ID is missing, malformed, or no longer stored | Run `foundry instructions list` and use a current ID |
-| `INSTRUCTION_IN_USE` | At least one agent assignment still contains the instruction | Run `foundry agents instructions list`, clear the ID from every agent, then retry |
 | CLI reports a missing required option | `--name` or `--content` omitted | Add both flags |
 | `Invalid instruction file: ...` | A stored Markdown file is malformed or its ID/filename mismatch | Inspect that file in `<home>/.foundry/instructions`; do not guess which record is broken |
 | Created instruction is not active in an agent | Creation does not assign or enable it | Use `agents instructions assign` and `enable` |

@@ -2,7 +2,6 @@ import type { Context } from 'hono';
 import { Hono } from 'hono';
 
 import {
-  InstructionInUseError,
   InstructionInputError,
   InstructionNotFoundError,
   parseCreateInstructionInput,
@@ -69,9 +68,5 @@ function instructionError(c: Context, error: unknown) {
   if (error instanceof InstructionNotFoundError) {
     return c.json({ error: { code: error.code, message: error.message } }, 404);
   }
-  if (error instanceof InstructionInUseError) {
-    return c.json({ error: { code: error.code, message: error.message } }, 409);
-  }
-
   throw error;
 }

@@ -184,10 +184,10 @@ it('gets and updates one instruction through the service and API', async () => {
   }
 });
 
-it('deletes unused instructions but refuses assigned instructions', async () => {
+it('deletes instructions and detaches them from every agent', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-instructions-delete-'));
   const storage = openFoundryStorage(directory);
-  const service = new InstructionsService(storage);
+  const service = new InstructionsService(storage, directory);
   const agentsService = new AgentsService(storage, service, directory);
   const app = createApiApp(storage, {
     agentsService,
@@ -221,32 +221,52 @@ it('deletes unused instructions but refuses assigned instructions', async () => 
       },
     });
 
-    const assigned = service.create({
-      name: 'Assigned',
-      content: '# Assigned',
+    const first = service.create({
+      name: 'First',
+      content: '# First',
     });
-    const assignResponse = await app.request(
-      '/api/agents/chatgpt/instructions',
-      {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ instructionIds: [assigned.id] }),
-      },
-    );
-    expect(assignResponse.status).toBe(200);
+    const second = service.create({
+      name: 'Second',
+      content: '# Second',
+    });
+    agentsService.updateInstructions('chatgpt', [first.id, second.id]);
+    agentsService.setEnabled('chatgpt', true);
+    const filePath = join(directory, '.codex', 'AGENTS.md');
+    expect(await readFile(filePath, 'utf8')).toContain('# First');
 
-    const inUseResponse = await app.request(
-      `/api/instructions/${assigned.id}`,
+    const firstDeletionResponse = await app.request(
+      `/api/instructions/${first.id}`,
       { method: 'DELETE' },
     );
-    expect(inUseResponse.status).toBe(409);
-    expect(await inUseResponse.json()).toEqual({
-      error: {
-        code: 'INSTRUCTION_IN_USE',
-        message: 'Instruction is assigned to: chatgpt',
-      },
+    expect(firstDeletionResponse.status).toBe(204);
+    expect(agentsService.list()).toContainEqual({
+      id: 'chatgpt',
+      name: 'ChatGPT',
+      icon: 'openai',
+      instructionFile: '~/.codex/AGENTS.md',
+      enabled: true,
+      instructionIds: [second.id],
     });
-    expect(service.get(assigned.id)).toEqual(assigned);
+    const rewritten = await readFile(filePath, 'utf8');
+    expect(rewritten).toContain('# Second');
+    expect(rewritten).not.toContain('# First');
+
+    const secondDeletionResponse = await app.request(
+      `/api/instructions/${second.id}`,
+      { method: 'DELETE' },
+    );
+    expect(secondDeletionResponse.status).toBe(204);
+    expect(agentsService.list()).toContainEqual({
+      id: 'chatgpt',
+      name: 'ChatGPT',
+      icon: 'openai',
+      instructionFile: '~/.codex/AGENTS.md',
+      enabled: false,
+      instructionIds: [],
+    });
+    const cleared = await readFile(filePath, 'utf8');
+    expect(cleared).not.toContain('# Second');
+    expect(cleared).not.toContain('foundry:instructions');
   } finally {
     storage.close();
     await rm(directory, { recursive: true, force: true });

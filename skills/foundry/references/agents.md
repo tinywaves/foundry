@@ -117,9 +117,9 @@ Rules:
 - Assigning while the agent is enabled rewrites the managed block immediately.
 - Clearing the final instruction also turns the agent off and removes the
   managed block.
-- An instruction cannot be deleted while any agent assignment references its
-  ID. Clear it from every agent first; otherwise deletion fails with
-  `INSTRUCTION_IN_USE`.
+- Deleting an instruction removes its ID from every agent assignment and
+  rewrites enabled agents with the remaining instructions. Removing the last
+  assignment turns that agent off and removes its managed block.
 
 ## Apply and remove
 

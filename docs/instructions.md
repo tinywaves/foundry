@@ -5,9 +5,10 @@
 Instructions is an implemented feature with a Web page and CLI command. The Web
 page is `#/library/instructions`. It renders the stored instructions newest
 first and exposes creation through a page-header action. The list has loading,
-empty, and error states. Selecting a row opens the edit dialog directly.
-Right-clicking a row opens Edit and Delete actions. Delete is disabled while any
-agent assignment references the instruction.
+empty, and error states. Selecting a row opens the edit dialog directly. Each
+row has an actions menu with Edit and Delete; right-clicking the row opens the
+same actions. Delete is always available and detaches the instruction from every
+agent.
 
 A shared editor dialog handles both creation and editing. It requires a name
 and Markdown content and uses one fixed-height Monaco source area, so switching
@@ -49,7 +50,7 @@ are Unix epoch milliseconds (`number`); they are not ISO date strings.
 | `GET /api/instructions/:id` | One instruction, or `404 INSTRUCTION_NOT_FOUND` |
 | `POST /api/instructions` | Created instruction with status `201` |
 | `PUT /api/instructions/:id` | Updated instruction, or `404 INSTRUCTION_NOT_FOUND` |
-| `DELETE /api/instructions/:id` | `204` after removing an unused instruction |
+| `DELETE /api/instructions/:id` | `204` after removing the instruction and detaching it from agents |
 
 `POST` and `PUT` accept `{ "name": string, "content": string }`. Validation
 errors return status `400` with Foundry's standard JSON error envelope and code
@@ -62,11 +63,12 @@ Updating writes the instruction Markdown file atomically. It does not rewrite
 enabled agent instruction files; those files keep the previous composed block
 until the affected agent is reapplied or re-enabled.
 
-Deleting removes the instruction Markdown file. It returns
-`409 INSTRUCTION_IN_USE` while any agent assignment contains the instruction.
-The usage check and file removal run in one storage transaction, so an
-assignment cannot race a deletion. Missing IDs return
-`404 INSTRUCTION_NOT_FOUND`.
+Deleting removes the instruction Markdown file and removes its ID from every
+agent assignment. Enabled agents are rewritten immediately with their remaining
+instructions; when the deleted instruction was the last assignment, the agent
+is disabled and its managed block is removed. Agent cleanup and file removal run
+in one storage transaction, so an assignment cannot race a deletion. Missing IDs
+return `404 INSTRUCTION_NOT_FOUND`.
 
 ## File storage
 
@@ -144,16 +146,16 @@ foundry instructions edit <id> \
 Both edit arguments are required. Edit uses the same name and content validation
 as creation and prints the updated record.
 
-Delete an unused instruction:
+Delete an instruction and detach it from every agent:
 
 ```bash
 foundry instructions delete <id>
 ```
 
-The command prints the deleted record. It fails with `INSTRUCTION_IN_USE` while
-any agent assignment references the ID; clear those assignments first with
-`foundry agents instructions assign <agent> --instructions ""` or by assigning
-the remaining IDs.
+The command prints the deleted record. It removes the ID from all agent
+assignments. If an affected agent is enabled, its managed block is rewritten
+with the remaining instructions; removing the final instruction also turns the
+agent off and removes the block.
 
 ## Backup boundary
 

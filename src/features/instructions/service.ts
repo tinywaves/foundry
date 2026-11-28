@@ -1,11 +1,9 @@
+import os from 'node:os';
 import type { CreateInstructionInput, Instruction } from '@dhzh/foundry-shared';
 
-import { listAgentIdsUsingInstruction } from '../agents/repository';
+import { detachInstructionFromAgents } from '../agents/detach';
 import type { FoundryStorage } from '../../storage/store';
-import {
-  InstructionInUseError,
-  InstructionNotFoundError,
-} from './contracts';
+import { InstructionNotFoundError } from './contracts';
 import {
   createInstruction,
   getInstruction,
@@ -15,7 +13,10 @@ import {
 } from './repository';
 
 export class InstructionsService {
-  constructor(private readonly storage: FoundryStorage) {}
+  constructor(
+    private readonly storage: FoundryStorage,
+    private readonly homeDirectory = os.homedir(),
+  ) {}
 
   list(): Instruction[] {
     return listInstructions(this.storage);
@@ -47,10 +48,7 @@ export class InstructionsService {
       if (!instruction) {
         throw new InstructionNotFoundError(id);
       }
-      const agentIds = listAgentIdsUsingInstruction(this.storage, id);
-      if (agentIds.length > 0) {
-        throw new InstructionInUseError(agentIds);
-      }
+      detachInstructionFromAgents(this.storage, id, this.homeDirectory);
       if (removeInstructionFile(id, this.storage) === 'missing') {
         throw new InstructionNotFoundError(id);
       }

@@ -172,9 +172,9 @@ Keep CLI and server responsibilities separate:
   cards on the right; narrow layouts stack them. The instruction list renders
   names newest first with loading, empty, and error states. Selecting a row
   opens the shared create/edit dialog directly with a fixed-height Markdown
-  editor. Right-clicking a row opens Edit and Delete actions; Delete is disabled
-  while any agent assignment references the instruction. The Web UI edits
-  Markdown source and does not render Markdown.
+  editor. Each row exposes Edit and Delete through an actions menu and a
+  right-click menu; Delete detaches the instruction from every agent. The Web UI
+  edits Markdown source and does not render Markdown.
 - Agent cards show the fixed file path, an apply switch, and Reapply. Dragging an
   instruction into an agent adds it once; assigned rows can be reordered by drag
   and removed individually. Use `@lobehub/icons-static-svg` for OpenAI and Claude
@@ -251,8 +251,10 @@ API development servers. Rebuild `dist` to test production static serving.
 - Store instructions as individual Markdown files in `instructions/`. Each file
   uses YAML frontmatter for `id`, `name`, `createdAt`, and `updatedAt`, followed
   by the untouched Markdown content. An absent directory means an empty list.
-- Delete an instruction only when no agent profile references its ID. Keep the
-  usage check and Markdown file removal in one storage transaction.
+- Deleting an instruction removes its ID from every agent profile. Keep agent
+  cleanup and Markdown file removal in one storage transaction. Rewrite enabled
+  agent documents immediately, and disable an agent when its last assignment is
+  removed.
 - Store agent profiles as individual JSON records in `agents/`. The fixed ID is
   top-level; the `instructions` capability contains ordered instruction IDs,
   enabled state, and timestamps. Future capabilities can add sibling namespaces
@@ -330,8 +332,8 @@ For instruction changes, create one with
 verify the returned JSON and Markdown file, then exercise
 `foundry instructions list`, `foundry instructions get`, and
 `foundry instructions edit`. Exercise `GET`, `POST`, `PUT`, and `DELETE` on
-`/api/instructions` in behavioral tests, including the `INSTRUCTION_IN_USE`
-response while an agent assignment references the ID.
+`/api/instructions` in behavioral tests, including deleting an assigned
+instruction and verifying the agent assignment and enabled file are updated.
 
 For agent orchestration changes, use temporary `HOME` and exercise assignment,
 enable, reorder, reapply, disable, missing-file creation, and malformed-marker

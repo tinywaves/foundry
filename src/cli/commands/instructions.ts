@@ -103,7 +103,7 @@ const edit = defineCommand({
 const remove = defineCommand({
   meta: {
     name: 'delete',
-    description: 'Delete an unused instruction by ID',
+    description: 'Delete an instruction and remove it from every agent',
   },
   args: {
     id: {

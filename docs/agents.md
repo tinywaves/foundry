@@ -42,9 +42,11 @@ Editing an instruction updates the stored instruction only. Enabled agent files
 keep the content from their previous write until the affected agent is
 reapplied or re-enabled.
 
-An instruction cannot be deleted while any agent assignment references its ID.
-Clear it from every agent first; the API returns `409 INSTRUCTION_IN_USE` and
-leaves the Markdown file unchanged.
+Deleting an instruction removes its ID from every agent assignment. Enabled
+agents are rewritten immediately with their remaining instructions; when the
+deleted instruction was the last assignment, the agent is disabled and its
+managed block is removed. Deleting an instruction never requires clearing agent
+assignments first.
 
 ## API
 
@@ -165,7 +167,9 @@ directory uses `0700` on POSIX.
 
 - `src/features/agents/definitions.ts`: fixed agent IDs, names, icons, and paths
 - `src/features/agents/document.ts`: block rendering and cleanup rules
-- `src/features/agents/service.ts`: orchestration and external file writes
+- `src/features/agents/external-file.ts`: external document writes
+- `src/features/agents/detach.ts`: instruction deletion cleanup across agents
+- `src/features/agents/service.ts`: orchestration and external file updates
 - `src/features/agents/repository.ts`: assignment record persistence
 - `src/features/agents/routes.ts`: API routes
 - `src/cli/commands/agents.ts`: `foundry agents` command group

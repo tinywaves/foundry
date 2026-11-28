@@ -226,7 +226,7 @@ it('reports missing instructions through the CLI', async () => {
   }
 });
 
-it('deletes unused CLI instructions and refuses assigned ones', async () => {
+it('deletes CLI instructions and detaches them from agents', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-instruction-delete-'));
   stubHome(directory);
   const previousExitCode = process.exitCode;
@@ -264,36 +264,19 @@ it('deletes unused CLI instructions and refuses assigned ones', async () => {
       assigned.id,
     ]);
 
-    const errors: string[] = [];
-    const error = vi.spyOn(console, 'error').mockImplementation((value: unknown) => {
-      errors.push(String(value));
-    });
-    try {
-      process.exitCode = undefined;
-      await runCommand(createFoundryCommand(), {
-        rawArgs: ['instructions', 'delete', assigned.id],
-      });
-      expect(process.exitCode).toBe(1);
-      expect(JSON.parse(errors.join(''))).toMatchObject({
-        error: { code: 'INSTRUCTION_IN_USE' },
-      });
-    } finally {
-      error.mockRestore();
-    }
-    expect(existsSync(
-      join(directory, '.foundry', 'instructions', `${assigned.id}.md`),
-    )).toBe(true);
-
-    await runJsonCommand([
-      'agents',
-      'instructions',
-      'assign',
-      'chatgpt',
-      '--instructions',
-      '',
-    ]);
     expect(await runJsonCommand(['instructions', 'delete', assigned.id]))
       .toMatchObject({ id: assigned.id });
+    expect(existsSync(
+      join(directory, '.foundry', 'instructions', `${assigned.id}.md`),
+    )).toBe(false);
+    expect(await runJsonCommand(['agents', 'list'])).toContainEqual({
+      id: 'chatgpt',
+      name: 'ChatGPT',
+      icon: 'openai',
+      instructionFile: '~/.codex/AGENTS.md',
+      enabled: false,
+      instructionIds: [],
+    });
   } finally {
     process.exitCode = previousExitCode;
     vi.unstubAllEnvs();

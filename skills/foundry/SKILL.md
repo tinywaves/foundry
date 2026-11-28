@@ -204,9 +204,10 @@ Use `--no-open` to start the same local server without opening a browser. It
 prints the URL and serves the UI on port `11111`. Instructions and Settings are
 the implemented Web features. The Instructions page is at
 `#/library/instructions` and supports creation, direct source editing, and
-agent assignment. Right-clicking an instruction row exposes Edit and Delete;
-Delete is disabled while an agent assignment uses the instruction. The Web UI
-edits Markdown source and does not render it.
+agent assignment. Each instruction row exposes Edit and Delete through its
+actions menu or a right-click. Delete removes the instruction from every agent
+and updates enabled agent files. The Web UI edits Markdown source and does not
+render it.
 Settings routes are documented in
 [Settings](references/settings.md#web-ui-synchronization).
 
@@ -216,8 +217,9 @@ Settings routes are documented in
   [Encrypted backups](references/backups.md) before running it.
 - Encrypted backups include instructions and agent assignments, but not the
   external agent instruction files. Reapply enabled agents after import.
-- Deleting an instruction is rejected with `INSTRUCTION_IN_USE` while any agent
-  assignment references its ID. Clear those assignments first.
+- Deleting an instruction removes it from every agent assignment. Enabled agents
+  are rewritten immediately; removing the last assigned instruction also
+  disables that agent and removes its managed block.
 - Enabling an agent overwrites Foundry's managed block. Reapply is the recovery
   path after manual or malformed edits inside that block.
 - The agent output paths are fixed. No command accepts an arbitrary destination

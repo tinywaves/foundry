@@ -1,4 +1,7 @@
-import type { Instruction } from '@dhzh/foundry-shared';
+import type {
+  Agent,
+  Instruction,
+} from '@dhzh/foundry-shared';
 import {
   DndContext,
   DragOverlay,
@@ -47,12 +50,12 @@ import {
   isAssignedInstructionDragId,
   isLibraryInstructionDragData,
 } from '@/features/agents/drag';
-import { useAgents } from '@/features/agents/state/use-agents';
-
 import {
-  deleteInstruction,
-  InstructionApiError,
-} from './api';
+  agentsQueryKey,
+  useAgents,
+} from '@/features/agents/state/use-agents';
+
+import { deleteInstruction } from './api';
 import { InstructionLibrary } from './components/instruction-library';
 import InstructionEditorDialog from './components/instruction-editor-dialog';
 import { preloadMarkdownEditor } from './components/markdown-editor-loader';
@@ -140,12 +143,6 @@ export function InstructionsPage() {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
-  const assignedInstructionIds = useMemo(
-    () => new Set(
-      agentState.agents.flatMap(({ instructionIds }) => instructionIds),
-    ),
-    [agentState.agents],
-  );
   const instructionsById = useMemo(
     () => new Map(
       instructionState.instructions.map((instruction) => [
@@ -173,16 +170,25 @@ export function InstructionsPage() {
         instructionsQueryKey,
         (current) => current?.filter(({ id }) => id !== instruction.id),
       );
+      queryClient.setQueryData<Agent[]>(
+        agentsQueryKey,
+        (current) => current?.map((agent) => {
+          const instructionIds = agent.instructionIds.filter(
+            (id) => id !== instruction.id,
+          );
+          return {
+            ...agent,
+            instructionIds,
+            enabled: instructionIds.length > 0 && agent.enabled,
+          };
+        }),
+      );
       void queryClient.invalidateQueries({ queryKey: instructionsQueryKey });
+      void queryClient.invalidateQueries({ queryKey: agentsQueryKey });
       toast.success(t('instructions.deleted'));
     },
-    onError: (error) => {
-      toast.error(t(
-        error instanceof InstructionApiError
-        && error.code === 'INSTRUCTION_IN_USE'
-          ? 'instructions.deleteInUse'
-          : 'instructions.deleteError',
-      ));
+    onError: () => {
+      toast.error(t('instructions.deleteError'));
     },
   });
 
@@ -326,11 +332,7 @@ export function InstructionsPage() {
             "
           >
             <InstructionLibrary
-              assignedInstructionIds={assignedInstructionIds}
               instructions={instructionState.instructions}
-              isAssignmentStateReady={
-                !agentState.isLoading && !agentState.isError
-              }
               isLoading={instructionState.isLoading}
               isError={instructionState.isError}
               onRetry={() => {

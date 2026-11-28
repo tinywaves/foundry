@@ -42,9 +42,7 @@ import { libraryInstructionDragId } from '@/features/agents/drag';
 import { cn } from '@/lib/utils';
 
 interface InstructionLibraryProps {
-  assignedInstructionIds: ReadonlySet<string>;
   instructions: Instruction[];
-  isAssignmentStateReady: boolean;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
@@ -59,9 +57,7 @@ interface PendingDelete {
 }
 
 export function InstructionLibrary({
-  assignedInstructionIds,
   instructions,
-  isAssignmentStateReady,
   isLoading,
   isError,
   onRetry,
@@ -122,8 +118,6 @@ export function InstructionLibrary({
           <InstructionLibraryItem
             key={instruction.id}
             instruction={instruction}
-            isAssignmentStateReady={isAssignmentStateReady}
-            isInUse={assignedInstructionIds.has(instruction.id)}
             onRequestDelete={(anchor) => {
               setPendingDelete({ anchor, instruction });
             }}
@@ -192,8 +186,6 @@ export function InstructionLibrary({
 
 interface InstructionLibraryItemProps {
   instruction: Instruction;
-  isAssignmentStateReady: boolean;
-  isInUse: boolean;
   onEdit: () => void;
   onPreload: () => void;
   onRequestDelete: (anchor: HTMLElement) => void;
@@ -201,8 +193,6 @@ interface InstructionLibraryItemProps {
 
 function InstructionLibraryItem({
   instruction,
-  isAssignmentStateReady,
-  isInUse,
   onEdit,
   onPreload,
   onRequestDelete,
@@ -311,8 +301,6 @@ function InstructionLibraryItem({
           <DropdownMenuContent align="end" className="w-40">
             <InstructionMenuItems
               Item={DropdownMenuItem}
-              isAssignmentStateReady={isAssignmentStateReady}
-              isInUse={isInUse}
               onDelete={requestDelete}
               onEdit={onEdit}
             />
@@ -322,8 +310,6 @@ function InstructionLibraryItem({
       <ContextMenuContent>
         <InstructionMenuItems
           Item={ContextMenuItem}
-          isAssignmentStateReady={isAssignmentStateReady}
-          isInUse={isInUse}
           onDelete={requestDelete}
           onEdit={onEdit}
         />
@@ -341,16 +327,12 @@ type InstructionMenuItem = ComponentType<{
 
 interface InstructionMenuItemsProps {
   Item: InstructionMenuItem;
-  isAssignmentStateReady: boolean;
-  isInUse: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }
 
 function InstructionMenuItems({
   Item,
-  isAssignmentStateReady,
-  isInUse,
   onEdit,
   onDelete,
 }: InstructionMenuItemsProps) {
@@ -362,18 +344,9 @@ function InstructionMenuItems({
         <PencilIcon />
         <span>{t('instructions.edit')}</span>
       </Item>
-      <Item
-        variant="destructive"
-        disabled={!isAssignmentStateReady || isInUse}
-        onClick={onDelete}
-      >
+      <Item variant="destructive" onClick={onDelete}>
         <Trash2Icon />
         <span>{t('instructions.delete')}</span>
-        {isInUse && (
-          <span className="ml-auto text-[10px] text-muted-foreground">
-            {t('instructions.inUse')}
-          </span>
-        )}
       </Item>
     </>
   );

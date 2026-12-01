@@ -7,6 +7,7 @@ import { MainLayout } from './app/main-layout';
 import { FullScreenLayout } from './app/full-screen-layout';
 import { mainRoutePaths } from './app/navigation';
 import { InstructionsPage } from './features/instructions/instructions-page';
+import { SkillsPage } from './features/skills/skills-page';
 import { SettingsPage } from './features/settings/settings-page';
 import { SettingsProvider } from './features/settings/state/settings-provider';
 import { useSettings } from './features/settings/state/use-settings';
@@ -18,14 +19,26 @@ function EmptyPage() {
   return null;
 }
 
+function getMainPage(path: string) {
+  switch (path) {
+    case '/library/instructions': {
+      return <InstructionsPage />;
+    }
+    case '/library/skills': {
+      return <SkillsPage />;
+    }
+    default: {
+      return <EmptyPage />;
+    }
+  }
+}
+
 const router = createHashRouter([
   {
     element: <MainLayout />,
     children: mainRoutePaths.map((path) => ({
       path,
-      element: path === '/library/instructions'
-        ? <InstructionsPage />
-        : <EmptyPage />,
+      element: getMainPage(path),
     })),
   },
   {

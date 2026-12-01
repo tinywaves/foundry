@@ -1,6 +1,6 @@
-import path from 'node:path';
-
-export const SUPPORTED_AGENT_IDS = ['chatgpt', 'claude-code'] as const;
+import type { AgentCapabilities } from '@dhzh/foundry-shared';
+import { agentRegistry, describeCapabilities, displayHomePath, resolveHomePath } from '../../agents/registry';
+import type { AgentRegistry } from '../../agents/registry';
 
 export interface AgentDefinition {
   id: string;
@@ -8,23 +8,19 @@ export interface AgentDefinition {
   icon: string;
   instructionFile: string;
   filePath: string;
+  capabilities: AgentCapabilities;
 }
 
-export function getAgentDefinitions(homeDirectory: string): AgentDefinition[] {
-  return [
-    {
-      id: 'chatgpt',
-      name: 'ChatGPT',
-      icon: 'openai',
-      instructionFile: '~/.codex/AGENTS.md',
-      filePath: path.join(homeDirectory, '.codex', 'AGENTS.md'),
-    },
-    {
-      id: 'claude-code',
-      name: 'Claude Code',
-      icon: 'claudecode',
-      instructionFile: '~/.claude/CLAUDE.md',
-      filePath: path.join(homeDirectory, '.claude', 'CLAUDE.md'),
-    },
-  ];
+export function getAgentDefinitions(
+  homeDirectory: string,
+  registry: AgentRegistry = agentRegistry,
+): AgentDefinition[] {
+  return registry.list().map((adapter) => ({
+    id: adapter.id,
+    name: adapter.name,
+    icon: adapter.icon.name,
+    instructionFile: displayHomePath(adapter.capabilities.instructions.file),
+    filePath: resolveHomePath(homeDirectory, adapter.capabilities.instructions.file),
+    capabilities: describeCapabilities(adapter),
+  }));
 }

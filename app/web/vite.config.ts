@@ -2,11 +2,13 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
+import { agentIconsPlugin } from './plugins/agent-icons';
 
 export default defineConfig({
   plugins: [
     tailwindcss(),
     react(),
+    agentIconsPlugin(),
   ],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   build: {

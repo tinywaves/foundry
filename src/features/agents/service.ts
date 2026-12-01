@@ -196,6 +196,7 @@ function toAgent(
     id: definition.id,
     name: definition.name,
     icon: definition.icon,
+    capabilities: definition.capabilities,
     instructionFile: definition.instructionFile,
     enabled: record.enabled,
     instructionIds: record.instructionIds,

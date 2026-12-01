@@ -1,10 +1,10 @@
 import { defineCommand } from 'citty';
 
 import { parseUpdateAgentInstructionsInput } from '../../features/agents/contracts';
-import { SUPPORTED_AGENT_IDS } from '../../features/agents/definitions';
+import { agentRegistry } from '../../agents/registry';
 import { CliInputError, runCliAction } from '../shared';
 
-const agentIds = SUPPORTED_AGENT_IDS.join(', ');
+const agentIds = agentRegistry.list().map(({ id }) => id).join(', ');
 
 const agentArgument = {
   type: 'positional',

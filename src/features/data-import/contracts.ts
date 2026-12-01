@@ -7,7 +7,7 @@ import type {
   Instruction,
 } from '@dhzh/foundry-shared';
 
-import { SUPPORTED_AGENT_IDS } from '../agents/definitions';
+import { agentRegistry } from '../../agents/registry';
 import {
   INSTRUCTION_CONTENT_MAX_LENGTH,
   INSTRUCTION_ID_PATTERN,
@@ -102,7 +102,7 @@ function parseAgents(
   value: unknown[],
   instructionIds: Set<string>,
 ): AgentRecord[] {
-  const supportedAgentIds = new Set<string>(SUPPORTED_AGENT_IDS);
+  const supportedAgentIds = new Set(agentRegistry.list().map(({ id }) => id));
   const ids = new Set<string>();
   return value.map((entry, index) => {
     if (!isRecord(entry) || !isRecord(entry.instructions)) {

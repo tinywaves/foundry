@@ -1,0 +1,137 @@
+import { existsSync } from 'node:fs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { runCommand } from 'citty';
+import { expect, it, vi } from 'vitest';
+import type { Agent } from '@dhzh/foundry-shared';
+
+import { AgentRegistry, agentRegistry } from '../src/agents/registry';
+import { createFoundryCommand } from '../src/cli/main';
+import { parseImportData } from '../src/features/data-import/contracts';
+import { readExportData } from '../src/features/data-export/repository';
+import { createApiApp } from '../src/server/api';
+import { openFoundryStorage } from '../src/storage/index';
+
+// A registration is the only change needed to connect another agent to consumers.
+vi.mock('../src/agents/adapters', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../src/agents/adapters')>();
+  return {
+    agentAdapters: [
+      ...original.agentAdapters,
+      {
+        id: 'test-agent',
+        name: 'Test Agent',
+        icon: { name: 'openai' },
+        capabilities: {
+          instructions: { file: ['.test-agent', 'RULES.md'] },
+          skills: { directory: ['.test-agent', 'skills'] },
+        },
+      },
+    ],
+  };
+});
+
+it('connects a registered agent to CLI, API, instruction cleanup and backups', async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'foundry-adapters-'));
+  vi.stubEnv('HOME', home);
+  vi.stubEnv('USERPROFILE', home);
+  const storage = openFoundryStorage(path.join(home, '.foundry'));
+  const app = createApiApp(storage);
+  const output: string[] = [];
+  const log = vi.spyOn(console, 'log').mockImplementation((value: unknown) => {
+    output.push(String(value));
+  });
+  async function cli(args: string[]) {
+    output.length = 0;
+    await runCommand(createFoundryCommand(), { rawArgs: args });
+    return JSON.parse(output.join('')) as unknown;
+  }
+
+  try {
+    const listed = await cli(['agents', 'list']) as Agent[];
+    expect(listed.map(({ id }) => id)).toEqual(['chatgpt', 'claude-code', 'test-agent']);
+    expect(listed.find(({ id }) => id === 'test-agent')).toMatchObject({
+      name: 'Test Agent',
+      instructionFile: '~/.test-agent/RULES.md',
+      capabilities: {
+        instructions: { file: '~/.test-agent/RULES.md' },
+        skills: { directory: '~/.test-agent/skills' },
+      },
+    });
+    const listResponse = await app.request('/api/agents');
+    expect(await listResponse.json()).toEqual(listed);
+    expect(await cli(['agents', 'instructions', 'list'])).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'test-agent' })]),
+    );
+    expect(agentRegistry.supporting('skills').map(({ id }) => id))
+      .toContain('test-agent');
+
+    const first = await cli(['instructions', 'new', '--name', 'First', '--content', '# First']) as { id: string };
+    const second = await cli(['instructions', 'new', '--name', 'Second', '--content', '# Second']) as { id: string };
+    await cli(['agents', 'instructions', 'assign', 'test-agent', '--instructions', `${first.id},${second.id}`]);
+    const filename = path.join(home, '.test-agent', 'RULES.md');
+    expect(existsSync(filename)).toBe(false);
+    await cli(['agents', 'instructions', 'enable', 'test-agent']);
+    expect(await readFile(filename, 'utf8')).toContain('# First\n\n# Second');
+    await writeFile(filename, `Outside text\n${await readFile(filename, 'utf8')}`);
+    await cli(['agents', 'instructions', 'assign', 'test-agent', '--instructions', `${second.id},${first.id}`]);
+    await cli(['agents', 'instructions', 'reapply', 'test-agent']);
+    expect(await readFile(filename, 'utf8')).toContain('# Second\n\n# First');
+
+    const exported = readExportData(storage);
+    expect(exported.agents).toEqual([expect.objectContaining({ id: 'test-agent', instructions: expect.objectContaining({ enabled: true }) })]);
+    expect(parseImportData(exported)).toEqual(exported);
+    expect(() => parseImportData({
+      ...exported,
+      agents: [{ ...exported.agents[0], id: 'unknown-agent' }],
+    })).toThrow('Invalid agent');
+
+    const firstDeletion = await app.request(`/api/instructions/${first.id}`, { method: 'DELETE' });
+    expect(firstDeletion.status).toBe(204);
+    expect(await readFile(filename, 'utf8')).not.toContain('# First');
+    expect(await readFile(filename, 'utf8')).toContain('# Second');
+    await cli(['agents', 'instructions', 'disable', 'test-agent']);
+    expect(await readFile(filename, 'utf8')).toBe('Outside text\n');
+    await cli(['agents', 'instructions', 'enable', 'test-agent']);
+    const secondDeletion = await app.request(`/api/instructions/${second.id}`, { method: 'DELETE' });
+    expect(secondDeletion.status).toBe(204);
+    expect(await readFile(filename, 'utf8')).toBe('Outside text\n');
+    expect(storage.get('agents', 'test-agent')?.instructions).toMatchObject({
+      enabled: false,
+      instructionIds: [],
+    });
+    expect(existsSync(path.join(home, '.codex'))).toBe(false);
+    expect(existsSync(path.join(home, '.claude'))).toBe(false);
+  } finally {
+    log.mockRestore();
+    storage.close();
+    vi.unstubAllEnvs();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it('rejects ambiguous IDs and paths outside the fixed home-relative contract', () => {
+  const adapter = {
+    id: 'example',
+    name: 'Example',
+    icon: { name: 'openai' },
+    capabilities: { instructions: { file: ['.example', 'RULES.md'] } },
+  };
+  expect(() => new AgentRegistry([adapter, adapter])).toThrow('duplicate agent ID');
+  expect(() => new AgentRegistry([
+    {
+      ...adapter,
+      // @ts-expect-error Also reject incomplete registrations loaded at runtime.
+      capabilities: {},
+    },
+  ])).toThrow('Missing instruction configuration');
+  for (const file of [[], ['..', 'RULES.md'], ['/tmp', 'RULES.md'], ['C:\\temp'], ['nested/file'], ['']]) {
+    expect(() => new AgentRegistry([
+      {
+        ...adapter,
+        capabilities: { instructions: { file } },
+      },
+    ])).toThrow('Invalid home-relative path');
+  }
+});

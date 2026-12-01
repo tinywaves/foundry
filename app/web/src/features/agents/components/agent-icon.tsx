@@ -1,13 +1,7 @@
-import openaiIcon from '@lobehub/icons-static-svg/icons/openai.svg?url';
-import claudeCodeIcon from '@lobehub/icons-static-svg/icons/claudecode-color.svg?url';
 import { BotIcon } from 'lucide-react';
+import agentIcons from 'virtual:agent-icons';
 
 import { cn } from '@/lib/utils';
-
-const agentIcons = new Map<string, { src: string; className?: string }>([
-  ['openai', { src: openaiIcon, className: 'dark:invert' }],
-  ['claudecode', { src: claudeCodeIcon }],
-]);
 
 export function AgentIcon({
   icon,
@@ -16,7 +10,7 @@ export function AgentIcon({
   icon: string;
   className?: string;
 }) {
-  const iconConfig = agentIcons.get(icon);
+  const iconConfig = agentIcons[icon];
 
   return (
     <div
@@ -35,7 +29,7 @@ export function AgentIcon({
               src={iconConfig.src}
               alt=""
               draggable={false}
-              className={cn('size-4', iconConfig.className)}
+              className={cn('size-4', iconConfig.invertInDark && 'dark:invert')}
             />
           )
         : <BotIcon className="size-4" />}

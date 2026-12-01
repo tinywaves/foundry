@@ -1,7 +1,13 @@
+export interface AgentCapabilities {
+  instructions: { file: string };
+  skills?: { directory: string };
+}
+
 export interface Agent {
   id: string;
   name: string;
   icon: string;
+  capabilities: AgentCapabilities;
   instructionFile: string;
   enabled: boolean;
   instructionIds: string[];

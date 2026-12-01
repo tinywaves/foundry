@@ -6,7 +6,7 @@ The Instructions Web page composes saved instructions into external agent
 instruction files. The feature is available in the Web UI, local API, and
 `foundry agents` CLI command group.
 
-The supported agents and paths are fixed:
+Agents are registered through fixed adapters. The current registrations are:
 
 | ID | Name | Instruction file | Icon |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ assignments first.
 
 | Method and path | Result |
 | --- | --- |
-| `GET /api/agents` | Ordered fixed-agent array with enabled state and instruction IDs |
+| `GET /api/agents` | Ordered registered-agent array with capabilities, enabled state and instruction IDs |
 | `PUT /api/agents/:id/instructions` | Replace the ordered assignment; body `{ "instructionIds": string[] }` |
 | `PUT /api/agents/:id/enabled` | Apply or remove the block; body `{ "enabled": boolean }` |
 | `POST /api/agents/:id/reapply` | Rewrite the block for an enabled agent |
@@ -79,7 +79,7 @@ foundry agents instructions reapply chatgpt
 foundry agents instructions open chatgpt
 ```
 
-`agents list` reports the fixed agents and their raw assignment state.
+`agents list` reports registered agents, their capabilities and raw assignment state.
 `agents instructions list` optionally filters to one agent and resolves the
 ordered assignment into `{ id, name }` entries; `name` is `null` if the
 referenced instruction file is missing.
@@ -92,6 +92,68 @@ does not write the external file while the agent is disabled.
 empty; `disable` removes only Foundry's managed block; `reapply` rewrites the
 block for an enabled agent. `open` opens an existing instruction file through
 the operating system.
+
+## Adding an agent
+
+Add one TypeScript file under `src/agents/adapters/`, export an `AgentAdapter`,
+and import it into the `agentAdapters` array in `src/agents/adapters/index.ts`.
+Registering a built-in adapter is a source change: rebuild the CLI and Web UI
+and restart development servers after changing registrations.
+
+```ts
+import type { AgentAdapter } from '../adapter';
+
+export const exampleAgent = {
+  id: 'example-agent',
+  name: 'Example Agent',
+  icon: { name: 'openai', invertInDark: true },
+  capabilities: {
+    instructions: { file: ['.example-agent', 'RULES.md'] },
+    skills: { directory: ['.example-agent', 'skills'] },
+  },
+} satisfies AgentAdapter;
+```
+
+Instructions are a required part of every agent registration. The adapter
+contract requires the instruction file configuration, and the registry rejects
+incomplete registrations. CLI, server and Web consumers use the registered
+agents directly without separate instruction-support checks. Skills are
+optional; a feature that needs an optional capability can select registrations
+through `agentRegistry.supporting('skills')`. Paths are fixed segments relative
+to `os.homedir()`. The registry rejects duplicate or invalid IDs and invalid
+relative path segments. Callers cannot provide paths. A future feature adds its
+capability contract and implementation once, with agent-specific configuration
+declared in each adapter.
+
+The registry drives CLI help and listing, API metadata, instruction file
+resolution and deletion cleanup, backup support checks, and Web cards.
+`GET /api/agents` and `agents list` include a `capabilities` object with
+home-relative display paths. Existing top-level instruction fields remain for
+compatibility. Every registered agent has an instruction file path and appears
+in instruction CLI listings and Web cards. Unknown IDs return `AGENT_NOT_FOUND`
+(`404`).
+
+Icons use an installed `@lobehub/icons-static-svg` asset name. An optional `asset`
+selects a different SVG filename while preserving the API icon identifier (for
+example `claudecode` uses `claudecode-color`). The Web build generates imports
+from the registry through `app/web/plugins/agent-icons.ts`; there is no second Web
+agent/icon list. Unknown icon identifiers from a mismatched server use the
+generic bot mark.
+
+The existing IDs `chatgpt` and `claude-code` remain stable so stored assignments,
+CLI commands and backups keep working. The Skills capability currently describes
+the future link destination only; it does not install or synchronize Skills.
+Codex uses `~/.agents/skills` as its user-level scan directory and Claude Code uses
+`~/.claude/skills`. See the [Codex skills guide](https://developers.openai.com/codex/skills).
+Settings' bundled Foundry Skill installation continues to use the independent
+`.agents` and `.claude` copy-target contract.
+
+A symbolic link stores a target path. Renaming a Foundry Skill directory leaves
+existing links dangling; removing the directory leaves the links in place.
+Future Skill rename/delete orchestration must track its managed links and update
+or remove them with the source change, preserving directories and links it does
+not own. Description changes only update `SKILL.md` and remain visible through
+an existing link. The current source location is `.foundry/skill/<name>`.
 
 ## Assignment storage
 
@@ -165,7 +227,10 @@ directory uses `0700` on POSIX.
 
 ## Source map
 
-- `src/features/agents/definitions.ts`: fixed agent IDs, names, icons, and paths
+- `src/agents/adapter.ts`: agent capability interface
+- `src/agents/adapters/`: one fixed adapter per agent and its registration
+- `src/agents/registry.ts`: registry, capability selection and path resolution
+- `src/features/agents/definitions.ts`: resolved instruction-capable definitions
 - `src/features/agents/document.ts`: block rendering and cleanup rules
 - `src/features/agents/external-file.ts`: external document writes
 - `src/features/agents/detach.ts`: instruction deletion cleanup across agents
@@ -177,3 +242,4 @@ directory uses `0700` on POSIX.
 - `app/web/src/features/agents/`: browser adapter, query state, cards, and icons
 - `app/web/src/features/instructions/`: instruction list, page, dialog, and drag source
 - `test/agents.test.ts`: service, file, API, and block cleanup behavior
+- `test/agent-adapters.test.ts`: registration across CLI, API, cleanup and backups

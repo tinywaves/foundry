@@ -3,7 +3,7 @@ import { Empty } from '@/components/empty';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery } from '@tanstack/react-query';
-import { WrenchIcon, ChevronRightIcon } from 'lucide-react';
+import { WrenchIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -61,23 +61,15 @@ export function SkillsPage() {
                 <Link
                   to={`/library/skills/${encodeURIComponent(skill.name)}`}
                   className="
-                    flex items-center gap-3 rounded-md p-3
+                    flex items-center rounded-md p-3
                     hover:bg-muted
                     focus-visible:outline-2 focus-visible:outline-ring
                   "
                 >
-                  <WrenchIcon
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{skill.name}</div>
                     <p className="truncate text-xs text-muted-foreground">{skill.description}</p>
                   </div>
-                  <ChevronRightIcon
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
                 </Link>
               </li>
             ))}

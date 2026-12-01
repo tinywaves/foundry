@@ -18,8 +18,8 @@ records. Instructions include their Markdown content and epoch-millisecond
 timestamps. Agent records contain the ordered instruction IDs, enabled state,
 and timestamps.
 
-The payload excludes the runtime config-folder path, provider records, capture
-and fetch-job collections, and the external agent instruction files at
+The payload excludes the runtime config-folder path, provider records, and the
+external agent instruction files at
 `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md`. Export is not a complete copy of
 `<home>/.foundry`. Import replaces settings, instructions, and agent profiles,
 but does not rewrite external agent files; reapply an enabled agent to write its
@@ -45,11 +45,10 @@ least one assignment. Invalid references reject the whole backup before any
 replacement.
 
 The rules in `src/features/settings/contracts.ts` are authoritative. For example,
-unsupported workspace enum values use defaults, retained capture numeric values
-are normalized, and feature fields are retained or removed according to that
-function. Import does not reject a backup merely because individual settings are
-missing or invalid, and it does not promise to preserve every arbitrary field
-verbatim. There is no separate backup-specific settings schema to maintain.
+unsupported workspace enum values use defaults, and unsupported fields are
+omitted. Settings contain only the workspace preferences. Import does not reject
+a backup merely because individual settings are missing or invalid.
+There is no separate backup-specific settings schema to maintain.
 
 This differs from interactive CLI set and Settings PATCH, which validate supplied
 values and reject unsupported inputs.
@@ -89,7 +88,7 @@ warning before submission. CLI import reads the supplied file path. Both CLI
 operations accept `FOUNDRY_PASSPHRASE` or `--passphrase`.
 
 There are no preview sessions, inspect/commit/cancel endpoints, transfer locks,
-active-job gates, expiration times, or application file-size caps. Disk and
+expiration times, or application file-size caps. Disk and
 memory availability still bound an operation. Tabs import independently; the last
 successful transaction write wins. One import does not invalidate another tab's
 selected file.

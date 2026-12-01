@@ -11,11 +11,11 @@ assignment profiles. It is not a snapshot of all Foundry runtime files.
 
 | Data | Included in backup |
 | --- | --- |
-| Normalized settings and retained backend feature settings | Yes |
+| Normalized workspace settings | Yes |
 | Instructions, including Markdown content and timestamps | Yes |
 | Agent assignments, order, and enabled state | Yes |
 | External `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md` files | No |
-| Provider, capture, and fetch-job records | No |
+| Provider records | No |
 
 ## When to use
 
@@ -26,8 +26,8 @@ Use export/import when the user wants to:
 - Preserve settings before a risky change.
 - Replace current settings, instructions, and assignments with a snapshot.
 
-Do not use a backup to preserve external agent files, providers, captures, or
-fetch jobs. Those require a separate, explicitly chosen process.
+External agent files and provider records require a separate, explicitly chosen
+backup process.
 
 Import updates Foundry's own agent profiles but never rewrites external agent
 instruction files. If an imported agent is enabled, run
@@ -85,8 +85,8 @@ Import:
 1. Reads and decrypts the archive.
 2. Validates the manifest version, checksum, archive structure, settings,
    instruction records, agent profiles, and instruction references.
-3. Normalizes settings with Foundry's regular rules, including defaults and
-   numeric bounds for retained backend fields.
+3. Normalizes workspace preferences with Foundry's regular enum defaults and
+   omits unsupported fields.
 4. Replaces settings, instructions, and agent profiles completely.
 5. Returns `{ "status": "imported" }`.
 

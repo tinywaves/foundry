@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode, CSSProperties } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NavLink, Navigate, Outlet, createHashRouter, useLocation, useMatches, useNavigate, RouterProvider } from 'react-router-dom';
-import { ArrowLeft, PanelLeft, ChevronRight, MessagesSquare, FileText, Folder, Link, Layers, LayoutGrid } from 'lucide-react';
+import { ArrowLeft, PanelLeft, ChevronRight, MessagesSquare, FileText, Folder, Layers, LayoutGrid } from 'lucide-react';
 import { ThemeProvider } from 'next-themes';
 import { Button } from './components/ui/button';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuAction, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarInset, SidebarProvider, useSidebar } from './components/ui/sidebar';
@@ -18,18 +18,13 @@ import OverviewPage from './features/overview/overview-page';
 import PromptsPage from './features/prompts/prompts-page';
 import ProvidersPage from './features/providers/provider-page';
 import ProviderFormPage from './features/providers/provider-form';
-import CapturesPage from './features/captures/capture-page';
 import SessionsPage from './features/sessions/sessions-page';
-import CaptureDetailDialog from './features/captures/capture-detail-dialog';
-import JobsPage from './features/captures/jobs-page';
-import { CaptureRealtimeBridge } from './features/captures/realtime';
 import { ProvidersRealtimeBridge } from './features/providers/realtime';
 
 const navigation = [
   { id: 'overview', href: '/overview', icon: LayoutGrid, key: 'navigation.overview' },
   { id: 'sessions', href: '/library/sessions', icon: MessagesSquare, key: 'navigation.sessions' },
   { id: 'prompts', href: '/library/prompts', icon: FileText, key: 'navigation.prompts' },
-  { id: 'captures', href: '/library/captures', icon: Link, key: 'navigation.captures' },
   { id: 'providers', href: '/providers', icon: Layers, key: 'navigation.providers' },
 ] as const;
 
@@ -200,11 +195,6 @@ const router = createHashRouter([
             handle: routeHandle('navigation.overview'),
           },
           {
-            path: 'library/captures',
-            element: <CapturesPage />,
-            handle: routeHandle('navigation.captures', 'navigation.capturesDescription'),
-          },
-          {
             path: 'library/sessions',
             element: <SessionsPage />,
             handle: routeHandle('navigation.sessions', 'navigation.sessionsDescription'),
@@ -224,19 +214,6 @@ const router = createHashRouter([
       {
         element: <StandaloneLayout />,
         children: [
-          {
-            path: 'library/captures/:captureId',
-            element: <CaptureDetailDialog />,
-            handle: routeHandle(
-              'navigation.captureDetails',
-              'navigation.captureDetailsDescription',
-            ),
-          },
-          {
-            path: 'library/captures/:captureId/jobs',
-            element: <JobsPage />,
-            handle: routeHandle('navigation.jobs', 'navigation.jobsDescription'),
-          },
           {
             path: 'providers/new',
             element: <ProviderFormPage />,
@@ -266,7 +243,6 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <FoundryEventsProvider>
         <TitlebarActionsProvider>
-          <CaptureRealtimeBridge />
           <ProvidersRealtimeBridge />
           <AppTheme>
             <TooltipProvider>

@@ -26,7 +26,6 @@ export type Provider = {
   deletedAt: string | null;
 };
 export type ProviderSummary = Provider;
-export type ProviderListItem = ProviderSummary & { isInUse: boolean };
 export type ProviderInput = Pick<
   Provider,
   'name' | 'protocol' | 'baseURL' | 'apiKey' | 'customModels' | 'avatar'

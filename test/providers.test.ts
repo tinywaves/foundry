@@ -5,9 +5,6 @@ import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { FoundryEventHub } from '../src/events/hub';
 import { PROVIDERS_CHANGED_EVENT } from '../src/features/providers/events';
-import { getCurrentUsedProviderIds } from '../src/features/providers/usage';
-import { DEFAULT_SETTINGS } from '../src/features/settings/contracts';
-import { writeSettings } from '../src/features/settings/repository';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
 import { MAX_PROVIDER_AVATAR_BYTES } from '../src/features/providers/contracts';
@@ -58,7 +55,6 @@ it.each([pngAvatar, svgAvatar])('persists per-provider avatars, preserves omitte
 it('creates, updates, and preserves provider credentials', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-providers-'));
   const database = openFoundryStorage(directory);
-  writeSettings(DEFAULT_SETTINGS, database);
 
   try {
     const eventHub = new FoundryEventHub();
@@ -102,7 +98,6 @@ it('creates, updates, and preserves provider credentials', async () => {
     }>;
     expect(providers).toHaveLength(1);
     expect(providers[0]?.apiKey).toBe('secret');
-    expect(providers[0]).toMatchObject({ isInUse: false });
     expect(providers[0]?.customModels).toHaveLength(1);
     expect(events.filter((type) => type === PROVIDERS_CHANGED_EVENT)).toHaveLength(2);
 
@@ -129,45 +124,22 @@ it('creates, updates, and preserves provider credentials', async () => {
     expect(clearResponse.status).toBe(200);
     expect(await clearResponse.json()).toMatchObject({ apiKey: '' });
 
-    writeSettings({
-      ...DEFAULT_SETTINGS,
-      features: {
-        ...DEFAULT_SETTINGS.features,
-        agent: { provider: created.id },
-      },
-    }, database);
-    expect(getCurrentUsedProviderIds(database)).toEqual(new Set([created.id]));
-
-    const inUseResponse = await app.request('/api/providers');
-    expect(await inUseResponse.json()).toMatchObject([{ id: created.id, isInUse: true }]);
-
-    const disableResponse = await app.request(`/api/providers/${created.id}/status`, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ status: 'disabled' }),
-    });
-    expect(disableResponse.status).toBe(409);
-    expect(await disableResponse.json()).toMatchObject({
-      error: { code: 'PROVIDER_IN_USE' },
-    });
-
-    const deletionResponse = await app.request(`/api/providers/${created.id}/status`, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ status: 'deleted' }),
-    });
-    expect(deletionResponse.status).toBe(409);
-    expect(await deletionResponse.json()).toMatchObject({
-      error: { code: 'PROVIDER_IN_USE' },
-    });
-
-    writeSettings(DEFAULT_SETTINGS, database);
     const disableUnusedResponse = await app.request(`/api/providers/${created.id}/status`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ status: 'disabled' }),
     });
     expect(disableUnusedResponse.status).toBe(200);
+    expect(await disableUnusedResponse.json()).toMatchObject({ status: 'disabled' });
+    const deletionResponse = await app.request(`/api/providers/${created.id}/status`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ status: 'deleted' }),
+    });
+    expect(deletionResponse.status).toBe(200);
+    expect(await deletionResponse.json()).toMatchObject({ status: 'deleted' });
+    const afterDeletion = await app.request('/api/providers');
+    expect(await afterDeletion.json()).toEqual([]);
   } finally {
     vi.unstubAllGlobals();
     database.close();

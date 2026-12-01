@@ -8,7 +8,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { expect, it } from 'vitest';
-import { CaptureRepository } from '../src/features/captures/repository';
 import { ProviderRepository } from '../src/features/providers/repository';
 import { createApiApp } from '../src/server/api';
 import { updateSettings } from '../src/features/settings/repository';
@@ -25,8 +24,6 @@ it('starts with default JSON data without importing old files', async () => {
     const providerData = JSON.parse(await readFile(path.join(directory, 'providers.json'), 'utf8'));
     expect(providerData).toEqual([]);
     expect(existsSync(path.join(directory, 'providers'))).toBe(false);
-    expect(storage.all('captures')).toEqual([]);
-    expect(storage.all('fetchJobs')).toEqual([]);
     expect(existsSync(path.join(directory, 'manifest.json'))).toBe(false);
     expect(await readFile(sqlitePath, 'utf8')).toBe('old SQLite data is not opened');
     storage.close();
@@ -73,10 +70,10 @@ it('keeps separate handles consistent and rolls back a failed transaction', asyn
     updateSettings({ language: 'zh-CN' }, other);
     expect(storage.readSettings().workspace).toMatchObject({ 'appearance': { 'color-theme': 'dark' }, 'language-region': { language: 'zh-CN' } });
     expect(() => storage.transaction(() => {
-      storage.setSettings({ ...storage.readSettings(), features: { library: { captures: { fetcher: null, fetchConcurrency: 9, maxAttempts: 2, firecrawl: { apiKey: '' } } } } });
+      updateSettings({ theme: 'light', language: 'ja-JP' }, storage);
       throw new Error('abort');
     })).toThrow('abort');
-    expect(other.readSettings().features.library.captures.fetchConcurrency).toBe(2);
+    expect(other.readSettings().workspace).toMatchObject({ 'appearance': { 'color-theme': 'dark' }, 'language-region': { language: 'zh-CN' } });
     expect(existsSync(path.join(directory, 'foundry.sqlite'))).toBe(false);
     const files = JSON.parse(await readFile(path.join(storage.path, 'settings.json'), 'utf8')) as unknown;
     expect(files).toEqual(storage.readSettings());
@@ -201,19 +198,45 @@ it('completes an interrupted committed file transaction before reads', async () 
     await rm(directory, { recursive: true, force: true });
   }
 });
-it('serializes competing processes and preserves active URL/job uniqueness', async () => {
+it('recovers committed records from a retired collection before reading current settings', async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-retired-recovery-'));
+  const storage = openFoundryStorage(directory);
+  const settings = storage.readSettings();
+  settings.workspace.appearance['color-theme'] = 'dark';
+  storage.close();
+  const recordHash = createHash('sha256').update('record').digest('hex');
+  const file = path.join('retired-records', `${recordHash}.json`);
+  try {
+    await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes: [
+      { file, value: { id: 'record', committed: true } },
+      { file: 'settings.json', value: settings },
+    ] }));
+    const reopened = openFoundryStorage(directory);
+    try {
+      expect(reopened.readSettings().workspace.appearance['color-theme']).toBe('dark');
+      const recovered = await readFile(path.join(directory, file), 'utf8');
+      expect(JSON.parse(recovered)).toEqual({ id: 'record', committed: true });
+      expect(existsSync(path.join(directory, '.transaction.json'))).toBe(false);
+    } finally {
+      reopened.close();
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+it('serializes competing processes without losing provider records', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-processes-'));
   const storePath = directory;
   const initial = openFoundryStorage(storePath);
   initial.close();
   const script = `
     import { openFoundryStorage } from './src/storage/index.ts';
-    import { CaptureRepository } from './src/features/captures/repository.ts';
+    import { ProviderRepository } from './src/features/providers/repository.ts';
     const storage = openFoundryStorage(process.argv[1]);
-    const repository = new CaptureRepository(storage);
+    const repository = new ProviderRepository(storage);
     process.stdout.write('ready\\n');
     process.stdin.once('data', () => {
-      try { repository.createWithJob('https://example.test/same', null, { fetcher: 'firecrawl', apiKey: 'test-key', maxAttempts: 1 }); process.stdout.write('created\\n'); }
+      try { repository.save({ name: 'Concurrent provider', protocol: 'openai-responses', baseURL: 'https://example.test/v1', apiKey: '', customModels: [] }); process.stdout.write('created\\n'); }
       catch (error) { process.stdout.write(error.code + '\\n'); }
       finally { storage.close(); process.stdin.pause(); }
     });
@@ -240,13 +263,11 @@ it('serializes competing processes and preserves active URL/job uniqueness', asy
       child.stdin.end('go');
     }
     expect(await Promise.all(exits)).toEqual([[0, null], [0, null], [0, null]]);
-    expect(output.filter((value) => value.includes('created'))).toHaveLength(1);
-    expect(output.filter((value) => value.includes('CAPTURE_ALREADY_EXISTS'))).toHaveLength(2);
+    expect(output.filter((value) => value.includes('created'))).toHaveLength(3);
     const reopened = openFoundryStorage(storePath);
-    const repository = new CaptureRepository(reopened);
-    expect(repository.counts()).toEqual({ all: 1, noSuccessful: 1 });
-    expect(reopened.all('fetchJobs')).toHaveLength(1);
-    expect(() => repository.createJob(repository.list('all')[0].id, { fetcher: 'firecrawl', apiKey: 'test-key', maxAttempts: 1 })).toThrow('active fetch job');
+    const repository = new ProviderRepository(reopened);
+    expect(repository.list()).toHaveLength(3);
+    expect(new Set(repository.list().map(({ id }) => id)).size).toBe(3);
     reopened.close();
   } finally {
     for (const child of children) {

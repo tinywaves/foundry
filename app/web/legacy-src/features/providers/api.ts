@@ -1,6 +1,5 @@
 import type {
   ProviderInput,
-  ProviderListItem,
   ProviderSummary,
   RemoteModel,
 } from './types';
@@ -13,7 +12,7 @@ export const providerKeys = {
 };
 
 export async function listProviders() {
-  const providers = await requestJSON<ProviderListItem[]>('/api/providers');
+  const providers = await requestJSON<ProviderSummary[]>('/api/providers');
   return providers;
 }
 

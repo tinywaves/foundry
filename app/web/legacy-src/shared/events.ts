@@ -1,7 +1,5 @@
 export const FOUNDRY_EVENT_VERSION = 1 as const;
 
-export const CAPTURE_JOB_CHANGED_EVENT = 'capture.job.changed';
-export const CAPTURES_CHANGED_EVENT = 'captures.changed';
 export const PROVIDERS_CHANGED_EVENT = 'providers.changed';
 
 export interface FoundryEvent<TData = unknown> {

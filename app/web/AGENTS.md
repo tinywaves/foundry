@@ -23,7 +23,7 @@ components to use their preset appearance.
   agent cards on the right, stacking on narrow screens. Creation and editing use
   one shared dialog with a fixed-height Markdown editor. Selecting a row opens
   that dialog directly; right-clicking a row opens Edit and Delete actions.
-  Delete stays disabled while any agent assignment references the instruction.
+  Delete detaches the instruction from every agent and updates enabled agent files.
   The Web UI edits Markdown source and does not render it. See
   `../../docs/instructions.md`.
 - Agent assignment, drag/reorder, switch, Reapply, and file-opening state belong

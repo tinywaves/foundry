@@ -100,7 +100,10 @@ Malformed frontmatter, an invalid ID, non-millisecond timestamps, an overlong na
 or a filename/frontmatter mismatch makes that file fail validation rather than
 returning a partially decoded record.
 
-Writes use the storage module's atomic text writer. The `instructions` directory
+Reads acquire the storage lock and recover committed writes first. Creation,
+editing, and deletion use `FoundryStorage` text-file transactions and the shared
+redo journal; a failed transaction leaves instruction files and agent profiles
+unchanged. Committed writes use the storage module's atomic text writer. The `instructions` directory
 is private (`0700` on POSIX) and instruction files are private (`0600`). There is
 no separate index, manifest, cache, or database. If the directory is absent the
 API returns an empty list.

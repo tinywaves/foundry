@@ -1,16 +1,16 @@
 # Settings implementation
 
-Settings is one of the implemented Web features and CLI business command groups;
-Instructions is the other. Keep the existing application shell and placeholder
-routes. Providers, captures, fetch jobs, and sessions remain backend capabilities
+Settings, Instructions, and Skills are implemented Web features and CLI business
+command groups. Keep the existing application shell and placeholder routes.
+Providers and sessions remain backend capabilities
 outside the current Web and CLI feature scope.
 
 ## Routes and layout
 
 `app/web/src/app.tsx` composes the hash router. `src/app/main-layout.tsx` owns the
 main sidebar and content host, with navigation paths in `src/app/navigation.ts`.
-`/library/instructions` renders the Instructions page. Dashboard, Skills, and the
-Models routes remain placeholders. The root and unknown routes redirect to
+`/library/instructions` renders Instructions, and `/library/skills` renders
+Skills. Dashboard and the Models routes remain placeholders. The root and unknown routes redirect to
 `/dashboard`.
 
 Settings uses the shared full-screen `src/app/full-screen-layout.tsx` at
@@ -58,8 +58,7 @@ the selected UI language; persisted values use the shared timezone enum.
 ## CLI and API representations
 
 The CLI intentionally exposes the current editable settings as flat keys. The
-API and persisted settings retain their nested structure and backend feature
-settings. `settings get` is not a raw dump of `settings.json`.
+API and persisted settings keep the same preferences nested under `workspace`. `settings get` is not a raw dump of `settings.json`.
 
 | CLI key | API response field | PATCH field |
 | --- | --- | --- |
@@ -75,9 +74,10 @@ or separate list command is needed. Interactive PATCH and CLI set validate the
 provided values. Backup import instead performs basic archive/data checks and
 normalizes settings before replacement; see [data export and import](data-export.md).
 
-The existing `/api/settings` GET/PATCH contract still supports retained capture
-settings. These fields have not been added to the current Web or CLI settings
-controls, and their backend support should not be removed as part of UI work.
+The `/api/settings` GET/PATCH contract exposes workspace preferences. Settings
+normalization keeps only the workspace schema. Old extension fields are omitted
+from reads, writes, export, and import. The persisted settings object contains
+`workspace`; API responses additionally include the read-only `configFolder`.
 
 ## Advanced actions
 

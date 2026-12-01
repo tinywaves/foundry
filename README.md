@@ -22,7 +22,7 @@ read-only detail page. The equivalent CLI action is
 Each skill lives at `<home>/.foundry/skill/<name>/SKILL.md`. See the
 [Skills reference](skills/foundry/references/skills.md) for metadata rules and scope.
 
-Provider, capture, fetch-job, and session backend services and APIs are retained.
+Provider and session backend services and APIs are retained.
 Their presence does not imply a corresponding page or CLI command in the current
 product. `app/web/legacy-src` holds remaining reference code; its Settings
 implementation has been removed. Keeping the current scope focused on
@@ -132,16 +132,16 @@ foundry instructions edit <id> \
 and advances `updatedAt`. It changes the instruction record only; reapply any
 enabled agent that uses it to rewrite the managed block.
 
-Delete an unused instruction:
+Delete an instruction:
 
 ```bash
 foundry instructions delete <id>
 ```
 
-Deletion removes the Markdown file. It is rejected with
-`INSTRUCTION_IN_USE` while any agent assignment still references the
-instruction; clear the assignment from every agent first. The command prints
-the deleted record as JSON.
+Deletion removes the Markdown file and detaches it from every agent. Enabled
+agent files are updated immediately; removing an agent's final assignment
+disables it and removes its managed block. The command prints the deleted record
+as JSON.
 
 Instructions are stored as individual Markdown files at
 `<home>/.foundry/instructions/<id>.md`. Each file has YAML frontmatter for the
@@ -206,9 +206,9 @@ foundry settings download-skill --target .agents,.claude
 Backup passphrases use `FOUNDRY_PASSPHRASE` or `--passphrase`. Export rejects an
 existing destination unless `--force` is supplied. Import normalizes backup data
 and replaces the supported data completely. The backup payload contains
-settings, instructions, and agent assignments. Providers, captures, fetch jobs,
-and the external `AGENTS.md`/`CLAUDE.md` files are outside this payload; reapply
-enabled agents after import to rewrite their managed blocks. Web import reloads
+settings, instructions, and agent assignments. Providers and the external
+`AGENTS.md`/`CLAUDE.md` files are outside this payload; reapply enabled agents
+after import to rewrite their managed blocks. Web import reloads
 the page without the hash route and enters the normal root route. See
 [backup behavior and format](docs/data-export.md).
 
@@ -257,7 +257,6 @@ Runtime data lives in `<home>/.foundry`, outside the repository and `dist`:
 
 - `settings.json`: normalized application settings
 - `providers.json`: retained provider records
-- `captures/` and `fetch-jobs/`: one JSON file per retained record
 - `instructions/`: one Markdown instruction file per record
 - `agents/`: one JSON agent profile per record, including the `instructions`
   capability state

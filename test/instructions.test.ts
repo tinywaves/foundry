@@ -1,4 +1,5 @@
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it } from 'vitest';
@@ -6,12 +7,71 @@ import { expect, it } from 'vitest';
 import { AgentsService } from '../src/features/agents/service';
 import {
   parseInstructionMarkdown,
+  serializeInstruction,
 } from '../src/features/instructions/repository';
 import { InstructionsService } from '../src/features/instructions/service';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
 
 const { join } = path;
+
+it('rolls back instruction creation, editing and assignment cleanup with the storage transaction', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-instruction-rollback-'));
+  const storage = openFoundryStorage(directory);
+  const service = new InstructionsService(storage, directory);
+  const agents = new AgentsService(storage, service, directory);
+  try {
+    expect(() => storage.transaction(() => {
+      service.create({ name: 'Rolled back', content: '# Uncommitted' });
+      throw new Error('abort');
+    })).toThrow('abort');
+    expect(service.list()).toEqual([]);
+
+    const saved = service.create({ name: 'Original', content: '# Original' });
+    const filename = join(directory, 'instructions', `${saved.id}.md`);
+    const original = await readFile(filename, 'utf8');
+    agents.updateInstructions('chatgpt', [saved.id]);
+    expect(() => storage.transaction(() => {
+      service.update(saved.id, { name: 'Changed', content: '# Changed' });
+      throw new Error('abort');
+    })).toThrow('abort');
+    expect(await readFile(filename, 'utf8')).toBe(original);
+
+    expect(() => storage.transaction(() => {
+      service.delete(saved.id);
+      throw new Error('abort');
+    })).toThrow('abort');
+    expect(service.get(saved.id)).toEqual(saved);
+    expect(await readFile(filename, 'utf8')).toBe(original);
+    expect(storage.get('agents', 'chatgpt')?.instructions.instructionIds).toEqual([saved.id]);
+  } finally {
+    storage.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('recovers a committed instruction write before the next read without reopening storage', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-instruction-read-recovery-'));
+  const storage = openFoundryStorage(directory);
+  const service = new InstructionsService(storage, directory);
+  try {
+    const saved = service.create({ name: 'Original', content: '# Original' });
+    const recovered = { ...saved, name: 'Recovered', content: '# Recovered', updatedAt: saved.updatedAt + 1 };
+    const journal = join(directory, '.transaction.json');
+    await writeFile(journal, JSON.stringify({ changes: [
+      {
+        file: join('instructions', `${saved.id}.md`),
+        text: serializeInstruction(recovered),
+      },
+    ] }));
+    expect(service.get(saved.id)).toEqual(recovered);
+    expect(service.list()).toEqual([recovered]);
+    expect(existsSync(journal)).toBe(false);
+  } finally {
+    storage.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 
 it('stores each instruction as an atomic Markdown file with frontmatter', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-instructions-'));

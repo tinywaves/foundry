@@ -17,7 +17,7 @@ import {
 import { STORAGE_FORMAT_VERSION } from './models';
 import type { Collections } from './models';
 
-const COLLECTIONS = ['agents', 'providers', 'captures', 'fetchJobs'] as const;
+const COLLECTIONS = ['agents', 'providers'] as const;
 type Collection = keyof Collections;
 interface Change {
   file: string;
@@ -71,7 +71,7 @@ export class FoundryStorage {
   }
 
   private collectionPath(collection: Collection): string {
-    return path.join(this.path, collection === 'fetchJobs' ? 'fetch-jobs' : collection);
+    return path.join(this.path, collection);
   }
 
   private recordPath(collection: Collection, id: string): string {
@@ -224,7 +224,9 @@ export class FoundryStorage {
       const filename = path.resolve(this.path, change.file);
       const relative = path.relative(this.path, filename);
       if (relative.startsWith('..') || path.isAbsolute(relative)
-        || (!(/^(?:(?:settings|providers)\.json|(?:agents|providers|captures|fetch-jobs)[/\\][^/\\]+\.json)$/u).test(relative)
+        // A committed record write can outlive the feature that created it.
+        // Recover hashed record files without depending on active collections.
+        || (!(/^(?:(?:settings|providers)\.json|[a-z][a-z-]*[/\\][a-f0-9]{64}\.json)$/u).test(relative)
           && !isTextFilePath(relative))) {
         throw new Error('Invalid storage recovery journal');
       }
@@ -339,7 +341,7 @@ export class FoundryStorage {
   }
 
   remove(
-    collection: 'agents' | 'captures' | 'fetchJobs',
+    collection: 'agents',
     id: string,
   ): void {
     if (!this.changes) {

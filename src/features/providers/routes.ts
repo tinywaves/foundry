@@ -4,7 +4,6 @@ import {
   parseProviderConnection,
   parseProviderInput,
   parseProviderStatus,
-  ProviderInUseError,
   ProviderInputError,
 } from './contracts';
 import {
@@ -100,9 +99,6 @@ function providerError(c: Context, error: unknown) {
   }
   if (error instanceof ProviderNotFoundError) {
     return c.json({ error: { code: error.code, message: error.message } }, 404);
-  }
-  if (error instanceof ProviderInUseError) {
-    return c.json({ error: { code: error.code, message: error.message } }, 409);
   }
   if (error instanceof ProviderModelsError) {
     return c.json({ error: { code: error.code, message: error.message } }, 502);

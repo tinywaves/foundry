@@ -54,7 +54,9 @@ export async function fetchProviderModels(
 }
 
 function buildModelsURL(baseURL: string): string {
-  return new URL(`models${baseURL.endsWith('/') ? '' : '/'}`, baseURL).href;
+  const url = new URL(baseURL);
+  url.pathname = `${url.pathname.replace(/\/$/u, '')}/models`;
+  return url.href;
 }
 
 function parseModelsResponse(value: unknown): RemoteModel[] {

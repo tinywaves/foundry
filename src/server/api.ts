@@ -2,9 +2,6 @@ import { Hono } from 'hono';
 import packageJson from '../../package.json' with { type: 'json' };
 import { createAgentRoutes } from '../features/agents/routes';
 import { AgentsService } from '../features/agents/service';
-import { createCaptureRoutes } from '../features/captures/routes';
-import { CAPTURES_CHANGED_EVENT } from '../features/captures/events';
-import type { CaptureService } from '../features/captures/service';
 import { createInstructionRoutes } from '../features/instructions/routes';
 import { InstructionsService } from '../features/instructions/service';
 import type { FoundryEventHub } from '../events/hub';
@@ -28,7 +25,6 @@ import { createDataImportRoutes } from '../features/data-import/routes';
 
 export interface ApiAppOptions {
   agentsService?: AgentsService;
-  captureService?: CaptureService;
   dataExportService?: DataExportService;
   dataImportService?: DataImportService;
   instructionsService?: InstructionsService;
@@ -38,7 +34,6 @@ export interface ApiAppOptions {
   sessionService?: SessionService;
   skillsService?: SkillsService;
   eventHub?: FoundryEventHub;
-  onSettingsChanged?: () => void;
 }
 
 export function isApiPath(path: string): boolean {
@@ -75,8 +70,7 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
   app.route(
     '/api/data-import',
     createDataImportRoutes(options.dataImportService ?? new DataImportService(storage), () => {
-      options.onSettingsChanged?.();
-      options.eventHub?.publish(SETTINGS_CHANGED_EVENT, { fields: ['theme', 'language', 'timeFormat', 'timezone', 'captures'] });
+      options.eventHub?.publish(SETTINGS_CHANGED_EVENT, { fields: ['theme', 'language', 'timeFormat', 'timezone'] });
     }),
   );
   app.route(
@@ -106,7 +100,6 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
     createSettingsRoutes(
       settingsService,
       (event) => {
-        options.onSettingsChanged?.();
         options.eventHub?.publish(SETTINGS_CHANGED_EVENT, event);
       },
       settingsSkillCopyService,
@@ -116,14 +109,6 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
     '/api/sessions',
     createSessionRoutes(sessionService),
   );
-  if (options.captureService) {
-    app.route(
-      '/api/captures',
-      createCaptureRoutes(options.captureService, (event) => {
-        options.eventHub?.publish(CAPTURES_CHANGED_EVENT, event);
-      }),
-    );
-  }
   app.notFound((c) => {
     if (!isApiPath(c.req.path)) {
       return c.text('Not Found', 404);

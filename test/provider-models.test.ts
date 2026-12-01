@@ -1,7 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { fetchProviderModels } from '../src/features/providers/models';
 
-it('fetches OpenAI-compatible models', async () => {
+it.each([
+  'http://127.0.0.1:11434/v1/',
+  'http://127.0.0.1:11434/v1',
+])('fetches models without dropping the provider base path (%s)', async (baseURL) => {
   const fetchMock = vi.fn<typeof fetch>((_input, init) => {
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer secret');
 
@@ -15,7 +18,7 @@ it('fetches OpenAI-compatible models', async () => {
 
   const models = await fetchProviderModels({
     protocol: 'openai-compatible-chat-completions',
-    baseURL: 'http://127.0.0.1:11434/v1/',
+    baseURL,
     apiKey: 'secret',
   }, fetchMock);
 

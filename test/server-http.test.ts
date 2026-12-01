@@ -78,7 +78,7 @@ it('serves the SPA only for navigation requests', async () => {
     expect(apiMissingResponse.status).toBe(404);
     expect(apiMissingResponse.headers.get('content-type')).toContain('application/json');
 
-    const navigationResponse = await app.request('/captures/example', {
+    const navigationResponse = await app.request('/library/instructions', {
       headers: { accept: 'text/html' },
     });
     expect(navigationResponse.status).toBe(200);
@@ -90,7 +90,7 @@ it('serves the SPA only for navigation requests', async () => {
     expect(missingAssetResponse.status).toBe(404);
     expect(missingAssetResponse.headers.get('content-type')).not.toContain('text/html');
 
-    const nonNavigationResponse = await app.request('/captures/example', {
+    const nonNavigationResponse = await app.request('/library/instructions', {
       headers: { accept: 'application/json' },
     });
     expect(nonNavigationResponse.status).toBe(404);

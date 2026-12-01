@@ -2,7 +2,6 @@ import type { FoundryStorage } from '../../storage/index';
 import type {
   ProviderConnection,
   ProviderInput,
-  ProviderListItem,
   ProviderStatus,
   ProviderSummary,
   RemoteModel,
@@ -14,19 +13,18 @@ import {
   ProviderNotFoundError,
   ProviderRepository,
 } from './repository';
-import { getCurrentUsedProviderIds } from './usage';
 
 export class ProviderService {
   private readonly repository: ProviderRepository;
 
   constructor(
-    private readonly storage: FoundryStorage,
+    storage: FoundryStorage,
   ) {
     this.repository = new ProviderRepository(storage);
   }
 
-  list(): ProviderListItem[] {
-    return this.repository.list(getCurrentUsedProviderIds(this.storage));
+  list(): ProviderSummary[] {
+    return this.repository.list();
   }
 
   get(id: string): ProviderSummary | null {
@@ -51,10 +49,6 @@ export class ProviderService {
   }
 
   setStatus(id: string, status: ProviderStatus): ProviderSummary {
-    return this.storage.transaction(() => this.repository.setStatus(
-      id,
-      status,
-      getCurrentUsedProviderIds(this.storage),
-    ));
+    return this.repository.setStatus(id, status);
   }
 }

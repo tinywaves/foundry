@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse, stringify } from 'yaml';
 import type { CreateInstructionInput, Instruction } from '@dhzh/foundry-shared';
 
-import { syncDirectory, writeTextAtomic } from '../../storage/files';
 import type { FoundryStorage } from '../../storage/store';
 import {
   INSTRUCTION_ID_PATTERN,
@@ -38,50 +37,54 @@ export function createInstruction(
   const markdown = serializeInstruction(instruction);
 
   storage.transaction(() => {
-    writeTextAtomic(filename, markdown);
+    storage.putTextFile(filename, markdown);
   });
 
   return instruction;
 }
 
 export function listInstructions(storage: FoundryStorage): Instruction[] {
-  const directory = instructionsDirectory(storage);
-  let filenames: string[];
-  try {
-    filenames = readdirSync(directory, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith(INSTRUCTION_FILE_SUFFIX))
-      .map((entry) => entry.name);
-  } catch (error) {
-    if (isMissingFileError(error)) {
-      return [];
+  return storage.transaction(() => {
+    const directory = instructionsDirectory(storage);
+    let filenames: string[];
+    try {
+      filenames = readdirSync(directory, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith(INSTRUCTION_FILE_SUFFIX))
+        .map((entry) => entry.name);
+    } catch (error) {
+      if (isMissingFileError(error)) {
+        return [];
+      }
+      throw error;
     }
-    throw error;
-  }
 
-  return filenames
-    .map((filename) => readInstructionFile(path.join(directory, filename), filename))
-    .toSorted((left, right) => right.updatedAt - left.updatedAt);
+    return filenames
+      .map((filename) => readInstructionFile(path.join(directory, filename), filename))
+      .toSorted((left, right) => right.updatedAt - left.updatedAt);
+  });
 }
 
 export function getInstruction(
   id: string,
   storage: FoundryStorage,
 ): Instruction | undefined {
-  if (!INSTRUCTION_ID_PATTERN.test(id)) {
-    return undefined;
-  }
-  const filename = `${id}${INSTRUCTION_FILE_SUFFIX}`;
-  try {
-    return readInstructionFile(
-      path.join(instructionsDirectory(storage), filename),
-      filename,
-    );
-  } catch (error) {
-    if (isMissingFileError(error)) {
-      return undefined;
+  return storage.transaction(() => {
+    if (!INSTRUCTION_ID_PATTERN.test(id)) {
+      return;
     }
-    throw error;
-  }
+    const filename = `${id}${INSTRUCTION_FILE_SUFFIX}`;
+    try {
+      return readInstructionFile(
+        path.join(instructionsDirectory(storage), filename),
+        filename,
+      );
+    } catch (error) {
+      if (isMissingFileError(error)) {
+        return;
+      }
+      throw error;
+    }
+  });
 }
 
 export function updateInstruction(
@@ -89,25 +92,25 @@ export function updateInstruction(
   input: CreateInstructionInput,
   storage: FoundryStorage,
 ): Instruction | undefined {
-  const current = getInstruction(id, storage);
-  if (!current) {
-    return undefined;
-  }
-  const instruction: Instruction = {
-    ...current,
-    name: input.name,
-    content: input.content,
-    updatedAt: Date.now(),
-  };
+  return storage.transaction(() => {
+    const current = getInstruction(id, storage);
+    if (!current) {
+      return;
+    }
+    const instruction: Instruction = {
+      ...current,
+      name: input.name,
+      content: input.content,
+      updatedAt: Date.now(),
+    };
 
-  storage.transaction(() => {
-    writeTextAtomic(
+    storage.putTextFile(
       instructionPath(storage, instruction.id),
       serializeInstruction(instruction),
     );
-  });
 
-  return instruction;
+    return instruction;
+  });
 }
 
 export function removeInstructionFile(
@@ -121,16 +124,11 @@ export function removeInstructionFile(
   const filename = path.join(directory, `${id}${INSTRUCTION_FILE_SUFFIX}`);
 
   return storage.transaction(() => {
-    try {
-      rmSync(filename);
-      syncDirectory(directory);
-      return 'removed';
-    } catch (error) {
-      if (isMissingFileError(error)) {
-        return 'missing';
-      }
-      throw error;
+    if (!existsSync(filename)) {
+      return 'missing';
     }
+    storage.removeTextFile(filename);
+    return 'removed';
   });
 }
 

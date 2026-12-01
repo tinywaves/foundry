@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FoundryStorage } from '../../storage/store';
 import type { ProviderRecord } from '../../storage/models';
-import { ProviderInUseError } from './contracts';
-import type { ProviderConnection, ProviderInput, ProviderListItem, ProviderStatus, ProviderSummary } from './contracts';
+import type { ProviderConnection, ProviderInput, ProviderStatus, ProviderSummary } from './contracts';
 
 export class ProviderNotFoundError extends Error {
   readonly code = 'PROVIDER_NOT_FOUND';
@@ -13,8 +12,8 @@ export class ProviderNotFoundError extends Error {
 }
 export class ProviderRepository {
   constructor(private readonly storage: FoundryStorage) {}
-  list(usedProviderIds: ReadonlySet<string> = new Set()): ProviderListItem[] {
-    return this.storage.all('providers').filter((row) => row.status !== 'deleted').toSorted((a, b) => b.updatedAt - a.updatedAt).map((row) => ({ ...toSummary(row), isInUse: usedProviderIds.has(row.id) }));
+  list(): ProviderSummary[] {
+    return this.storage.all('providers').filter((row) => row.status !== 'deleted').toSorted((a, b) => b.updatedAt - a.updatedAt).map((row) => toSummary(row));
   }
 
   get(id: string): ProviderSummary | null {
@@ -49,11 +48,8 @@ export class ProviderRepository {
     });
   }
 
-  setStatus(id: string, status: ProviderStatus, usedProviderIds: ReadonlySet<string> = new Set()): ProviderSummary {
+  setStatus(id: string, status: ProviderStatus): ProviderSummary {
     return this.storage.transaction(() => {
-      if (usedProviderIds.has(id) && (status === 'disabled' || status === 'deleted')) {
-        throw new ProviderInUseError();
-      }
       const existing = this.storage.get('providers', id);
       if (!existing) {
         throw new ProviderNotFoundError();

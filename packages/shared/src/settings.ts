@@ -16,22 +16,11 @@ export const TIME_ZONES = [
   'Asia/Tokyo',
   'UTC',
 ] as const;
-export const FETCHER_TYPES = ['firecrawl'] as const;
 
 export type ThemeMode = (typeof THEME_MODES)[number];
 export type LanguageMode = (typeof LANGUAGE_MODES)[number];
 export type TimeFormatPattern = (typeof TIME_FORMATS)[number];
 export type TimeZoneCode = (typeof TIME_ZONES)[number];
-export type FetcherType = (typeof FETCHER_TYPES)[number];
-
-export interface CaptureSettings {
-  fetcher: FetcherType | null;
-  maxAttempts: number;
-  fetchConcurrency: number;
-  firecrawl: {
-    apiKey: string;
-  };
-}
 
 export interface FoundrySettings {
   workspace: {
@@ -44,24 +33,10 @@ export interface FoundrySettings {
       'time-zone': TimeZoneCode;
     };
   };
-  features: {
-    library: {
-      captures: CaptureSettings;
-      [key: string]: unknown;
-    };
-    [key: string]: unknown;
-  };
 }
 
 export interface PublicSettings {
   workspace: FoundrySettings['workspace'];
-  features: {
-    library: {
-      captures: CaptureSettings;
-      [key: string]: unknown;
-    };
-    [key: string]: unknown;
-  };
 }
 
 export interface SettingsPatch {
@@ -69,12 +44,6 @@ export interface SettingsPatch {
   language?: LanguageMode;
   timeFormat?: TimeFormatPattern;
   timezone?: TimeZoneCode;
-  captures?: {
-    fetcher?: FetcherType | null;
-    maxAttempts?: number;
-    fetchConcurrency?: number;
-    firecrawlApiKey?: string;
-  };
 }
 
 export interface SettingsPayload extends PublicSettings {

@@ -62,8 +62,8 @@ it('rejects unknown keys, read-only settings and invalid values without writing'
   });
   try {
     for (const [args, code, message] of [
-      [['settings', 'get', 'captures'], 'UNKNOWN_SETTING', 'Available keys'],
-      [['settings', 'set', 'captures', 'firecrawl'], 'UNKNOWN_SETTING', 'Editable keys'],
+      [['settings', 'get', 'unknown-setting'], 'UNKNOWN_SETTING', 'Available keys'],
+      [['settings', 'set', 'unknown-setting', 'value'], 'UNKNOWN_SETTING', 'Editable keys'],
       [['settings', 'set', 'config-folder', '/tmp'], 'READ_ONLY_SETTING', 'read-only'],
       [['settings', 'set', 'color-theme', 'invalid'], 'INVALID_SETTINGS_INPUT', 'system | light | dark'],
     ] as const) {

@@ -14,9 +14,9 @@ editable preference keys plus a read-only configuration-folder key:
 | `time-format` | Date/time display pattern |
 | `config-folder` | Read-only absolute path to Foundry's data folder |
 
-The CLI view is not a raw dump of `settings.json`. The file also contains
-normalized backend feature settings that the four-key CLI interface does not
-expose.
+The CLI view is not a raw dump of `settings.json`. The file stores these
+preferences under `workspace`; the CLI presents the four editable keys as a flat
+view and adds the read-only configuration-folder path.
 
 Use this reference for preference changes, opening the data folder, and
 installing the Foundry Skill. Use [Encrypted backups](backups.md) for export and

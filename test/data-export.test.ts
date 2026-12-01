@@ -20,7 +20,7 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-data-export-test-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    updateSettings({ theme: 'dark', language: 'zh-CN', captures: { firecrawlApiKey: 'settings-secret' } }, storage);
+    updateSettings({ theme: 'dark', language: 'zh-CN' }, storage);
     new ProviderRepository(storage).save({
       name: 'Excluded provider',
       protocol: 'openai-responses',
@@ -53,7 +53,6 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
     expect(response.headers.get('content-disposition')).toMatch(/^attachment; filename="foundry-.+\.foundry-backup"$/u);
     const encrypted = Buffer.from(await response.arrayBuffer());
     expect(encrypted.subarray(0, 8).toString()).toBe('FOUNDRYX');
-    expect(encrypted.includes(Buffer.from('settings-secret'))).toBe(false);
     expect(encrypted.includes(Buffer.from('Include this Markdown'))).toBe(false);
 
     const backupPath = path.join(directory, 'settings.foundry-backup');
@@ -158,7 +157,14 @@ function readZip(bytes: Buffer): Promise<Record<string, Buffer>> {
 it('exports settings according to the same normalization rules as import and runtime reads', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-export-normalized-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
-  const settings = { workspace: { appearance: { 'color-theme': 'custom' } }, customSetting: { retained: true } };
+  const settings = {
+    workspace: { appearance: { 'color-theme': 'custom' } },
+    features: {
+      library: { unsupported: true },
+      agent: { provider: 'retained-provider' },
+    },
+    customSetting: { retained: true },
+  };
   try {
     await writeFile(path.join(storage.path, 'settings.json'), JSON.stringify(settings));
     expect(storage.readSettings().workspace.appearance['color-theme']).toBe('system');
@@ -173,7 +179,9 @@ it('exports settings according to the same normalization rules as import and run
     await writeFile(backupPath, Buffer.from(await response.arrayBuffer()));
     await decryptExportFile(backupPath, zipPath, 'roundtrip password');
     const files = await readZip(await readFile(zipPath));
-    expect(JSON.parse(files[DATA_BACKUP_ENTRY].toString('utf8'))).toEqual({
+    const exported = files[DATA_BACKUP_ENTRY].toString('utf8');
+    expect(Object.keys(JSON.parse(exported).settings)).toEqual(['workspace']);
+    expect(JSON.parse(exported)).toEqual({
       settings: normalizeSettings(settings),
       instructions: [],
       agents: [],

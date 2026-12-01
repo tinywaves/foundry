@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Cloud as CloudIcon, Cpu as CpuChipIcon, Pencil as PencilSquareIcon, Plus as PlusIcon, Layers as Square3Stack3DIcon, Trash2 as TrashIcon } from 'lucide-react';
-import type { ProviderListItem } from './types';
+import type { ProviderSummary } from './types';
 import { FeatureEmptyState } from '../../components/feature-empty-state';
 import { listProviders, providerKeys, setProviderStatus } from './api';
 import { useI18n } from '../../i18n';
@@ -21,7 +21,7 @@ const protocolLabels = {
 export default function ProvidersPage() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const [providerToDelete, setProviderToDelete] = useState<ProviderListItem | null>(null);
+  const [providerToDelete, setProviderToDelete] = useState<ProviderSummary | null>(null);
   const providersQuery = useQuery({
     queryKey: providerKeys.list(),
     queryFn: listProviders,
@@ -42,17 +42,14 @@ export default function ProvidersPage() {
       void queryClient.invalidateQueries({ queryKey: providerKeys.list() });
     },
   });
-  const providers: ProviderListItem[] = providersQuery.data ?? [];
-  function setStatus(provider: ProviderListItem, isChecked: boolean) {
-    if (provider.status === 'deleted' || provider.isInUse) {
+  const providers: ProviderSummary[] = providersQuery.data ?? [];
+  function setStatus(provider: ProviderSummary, isChecked: boolean) {
+    if (provider.status === 'deleted') {
       return;
     }
     statusMutation.mutate({ id: provider.id, status: isChecked ? 'active' : 'disabled' });
   }
-  function getToggleTooltip(provider: ProviderListItem) {
-    if (provider.isInUse) {
-      return t('providers.inUse');
-    }
+  function getToggleTooltip(provider: ProviderSummary) {
     return t(provider.status === 'active' ? 'providers.disable' : 'providers.enable');
   }
   return (
@@ -109,7 +106,6 @@ export default function ProvidersPage() {
                         <ActionPopover
                           label={`${t('providers.deleteLabel')} ${provider.name}`}
                           isOpen={providerToDelete?.id === provider.id}
-                          isEnabled={!provider.isInUse}
                           onOpenChange={(isOpen) => {
                             setProviderToDelete(isOpen ? provider : null);
                           }}
@@ -143,7 +139,7 @@ export default function ProvidersPage() {
                             </div>
                           )}
                         >
-                          <Button variant="ghost" size="icon-sm" disabled={provider.isInUse} aria-label={`${t('providers.deleteLabel')} ${provider.name}`} title={t('providers.deleteLabel')}>
+                          <Button variant="ghost" size="icon-sm" aria-label={`${t('providers.deleteLabel')} ${provider.name}`} title={t('providers.deleteLabel')}>
                             <TrashIcon />
                           </Button>
                         </ActionPopover>
@@ -155,7 +151,6 @@ export default function ProvidersPage() {
                             onChange={(isChecked) => {
                               setStatus(provider, isChecked);
                             }}
-                            isDisabled={provider.isInUse}
                             size="sm"
                           />
                         </Hint>

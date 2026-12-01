@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it } from 'vitest';
+import type { SettingsPayload } from '@dhzh/foundry-shared';
 import { FoundryEventHub } from '../src/events/hub';
 import { SETTINGS_CHANGED_EVENT } from '../src/features/settings/events';
 import { readStoredSettings } from '../src/features/settings/repository';
@@ -42,7 +43,41 @@ it('opens the config folder exposed in settings instead of a client-supplied pat
   }
 });
 
-it('persists settings and exposes capture API keys', async () => {
+it('returns and persists only supported workspace settings', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-settings-normalization-'));
+  const storage = openFoundryStorage(directory);
+  const settings = storage.readSettings();
+  const app = createApiApp(storage);
+  try {
+    await writeFile(join(directory, 'settings.json'), JSON.stringify({
+      ...settings,
+      features: {
+        library: { unsupported: true },
+        agent: { provider: 'retained-provider' },
+      },
+    }));
+    const response = await app.request('/api/settings');
+    const payload = await response.json() as SettingsPayload;
+    expect(Object.keys(payload).toSorted((left, right) => left.localeCompare(right))).toEqual(['configFolder', 'workspace']);
+
+    const updated = await app.request('/api/settings', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ theme: 'dark' }),
+    });
+    expect(updated.status).toBe(200);
+    const stored = JSON.parse(await readFile(join(directory, 'settings.json'), 'utf8')) as unknown;
+    expect(stored).toEqual({
+      ...settings,
+      workspace: { ...settings.workspace, appearance: { 'color-theme': 'dark' } },
+    });
+  } finally {
+    storage.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('persists workspace settings and publishes changes', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-settings-'));
   const database = openFoundryStorage(directory);
 
@@ -56,80 +91,39 @@ it('persists settings and exposes capture API keys', async () => {
 
     const initialResponse = await app.request('/api/settings');
     expect(initialResponse.status).toBe(200);
-    const initial = await initialResponse.json() as {
-      workspace: { appearance: { 'color-theme': string } };
-      features: {
-        library: {
-          captures: { firecrawl: { apiKey: string } };
-        };
-      };
-    };
+    const initial = await initialResponse.json() as SettingsPayload;
     expect(initial.workspace.appearance['color-theme']).toBe('system');
-    expect(initial.features.library.captures.firecrawl.apiKey).toBe('');
+    expect(Object.keys(initial).toSorted((left, right) => left.localeCompare(right))).toEqual(['configFolder', 'workspace']);
 
     const updateResponse = await app.request('/api/settings', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         theme: 'dark',
-        captures: {
-          fetcher: 'firecrawl',
-          firecrawlApiKey: 'secret',
-        },
+        language: 'zh-CN',
       }),
     });
     expect(updateResponse.status).toBe(200);
-    const updated = await updateResponse.json() as {
-      workspace: { appearance: { 'color-theme': string } };
-      features: {
-        library: {
-          captures: {
-            firecrawl: { apiKey: string };
-          };
-        };
-      };
-    };
+    const updated = await updateResponse.json() as SettingsPayload;
     expect(updated.workspace.appearance['color-theme']).toBe('dark');
-    expect(updated.features.library.captures.firecrawl).toEqual({ apiKey: 'secret' });
+    expect(updated.workspace['language-region'].language).toBe('zh-CN');
+    expect(Object.keys(updated).toSorted((left, right) => left.localeCompare(right))).toEqual(['configFolder', 'workspace']);
     const settingsFile = await readFile(join(database.path, 'settings.json'), 'utf8');
-    expect(JSON.parse(settingsFile)).toMatchObject({
-      workspace: { appearance: { 'color-theme': 'dark' } },
-      features: { library: { captures: { firecrawl: { apiKey: 'secret' } } } },
-    });
+    expect(JSON.parse(settingsFile)).toEqual({ workspace: updated.workspace });
     expect(events).toEqual(expect.arrayContaining([
       expect.objectContaining({
         type: SETTINGS_CHANGED_EVENT,
-        data: { fields: ['theme', 'captures'] },
+        data: { fields: ['theme', 'language'] },
       }),
     ]));
 
     const persisted = openFoundryStorage(database.path);
     const stored = readStoredSettings(persisted);
     persisted.close();
-    expect(stored.features.library.captures.firecrawl.apiKey).toBe('secret');
+    expect(stored.workspace['language-region'].language).toBe('zh-CN');
     expect(existsSync(join(directory, 'settings.json'))).toBe(true);
     const databaseStat = await stat(join(database.path, 'settings.json'));
     expect(databaseStat.mode & 0o777).toBe(0o600);
-
-    const clearResponse = await app.request('/api/settings', {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        captures: {
-          firecrawlApiKey: '',
-        },
-      }),
-    });
-    expect(clearResponse.status).toBe(200);
-    expect(await clearResponse.json()).toMatchObject({
-      features: {
-        library: {
-          captures: {
-            firecrawl: { apiKey: '' },
-          },
-        },
-      },
-    });
   } finally {
     database.close();
     await rm(directory, { recursive: true, force: true });

@@ -76,9 +76,8 @@ export class AgentsService {
 
   updateInstructions(agentId: string, instructionIds: string[]): Agent {
     const definition = this.requireDefinition(agentId);
-    const instructions = this.readAssignedInstructions(instructionIds);
-
     return this.storage.transaction(() => {
+      const instructions = this.readAssignedInstructions(instructionIds);
       const record = getAgentRecord(this.storage, agentId)
         ?? defaultRecord(agentId);
       const current = record.instructions;

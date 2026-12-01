@@ -37,7 +37,7 @@ The `foundry web` startup sequence is part of the product contract:
 1. Parse CLI arguments with citty.
 2. Initialize JSON storage in `<home>/.foundry`.
 3. Recover interrupted JSON file transactions.
-4. Prepare feature services and start capture execution.
+4. Prepare feature services and settings synchronization.
 5. Serve the API and bundled Web UI on `127.0.0.1:11111`.
 6. Print the URL and open the browser unless `--no-open` is used.
 
@@ -66,7 +66,6 @@ src/
 |   `-- open-browser.ts    Platform-specific browser opening
 |-- features/
 |   |-- agents/            Agent assignments and managed instruction blocks
-|   |-- captures/          Capture service, fetchers, runner, repository, routes
 |   |-- data-export/       Current app data collection and encrypted export
 |   |-- data-import/       Direct encrypted backup replacement
 |   |-- instructions/      Instruction Markdown repository, validation, routes
@@ -117,11 +116,8 @@ Keep CLI and server responsibilities separate:
 - Mount new feature routes from `src/server/api.ts`.
 - Return API errors as `{ "error": { "code": string, "message": string } }`
   with a deliberate HTTP status. Unknown `/api/*` routes must remain JSON 404s.
-- Retained local APIs return stored provider and capture API keys. Preserve that
-  contract even though the current UI does not expose those feature forms.
-  Do not log credentials.
-- Keep capture queueing, lifecycle, and recovery in `FetchJobRunner`; transport
-  retry configuration belongs to the feature fetcher. Route handlers only dispatch.
+- Retained local APIs return stored provider API keys. Preserve that contract
+  even though the current UI does not expose provider forms. Do not log credentials.
 - Keep contracts shared by the server and Web UI in `packages/shared`; do not
   duplicate API payload or settings types in either app.
 - Store each instruction as one Markdown file under
@@ -254,8 +250,7 @@ API development servers. Rebuild `dist` to test production static serving.
 - Runtime data belongs in `<home>/.foundry`, outside the repository and
   `dist`. `<home>` is `os.homedir()` on every supported platform.
 - Store settings in `settings.json` and all providers in the `providers.json`
-  array. Captures and fetch jobs each have one JSON file per record in their
-  collection directories. Provider avatars are optional base64 image data URLs.
+  array. Provider avatars are optional base64 image data URLs.
 - Store instructions as individual Markdown files in `instructions/`. Each file
   uses YAML frontmatter for `id`, `name`, `createdAt`, and `updatedAt`, followed
   by the untouched Markdown content. An absent directory means an empty list.
@@ -277,8 +272,6 @@ API development servers. Rebuild `dist` to test production static serving.
 - Use `FoundryStorage` transactions for writes. Keep process locking, atomic
   replacement and redo recovery inside the storage module. Read JSON files
   directly on each request; do not introduce cross-request caches or manifests.
-- Preserve active-URL uniqueness, one active job per capture and valid capture/job
-  references in repositories.
 - Preserve POSIX `0700` directories and `0600` files.
 - New storage starts from default settings and empty JSON collections. Startup
   does not import old SQLite databases.
@@ -288,10 +281,9 @@ API development servers. Rebuild `dist` to test production static serving.
 - Export and import JSON snapshots only. Verify format changes with validation
   and encrypted round-trip tests.
 - Backup data follows `normalizeSettings` on export and import. The current
-  payload contains settings, including retained backend feature settings, all
-  instruction records, and all supported agent profiles. It is not limited to
-  the four fields exposed by CLI get/set. Providers, captures, fetch jobs, and
-  external agent instruction files are outside this payload. See
+  payload contains normalized workspace settings, all instruction records, and
+  all supported agent profiles. Providers and external agent instruction files
+  are outside this payload. See
   `docs/data-export.md`.
 - Tests use temporary directories; never run imports or mutating
   commands against the developer's real `<home>/.foundry` data.

@@ -1,7 +1,6 @@
 import { DataExportService } from '../features/data-export/service';
 import { DataImportService } from '../features/data-import/service';
 import { AgentsService } from '../features/agents/service';
-import { createCaptureRuntime } from '../features/captures/runtime';
 import { InstructionsService } from '../features/instructions/service';
 import { ProviderService } from '../features/providers/service';
 import { SettingsService } from '../features/settings/service';
@@ -16,7 +15,6 @@ import type { ApiAppOptions } from './api';
 
 export interface FoundryFeatureServices {
   agentsService: AgentsService;
-  captureRuntime: ReturnType<typeof createCaptureRuntime>;
   dataExportService: DataExportService;
   dataImportService: DataImportService;
   instructionsService: InstructionsService;
@@ -36,7 +34,6 @@ export interface ServerRuntime {
 
 export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
   const eventHub = new FoundryEventHub();
-  const captureRuntime = createCaptureRuntime(storage, eventHub);
   const dataExportService = new DataExportService(storage);
   const dataImportService = new DataImportService(storage);
   const instructionsService = new InstructionsService(storage);
@@ -48,7 +45,6 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
   const skillsService = new SkillsService(storage);
   const services: FoundryFeatureServices = {
     agentsService,
-    captureRuntime,
     dataExportService,
     dataImportService,
     instructionsService,
@@ -64,7 +60,6 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
     services,
     apiOptions: {
       agentsService,
-      captureService: captureRuntime.service,
       dataExportService,
       dataImportService,
       instructionsService,
@@ -74,14 +69,11 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
       sessionService,
       skillsService,
       eventHub,
-      onSettingsChanged: captureRuntime.notifySettingsChanged,
     },
     start() {
       stopWatching ??= watchSettings(storage.path, () => {
-        captureRuntime.notifySettingsChanged();
         eventHub.publish(SETTINGS_CHANGED_EVENT, { fields: [] });
       });
-      captureRuntime.start();
     },
     stop() {
       stopWatching?.();

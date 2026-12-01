@@ -19,6 +19,7 @@ import { updateSettings } from '../src/features/settings/repository';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
 import * as storageFiles from '../src/storage/files';
+import { FoundryEventHub } from '../src/events/hub';
 
 const backupPassphrase = 'correct-password';
 
@@ -42,10 +43,12 @@ it('imports in one request, fully replaces current data, and preserves data on a
     expect(exported.status).toBe(200);
     const archive = Buffer.from(await exported.arrayBuffer());
     const current = target.readSettings();
-    current.features.onlyInCurrent = { value: 'must be removed' };
+    current.workspace['language-region'].language = 'ja-JP';
     target.transaction(() => target.setSettings(current));
     const changed = vi.fn();
-    const app = createApiApp(target, { onSettingsChanged: changed });
+    const eventHub = new FoundryEventHub();
+    eventHub.subscribe(changed);
+    const app = createApiApp(target, { eventHub });
     const request = () => app.request('/api/data-import', {
       method: 'POST',
       headers: { 'content-type': 'application/octet-stream', 'x-foundry-passphrase': encodeURIComponent(backupPassphrase) },
@@ -225,9 +228,11 @@ it('does not report a committed import as failed when a change listener throws',
   try {
     const settings = normalizeSettings({ workspace: { appearance: { 'color-theme': 'dark' } } });
     const backup = await makeBackup(directory, { settings });
-    const app = createApiApp(storage, { onSettingsChanged: () => {
+    const eventHub = new FoundryEventHub();
+    eventHub.subscribe(() => {
       throw new Error('listener failed');
-    } });
+    });
+    const app = createApiApp(storage, { eventHub });
     await expectStatus(importRequest(app, backup), 200);
     expect(storage.readSettings()).toEqual(settings);
     expect(log).toHaveBeenCalledOnce();
@@ -321,11 +326,16 @@ it('normalizes partial or invalid backup settings before replacing current data'
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
     const app = createApiApp(storage);
-    for (const settings of [{}, { workspace: { appearance: { 'color-theme': 'unknown' } }, arbitrary: true }]) {
+    for (const settings of [
+      {},
+      { workspace: { appearance: { 'color-theme': 'unknown' } }, arbitrary: true },
+      { features: { library: { unsupported: true }, agent: { provider: 'retained-provider' } } },
+    ]) {
       const archive = await makeBackup(directory, { settings, futureField: [] }, { appVersion: null, createdAt: null });
       await expectStatus(importRequest(app, archive), 200);
       const stored = await readFile(path.join(storage.path, 'settings.json'), 'utf8');
       expect(JSON.parse(stored)).toEqual(normalizeSettings(settings));
+      expect(Object.keys(storage.readSettings())).toEqual(['workspace']);
       expect(storage.readSettings().workspace.appearance['color-theme']).toBe('system');
     }
   } finally {
@@ -338,9 +348,9 @@ it('has no upload or expanded archive size cap', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-large-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    const settings = { features: { large: 'x'.repeat(17 * 1024 * 1024) } };
+    const settings = { unsupported: 'x'.repeat(17 * 1024 * 1024) };
     const archive = await makeBackup(directory, { settings }, { padding: 'y'.repeat(2 * 1024 * 1024) });
-    const largeUpload = await makeBackup(directory, { settings: { features: { large: randomBytes(18 * 1024 * 1024).toString('base64') } } });
+    const largeUpload = await makeBackup(directory, { settings: { unsupported: randomBytes(18 * 1024 * 1024).toString('base64') } });
     expect(largeUpload.byteLength).toBeGreaterThan(16 * 1024 * 1024);
     await expectStatus(importRequest(createApiApp(storage), largeUpload), 200);
     await expectStatus(importRequest(createApiApp(storage), archive), 200);

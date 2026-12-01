@@ -6,14 +6,8 @@ export type TranslationKey
   = | 'common.clear'
     | 'common.close'
     | 'navigation.overview'
-    | 'navigation.capturesDescription'
-    | 'navigation.jobs'
-    | 'navigation.jobsDescription'
-    | 'navigation.captures'
     | 'navigation.sessions'
     | 'navigation.sessionsDescription'
-    | 'navigation.captureDetails'
-    | 'navigation.captureDetailsDescription'
     | 'navigation.library'
     | 'navigation.prompts'
     | 'navigation.providers'
@@ -36,12 +30,10 @@ export type TranslationKey
     | 'providers.deleteLabel'
     | 'providers.enable'
     | 'providers.disable'
-    | 'providers.inUse'
     | 'providers.customModels'
     | 'providers.enabled'
     | 'providers.formDescription'
     | 'providers.failedFetchModels' | 'providers.save' | 'providers.name' | 'providers.protocol' | 'providers.baseUrl' | 'providers.apiKey' | 'providers.hideApiKey' | 'providers.showApiKey' | 'providers.models' | 'providers.required' | 'providers.modelSources' | 'providers.modelsTemporary' | 'providers.aboutModelSources' | 'providers.fetchModels' | 'providers.modelId' | 'providers.customModelId' | 'providers.displayName' | 'providers.displayNameOptional' | 'providers.addCustomModel'
-    | 'fetchers.firecrawl'
     | 'navigation.notFound'
     | 'navigation.newProvider'
     | 'navigation.editProvider'
@@ -53,52 +45,6 @@ export type TranslationKey
     | 'providers.avatarRemove'
     | 'providers.avatarInvalid'
     | 'providers.saveFailed'
-    | 'captures.captureAdded'
-    | 'captures.captureExists'
-    | 'captures.note'
-    | 'captures.toPaste'
-    | 'captures.pasteLink'
-    | 'captures.capturing'
-    | 'captures.enterToCapture'
-    | 'captures.configureFetcherFirst'
-    | 'captures.activeJobExists'
-    | 'captures.captureNotFound'
-    | 'captures.invalidUrl'
-    | 'captures.addCapture'
-    | 'captures.title'
-    | 'captures.url'
-    | 'captures.viewDetails'
-    | 'captures.viewJobs'
-    | 'captures.recapture'
-    | 'captures.delete'
-    | 'captures.captureFilter'
-    | 'captures.allCaptures'
-    | 'captures.noCapturedContent'
-    | 'captures.refresh'
-    | 'captures.emptyTitle'
-    | 'captures.emptyDescription'
-    | 'captures.deleteCaptureTitle'
-    | 'captures.cancel'
-    | 'captures.recaptureStarted'
-    | 'captures.captureDeleted'
-    | 'captures.fetchFailed'
-    | 'captures.jobStatus'
-    | 'captures.jobStatus.pending'
-    | 'captures.jobStatus.running'
-    | 'captures.jobStatus.succeeded'
-    | 'captures.jobStatus.failed'
-    | 'captures.fetcher'
-    | 'captures.creditsUsed'
-    | 'captures.createdAt'
-    | 'captures.updatedAt'
-    | 'captures.error'
-    | 'captures.noJobsTitle'
-    | 'captures.noJobsDescription'
-    | 'captures.noResponseTitle'
-    | 'captures.noResponseDescription'
-    | 'captures.rawResponse'
-    | 'captures.detailUnavailable'
-    | 'captures.addNote'
     | 'sessions.source'
     | 'sessions.codex'
     | 'sessions.claudeCode'
@@ -137,12 +83,6 @@ const english: TranslationTable = {
   'common.clear': 'Clear',
   'common.close': 'Close',
   'navigation.overview': 'Overview',
-  'navigation.capturesDescription': 'Collect links first, then organize them later.',
-  'navigation.jobs': 'Jobs',
-  'navigation.jobsDescription': 'Review fetch history and errors for this capture.',
-  'navigation.captures': 'Captures',
-  'navigation.captureDetails': 'Capture details',
-  'navigation.captureDetailsDescription': 'Inspect the latest successful response from the configured fetcher.',
   'navigation.library': 'Library',
   'navigation.prompts': 'Prompts',
   'navigation.sessions': 'Sessions',
@@ -198,7 +138,6 @@ const english: TranslationTable = {
   'providers.deleteLabel': 'Delete provider',
   'providers.enable': 'Enable provider',
   'providers.disable': 'Disable provider',
-  'providers.inUse': 'Provider is currently in use',
   'providers.customModels': 'custom models',
   'providers.enabled': 'enabled',
   'providers.formDescription': 'Connect a model service using one of Foundry\'s supported protocols.',
@@ -221,7 +160,6 @@ const english: TranslationTable = {
   'providers.displayName': 'Display name',
   'providers.displayNameOptional': 'Display name (optional)',
   'providers.addCustomModel': 'Add custom model',
-  'fetchers.firecrawl': 'Firecrawl',
   'navigation.notFound': 'Page not found',
   'navigation.newProvider': 'New provider',
   'navigation.editProvider': 'Edit provider',
@@ -233,52 +171,6 @@ const english: TranslationTable = {
   'providers.avatarRemove': 'Remove avatar',
   'providers.avatarInvalid': 'Choose a valid PNG, JPEG, GIF, WebP, or SVG image up to 2 MB.',
   'providers.saveFailed': 'Unable to save this provider. Please try again.',
-  'captures.captureAdded': 'Capture added',
-  'captures.captureExists': 'This link is already captured',
-  'captures.note': 'Note',
-  'captures.toPaste': 'to paste',
-  'captures.pasteLink': 'Paste a link',
-  'captures.capturing': 'Capturing…',
-  'captures.enterToCapture': 'to capture',
-  'captures.configureFetcherFirst': 'Configure a fetcher before capturing pages.',
-  'captures.activeJobExists': 'A fetch job is already running for this capture.',
-  'captures.captureNotFound': 'Capture not found.',
-  'captures.invalidUrl': 'Enter a valid HTTP or HTTPS URL.',
-  'captures.addCapture': 'Add a capture',
-  'captures.title': 'Title',
-  'captures.url': 'URL',
-  'captures.viewDetails': 'View details',
-  'captures.viewJobs': 'View jobs',
-  'captures.recapture': 'Re-capture',
-  'captures.delete': 'Delete',
-  'captures.captureFilter': 'Filter captures',
-  'captures.allCaptures': 'All',
-  'captures.noCapturedContent': 'No captured content',
-  'captures.refresh': 'Refresh',
-  'captures.emptyTitle': 'No captures yet',
-  'captures.emptyDescription': 'Paste a link to start collecting.',
-  'captures.deleteCaptureTitle': 'Delete capture?',
-  'captures.cancel': 'Cancel',
-  'captures.recaptureStarted': 'Re-capture started',
-  'captures.captureDeleted': 'Capture deleted',
-  'captures.fetchFailed': 'Link discovery failed',
-  'captures.jobStatus': 'Status',
-  'captures.jobStatus.pending': 'Pending',
-  'captures.jobStatus.running': 'Running',
-  'captures.jobStatus.succeeded': 'Succeeded',
-  'captures.jobStatus.failed': 'Failed',
-  'captures.fetcher': 'Fetcher',
-  'captures.creditsUsed': 'Credits',
-  'captures.createdAt': 'Created at',
-  'captures.updatedAt': 'Updated at',
-  'captures.error': 'Error',
-  'captures.noJobsTitle': 'No fetch jobs',
-  'captures.noJobsDescription': 'This capture does not have any fetch history.',
-  'captures.noResponseTitle': 'No fetcher response yet',
-  'captures.noResponseDescription': 'This capture has no successful response from the configured fetcher. Review its jobs or re-capture it.',
-  'captures.rawResponse': 'Raw fetcher response',
-  'captures.detailUnavailable': 'Capture details are unavailable',
-  'captures.addNote': 'Add a note',
 };
 
 const simplifiedChinese: TranslationTable = {
@@ -286,9 +178,6 @@ const simplifiedChinese: TranslationTable = {
   'common.clear': '清空',
   'common.close': '关闭',
   'navigation.overview': '概览',
-  'navigation.captures': '收藏',
-  'navigation.captureDetails': '收藏详情',
-  'navigation.captureDetailsDescription': '查看已配置抓取服务最近一次成功的响应。',
   'navigation.library': '资料库',
   'navigation.prompts': '提示词',
   'navigation.sessions': '会话',
@@ -343,7 +232,6 @@ const simplifiedChinese: TranslationTable = {
   'providers.deleteLabel': '删除服务提供商',
   'providers.enable': '启用服务提供商',
   'providers.disable': '停用服务提供商',
-  'providers.inUse': '服务提供商正在使用中',
   'providers.customModels': '个自定义模型',
   'providers.enabled': '已启用',
   'providers.formDescription': '使用 Foundry 支持的协议连接模型服务。',
@@ -377,56 +265,7 @@ const simplifiedChinese: TranslationTable = {
   'providers.avatarRemove': '移除头像',
   'providers.avatarInvalid': '请选择有效且不超过 2 MB 的 PNG、JPEG、GIF、WebP 或 SVG 图片。',
   'providers.saveFailed': '服务商保存失败，请重试。',
-  'navigation.capturesDescription': '先收集链接，之后再整理。',
-  'navigation.jobs': '抓取记录',
-  'navigation.jobsDescription': '查看这条收藏的抓取任务历史与错误。',
   'overview.title': '欢迎回来',
-  'captures.captureAdded': '已收藏',
-  'captures.captureExists': '这个链接已经收藏过了',
-  'captures.note': '备注',
-  'captures.toPaste': '粘贴',
-  'captures.pasteLink': '粘贴链接',
-  'captures.capturing': '正在收藏…',
-  'captures.enterToCapture': '收藏',
-  'captures.configureFetcherFirst': '请先在配置抓取服务。',
-  'captures.activeJobExists': '这条收藏已有正在运行的抓取任务。',
-  'captures.captureNotFound': '找不到这条收藏。',
-  'captures.invalidUrl': '请输入有效的 HTTP 或 HTTPS 链接。',
-  'captures.addCapture': '添加收藏',
-  'captures.title': '标题',
-  'captures.url': '链接',
-  'captures.viewDetails': '查看详情',
-  'captures.viewJobs': '查看抓取记录',
-  'captures.recapture': '重新抓取',
-  'captures.delete': '删除',
-  'captures.captureFilter': '筛选收藏',
-  'captures.allCaptures': '全部',
-  'captures.noCapturedContent': '尚未采集到内容',
-  'captures.refresh': '刷新',
-  'captures.emptyTitle': '还没有收藏',
-  'captures.emptyDescription': '粘贴一个链接开始收集。',
-  'captures.deleteCaptureTitle': '删除这条收藏？',
-  'captures.cancel': '取消',
-  'captures.recaptureStarted': '已开始重新抓取',
-  'captures.captureDeleted': '收藏已删除',
-  'captures.fetchFailed': '链接发现失败',
-  'captures.jobStatus': '状态',
-  'captures.jobStatus.pending': '等待中',
-  'captures.jobStatus.running': '抓取中',
-  'captures.jobStatus.succeeded': '已成功',
-  'captures.jobStatus.failed': '已失败',
-  'captures.fetcher': '抓取服务',
-  'captures.creditsUsed': '消耗额度',
-  'captures.createdAt': '创建时间',
-  'captures.updatedAt': '更新时间',
-  'captures.error': '错误',
-  'captures.noJobsTitle': '没有抓取记录',
-  'captures.noJobsDescription': '这条收藏还没有抓取历史。',
-  'captures.noResponseTitle': '还没有抓取服务响应',
-  'captures.noResponseDescription': '这条收藏尚无已配置抓取服务返回的成功响应。请查看任务记录或重新抓取。',
-  'captures.rawResponse': '抓取服务原始响应',
-  'captures.detailUnavailable': '无法加载收藏详情',
-  'captures.addNote': '添加备注',
 };
 
 const traditionalChinese: TranslationTable = {
@@ -434,9 +273,6 @@ const traditionalChinese: TranslationTable = {
   'common.clear': '清空',
   'common.close': '關閉',
   'navigation.overview': '總覽',
-  'navigation.captures': '收藏',
-  'navigation.captureDetails': '收藏詳情',
-  'navigation.captureDetailsDescription': '檢視已設定抓取服務最近一次成功的回應。',
   'navigation.library': '資料庫',
   'navigation.prompts': '提示詞',
   'navigation.sessions': '對話',
@@ -491,7 +327,6 @@ const traditionalChinese: TranslationTable = {
   'providers.deleteLabel': '刪除服務提供者',
   'providers.enable': '啟用服務提供者',
   'providers.disable': '停用服務提供者',
-  'providers.inUse': '服務提供者目前正在使用中',
   'providers.customModels': '個自訂模型',
   'providers.enabled': '已啟用',
   'providers.formDescription': '使用 Foundry 支援的協定連線模型服務。',
@@ -525,56 +360,7 @@ const traditionalChinese: TranslationTable = {
   'providers.avatarRemove': '移除頭像',
   'providers.avatarInvalid': '請選擇有效且不超過 2 MB 的 PNG、JPEG、GIF、WebP 或 SVG 圖片。',
   'providers.saveFailed': '服務商儲存失敗，請重試。',
-  'navigation.capturesDescription': '先收集連結，之後再整理。',
-  'navigation.jobs': '抓取紀錄',
-  'navigation.jobsDescription': '查看這筆收藏的抓取工作紀錄與錯誤。',
   'overview.title': '歡迎回來',
-  'captures.captureAdded': '已收藏',
-  'captures.captureExists': '這個連結已經收藏過了',
-  'captures.note': '備註',
-  'captures.toPaste': '貼上',
-  'captures.pasteLink': '貼上連結',
-  'captures.capturing': '正在收藏…',
-  'captures.enterToCapture': '收藏',
-  'captures.configureFetcherFirst': '請先在設定抓取服務。',
-  'captures.activeJobExists': '這筆收藏已有正在執行的抓取工作。',
-  'captures.captureNotFound': '找不到這筆收藏。',
-  'captures.invalidUrl': '請輸入有效的 HTTP 或 HTTPS 連結。',
-  'captures.addCapture': '新增收藏',
-  'captures.title': '標題',
-  'captures.url': '連結',
-  'captures.viewDetails': '查看詳情',
-  'captures.viewJobs': '查看抓取紀錄',
-  'captures.recapture': '重新抓取',
-  'captures.delete': '刪除',
-  'captures.captureFilter': '篩選收藏',
-  'captures.allCaptures': '全部',
-  'captures.noCapturedContent': '尚未取得內容',
-  'captures.refresh': '重新整理',
-  'captures.emptyTitle': '還沒有收藏',
-  'captures.emptyDescription': '貼上一個連結開始收集。',
-  'captures.deleteCaptureTitle': '刪除這筆收藏？',
-  'captures.cancel': '取消',
-  'captures.recaptureStarted': '已開始重新抓取',
-  'captures.captureDeleted': '收藏已刪除',
-  'captures.fetchFailed': '連結探索失敗',
-  'captures.jobStatus': '狀態',
-  'captures.jobStatus.pending': '等待中',
-  'captures.jobStatus.running': '抓取中',
-  'captures.jobStatus.succeeded': '已成功',
-  'captures.jobStatus.failed': '已失敗',
-  'captures.fetcher': '抓取服務',
-  'captures.creditsUsed': '消耗額度',
-  'captures.createdAt': '建立時間',
-  'captures.updatedAt': '更新時間',
-  'captures.error': '錯誤',
-  'captures.noJobsTitle': '沒有抓取紀錄',
-  'captures.noJobsDescription': '這筆收藏還沒有抓取紀錄。',
-  'captures.noResponseTitle': '還沒有抓取服務回應',
-  'captures.noResponseDescription': '這筆收藏尚無已設定抓取服務傳回的成功回應。請查看工作紀錄或重新抓取。',
-  'captures.rawResponse': '抓取服務原始回應',
-  'captures.detailUnavailable': '無法載入收藏詳情',
-  'captures.addNote': '新增備註',
 };
 
 const japanese: TranslationTable = {
@@ -582,7 +368,6 @@ const japanese: TranslationTable = {
   'common.clear': 'クリア',
   'common.close': '閉じる',
   'navigation.overview': '概要',
-  'navigation.captures': 'キャプチャ',
   'navigation.library': 'ライブラリ',
   'navigation.prompts': 'プロンプト',
   'navigation.sessions': 'セッション',
@@ -637,7 +422,6 @@ const japanese: TranslationTable = {
   'providers.deleteLabel': 'プロバイダーを削除',
   'providers.enable': 'プロバイダーを有効化',
   'providers.disable': 'プロバイダーを無効化',
-  'providers.inUse': 'プロバイダーは現在使用中です',
   'providers.customModels': '個のカスタムモデル',
   'providers.enabled': '有効',
   'providers.formDescription': 'Foundryがサポートするプロトコルでモデルサービスに接続します。',
@@ -671,58 +455,7 @@ const japanese: TranslationTable = {
   'providers.avatarRemove': '画像を削除',
   'providers.avatarInvalid': '2 MB 以下の有効な PNG、JPEG、GIF、WebP、SVG 画像を選択してください。',
   'providers.saveFailed': 'プロバイダーを保存できませんでした。もう一度お試しください。',
-  'navigation.capturesDescription': 'まずリンクを集め、後から整理します。',
-  'navigation.jobs': '取得履歴',
-  'navigation.jobsDescription': 'このキャプチャの取得履歴とエラーを確認します。',
-  'navigation.captureDetails': 'キャプチャの詳細',
-  'navigation.captureDetailsDescription': '設定済みフェッチャーから最後に成功したレスポンスを表示します。',
   'overview.title': 'おかえりなさい',
-  'captures.captureAdded': 'キャプチャしました',
-  'captures.captureExists': 'このリンクはすでにキャプチャ済みです',
-  'captures.note': 'メモ',
-  'captures.toPaste': '貼り付け',
-  'captures.pasteLink': 'リンクを貼り付け',
-  'captures.capturing': 'キャプチャ中…',
-  'captures.enterToCapture': 'キャプチャする',
-  'captures.configureFetcherFirst': '先にフェッチャーを構成してください。',
-  'captures.activeJobExists': 'このキャプチャには実行中の取得ジョブがあります。',
-  'captures.captureNotFound': 'キャプチャが見つかりません。',
-  'captures.invalidUrl': '有効な HTTP または HTTPS URL を入力してください。',
-  'captures.addCapture': 'キャプチャを追加',
-  'captures.title': 'タイトル',
-  'captures.url': 'URL',
-  'captures.viewDetails': '詳細を表示',
-  'captures.viewJobs': '取得履歴を見る',
-  'captures.recapture': '再取得',
-  'captures.delete': '削除',
-  'captures.captureFilter': 'キャプチャを絞り込む',
-  'captures.allCaptures': 'すべて',
-  'captures.noCapturedContent': '取得内容なし',
-  'captures.refresh': '更新',
-  'captures.emptyTitle': 'キャプチャはまだありません',
-  'captures.emptyDescription': 'リンクを貼り付けて収集を始めましょう。',
-  'captures.deleteCaptureTitle': 'キャプチャを削除しますか？',
-  'captures.cancel': 'キャンセル',
-  'captures.recaptureStarted': '再取得を開始しました',
-  'captures.captureDeleted': 'キャプチャを削除しました',
-  'captures.fetchFailed': 'リンク探索に失敗しました',
-  'captures.jobStatus': '状態',
-  'captures.jobStatus.pending': '待機中',
-  'captures.jobStatus.running': '取得中',
-  'captures.jobStatus.succeeded': '成功',
-  'captures.jobStatus.failed': '失敗',
-  'captures.fetcher': 'フェッチャー',
-  'captures.creditsUsed': 'クレジット',
-  'captures.createdAt': '作成日時',
-  'captures.updatedAt': '更新日時',
-  'captures.error': 'エラー',
-  'captures.noJobsTitle': '取得履歴はありません',
-  'captures.noJobsDescription': 'このキャプチャには取得履歴がありません。',
-  'captures.noResponseTitle': 'フェッチャーのレスポンスはまだありません',
-  'captures.noResponseDescription': 'このキャプチャには設定済みフェッチャーから成功したレスポンスがありません。取得履歴を確認するか、再取得してください。',
-  'captures.rawResponse': 'フェッチャーの生レスポンス',
-  'captures.detailUnavailable': 'キャプチャの詳細を読み込めません',
-  'captures.addNote': 'メモを追加',
 };
 
 export const translations: Record<Locale, TranslationTable> = {

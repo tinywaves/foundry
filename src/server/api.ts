@@ -16,6 +16,8 @@ import { createSettingsRoutes } from '../features/settings/routes';
 import { SettingsService } from '../features/settings/service';
 import { BundledSkillCopyService } from '../features/settings/skill-copy-service';
 import { createSessionRoutes } from '../features/sessions/routes';
+import { createSkillRoutes } from '../features/skills/routes';
+import { SkillsService } from '../features/skills/service';
 import { SessionService } from '../features/sessions/service';
 import { createEventRoutes } from '../events/routes';
 import type { FoundryStorage } from '../storage/index';
@@ -34,6 +36,7 @@ export interface ApiAppOptions {
   settingsService?: SettingsService;
   settingsSkillCopyService?: BundledSkillCopyService;
   sessionService?: SessionService;
+  skillsService?: SkillsService;
   eventHub?: FoundryEventHub;
   onSettingsChanged?: () => void;
 }
@@ -83,6 +86,10 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
   app.route(
     '/api/agents',
     createAgentRoutes(agentsService),
+  );
+  app.route(
+    '/api/skills',
+    createSkillRoutes(options.skillsService ?? new SkillsService(storage)),
   );
   app.route(
     '/api/instructions',

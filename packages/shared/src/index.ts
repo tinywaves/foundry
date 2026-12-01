@@ -5,3 +5,4 @@ export type * from './data-import';
 export * from './events';
 export type * from './instructions';
 export * from './skill-copy';
+export * from './skills';

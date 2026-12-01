@@ -6,9 +6,10 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useMatch } from 'react-router-dom';
 
 import { getPageTitleKey } from './navigation';
+import { PageBreadcrumb } from './page-breadcrumb';
 import {
   PageHeaderActionsProvider,
   PageHeaderActionsSlot,
@@ -17,6 +18,7 @@ import {
 export function MainLayout() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const skillDetail = useMatch('/library/skills/:name');
 
   return (
     <PageHeaderActionsProvider>
@@ -39,9 +41,14 @@ export function MainLayout() {
                   data-vertical:h-4 data-vertical:self-auto
                 "
               />
-              <span className="truncate text-sm font-medium">
-                {t(getPageTitleKey(pathname))}
-              </span>
+              <PageBreadcrumb
+                items={skillDetail
+                  ? [
+                      { label: t('nav.skills'), to: '/library/skills' },
+                      { label: skillDetail.params.name ?? '' },
+                    ]
+                  : [{ label: t(getPageTitleKey(pathname)) }]}
+              />
             </div>
             <PageHeaderActionsSlot />
           </header>

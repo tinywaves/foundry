@@ -32,6 +32,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
   const { pathname } = useLocation();
   const { isMobile, state } = useSidebar();
   const isIconCollapsed = state === 'collapsed' && !isMobile;
+  const isActive = (url: string) => pathname === url || pathname.startsWith(`${url}/`);
 
   return (
     <SidebarGroup>
@@ -39,7 +40,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
         {items.map((item) => {
           const Icon = item.icon;
           const hasActiveChild
-            = item.items?.some((subItem) => subItem.url === pathname) ?? false;
+            = item.items?.some((subItem) => isActive(subItem.url)) ?? false;
 
           if (!item.items) {
             return (
@@ -126,7 +127,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                   {item.items.map((subItem) => (
                     <SidebarMenuSubItem key={subItem.titleKey}>
                       <SidebarMenuSubButton
-                        isActive={pathname === subItem.url}
+                        isActive={isActive(subItem.url)}
                         render={<NavLink to={subItem.url} />}
                       >
                         <span>{t(subItem.titleKey)}</span>

@@ -5,8 +5,8 @@ Project guidance for coding agents working on Foundry.
 ## Product Contract
 
 Foundry is a local personal workbench distributed as a CLI, not as a JavaScript
-library. The current Web UI implements Instructions and Settings. The CLI
-provides `instructions`, `agents`, and `settings` business command groups.
+library. The current Web UI implements Instructions, Skills, and Settings. The CLI
+provides `instructions`, `agents`, `skills`, and `settings` business command groups.
 Preserve the main layout, sidebar, titlebar, and placeholder routes. Other
 backend feature services and APIs remain available; work on one feature does
 not imply changing those features or removing the shell.
@@ -128,6 +128,14 @@ Keep CLI and server responsibilities separate:
   `<home>/.foundry/instructions/<id>.md`. Keep its identity, name, and timestamps
   in YAML frontmatter and its Markdown body unchanged. The filename must match
   the frontmatter ID; do not add a separate instruction index or database.
+- Store each skill in `<home>/.foundry/skill/<name>/SKILL.md`, with `name` and
+  `description` in YAML frontmatter and the Markdown body unchanged. Manual
+  creation starts with an empty body. The directory name matches the validated
+  skill name; an existing directory is a conflict and must not be overwritten.
+  Use `SkillsService` for API and CLI creation, and `FoundryStorage` text-file
+  transactions for writes and recovery. `foundry skills create manual` accepts
+  `--name` and `--description`; future creation sources are peer subcommands.
+  Skills are currently outside the encrypted backup payload.
 - Keep instruction validation in `src/features/instructions/contracts.ts` and
   persistence in its repository. API routes list, read, create, and update
   instructions; CLI actions call `InstructionsService` rather than

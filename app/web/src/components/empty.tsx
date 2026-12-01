@@ -29,7 +29,10 @@ export function Empty({
     <div
       data-slot="empty"
       className={cn(
-        'flex flex-col items-center gap-2 px-4 py-10 text-center',
+        `
+          flex w-full flex-1 flex-col items-center justify-center gap-2 px-4
+          py-10 text-center
+        `,
         className,
       )}
     >

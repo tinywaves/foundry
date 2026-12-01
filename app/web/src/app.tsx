@@ -8,6 +8,7 @@ import { FullScreenLayout } from './app/full-screen-layout';
 import { mainRoutePaths } from './app/navigation';
 import { InstructionsPage } from './features/instructions/instructions-page';
 import { SkillsPage } from './features/skills/skills-page';
+import { SkillDetailPage } from './features/skills/skill-detail-page';
 import { SettingsPage } from './features/settings/settings-page';
 import { SettingsProvider } from './features/settings/state/settings-provider';
 import { useSettings } from './features/settings/state/use-settings';
@@ -36,10 +37,16 @@ function getMainPage(path: string) {
 const router = createHashRouter([
   {
     element: <MainLayout />,
-    children: mainRoutePaths.map((path) => ({
-      path,
-      element: getMainPage(path),
-    })),
+    children: [
+      ...mainRoutePaths.map((path) => ({
+        path,
+        element: getMainPage(path),
+      })),
+      {
+        path: '/library/skills/:name',
+        element: <SkillDetailPage />,
+      },
+    ],
   },
   {
     element: <FullScreenLayout />,

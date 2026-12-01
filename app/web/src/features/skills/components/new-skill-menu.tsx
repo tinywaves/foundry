@@ -32,7 +32,7 @@ const options = [
   },
 ] as const;
 
-export function NewSkillMenu() {
+export function NewSkillMenu({ onCreateManually }: { onCreateManually: () => void }) {
   const { t } = useTranslation();
 
   return (
@@ -50,6 +50,7 @@ export function NewSkillMenu() {
           <DropdownMenuItem
             key={titleKey}
             className="items-start gap-2 p-2"
+            onClick={titleKey === 'skills.createManually' ? onCreateManually : undefined}
           >
             <Icon aria-hidden="true" className="mt-0.5 size-4" />
             <div className="flex min-w-0 flex-col gap-0.5 whitespace-normal">

@@ -6,8 +6,8 @@ import encrypted backups, and install the bundled Foundry Skill.
 
 ## Current scope
 
-The current Web UI implements Instructions and Settings. The CLI exposes
-`instructions`, `agents`, and `settings` business command groups. Instructions
+The current Web UI implements Instructions, Skills, and Settings. The CLI exposes
+`instructions`, `agents`, `skills`, and `settings` business command groups. Instructions
 supports creating, editing, deleting, and listing Markdown instruction files
 from the Web UI or CLI, and the Web page and CLI assign them to ChatGPT and
 Claude Code.
@@ -15,6 +15,12 @@ Settings covers appearance, language and region, and Advanced actions, including
 encrypted backups and bundled Skill installation. The main layout and sidebar
 remain available, with placeholder routes for features not implemented yet. The
 root route opens Dashboard; opening Settings without a category shows Appearance.
+
+Skills supports manual creation from a name and description, followed by a
+read-only detail page. The equivalent CLI action is
+`foundry skills create manual --name hello --description "Use when greeting users."`.
+Each skill lives at `<home>/.foundry/skill/<name>/SKILL.md`. See the
+[Skills reference](skills/foundry/references/skills.md) for metadata rules and scope.
 
 Provider, capture, fetch-job, and session backend services and APIs are retained.
 Their presence does not imply a corresponding page or CLI command in the current

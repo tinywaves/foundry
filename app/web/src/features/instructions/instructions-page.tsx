@@ -299,7 +299,7 @@ export function InstructionsPage() {
         className="
           grid min-h-0 flex-1 gap-4 overflow-hidden p-4
           max-md:overflow-y-auto
-          md:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)]
+          md:grid-cols-2
         "
       >
         <PageHeaderActions>

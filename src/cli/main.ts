@@ -7,6 +7,7 @@ import packageJson from '../../package.json' with { type: 'json' };
 import { agentsCommand } from './commands/agents';
 import { instructionsCommand } from './commands/instructions';
 import { settingsCommand } from './commands/settings';
+import { skillsCommand } from './commands/skills';
 import { webCommand } from './commands/web';
 
 export function createFoundryCommand(): CommandDef {
@@ -27,7 +28,7 @@ export function createFoundryCommand(): CommandDef {
     meta: {
       name: 'foundry',
       version: packageJson.version,
-      description: 'Manage Foundry settings and instructions or start the Web UI',
+      description: 'Manage Foundry settings, instructions, and skills or start the Web UI',
     },
     default: 'help',
     subCommands: {
@@ -36,6 +37,7 @@ export function createFoundryCommand(): CommandDef {
       settings: settingsCommand,
       instructions: instructionsCommand,
       agents: agentsCommand,
+      skills: skillsCommand,
     },
   });
 

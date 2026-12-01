@@ -5,6 +5,8 @@ import process from 'node:process';
 
 import type { FoundrySettings } from '@dhzh/foundry-shared';
 
+import { isValidSkillName } from '@dhzh/foundry-shared';
+
 import { DEFAULT_SETTINGS, normalizeSettings } from '../features/settings/contracts';
 import {
   privateDirectory,
@@ -24,6 +26,13 @@ interface Change {
 }
 interface Journal {
   changes: Change[];
+}
+function isTextFilePath(relative: string): boolean {
+  if ((/^instructions[/\\][^/\\]+\.md$/u).test(relative)) {
+    return true;
+  }
+  const match = (/^skill[/\\]([^/\\]+)[/\\]SKILL\.md$/u).exec(relative);
+  return Boolean(match && match[1] === match[1].trim() && isValidSkillName(match[1]));
 }
 function isAbandonedLock(directory: string): boolean {
   try {
@@ -72,14 +81,14 @@ export class FoundryStorage {
     return path.relative(this.path, path.join(this.collectionPath(collection), `${createHash('sha256').update(id).digest('hex')}.json`));
   }
 
-  private instructionFilename(filename: string): string {
+  private textFilename(filename: string): string {
     const relative = path.relative(this.path, path.resolve(this.path, filename));
     if (
       relative.startsWith('..')
       || path.isAbsolute(relative)
-      || !(/^instructions[/\\][^/\\]+\.md$/u).test(relative)
+      || !isTextFilePath(relative)
     ) {
-      throw new Error('Invalid instruction filename');
+      throw new Error('Invalid storage text filename');
     }
     return relative;
   }
@@ -215,7 +224,8 @@ export class FoundryStorage {
       const filename = path.resolve(this.path, change.file);
       const relative = path.relative(this.path, filename);
       if (relative.startsWith('..') || path.isAbsolute(relative)
-        || !(/^(?:(?:settings|providers)\.json|(?:agents|providers|captures|fetch-jobs)[/\\][^/\\]+\.json|instructions[/\\][^/\\]+\.md)$/u).test(relative)) {
+        || (!(/^(?:(?:settings|providers)\.json|(?:agents|providers|captures|fetch-jobs)[/\\][^/\\]+\.json)$/u).test(relative)
+          && !isTextFilePath(relative))) {
         throw new Error('Invalid storage recovery journal');
       }
       if (change.text !== undefined && change.value !== undefined) {
@@ -342,14 +352,14 @@ export class FoundryStorage {
     if (!this.changes || !this.textChanges) {
       throw new Error('Storage writes require a transaction');
     }
-    this.textChanges.set(this.instructionFilename(filename), contents);
+    this.textChanges.set(this.textFilename(filename), contents);
   }
 
   removeTextFile(filename: string): void {
     if (!this.changes || !this.textChanges) {
       throw new Error('Storage writes require a transaction');
     }
-    this.textChanges.set(this.instructionFilename(filename), null);
+    this.textChanges.set(this.textFilename(filename), null);
   }
 
   setSettings(settings: FoundrySettings): void {

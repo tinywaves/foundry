@@ -85,7 +85,7 @@ it('rejects unknown keys, read-only settings and invalid values without writing'
   }
 });
 
-it('limits the command tree to settings, instructions and web and documents allowed values', async () => {
+it('exposes the supported business commands and documents allowed setting values', async () => {
   const command = createFoundryCommand();
   expect(Object.keys(command.subCommands ?? {})).toEqual([
     'help',
@@ -93,6 +93,7 @@ it('limits the command tree to settings, instructions and web and documents allo
     'settings',
     'instructions',
     'agents',
+    'skills',
   ]);
   const output: string[] = [];
   const log = vi.spyOn(console, 'log').mockImplementation((value: unknown) => {
@@ -114,6 +115,61 @@ it('limits the command tree to settings, instructions and web and documents allo
   expect(help).toContain('Asia/Shanghai');
   expect(help).toContain('YYYY-MM-DD HH:mm:ss');
   expect(help).toContain('zh-TW');
+});
+
+it('creates a skill with the manual subcommand under the temporary home', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-create-'));
+  stubHome(directory);
+  try {
+    expect(await runJsonCommand([
+      'skills',
+      'create',
+      'manual',
+      '--name',
+      'hello',
+      '--description',
+      'Use when greeting users.',
+    ])).toEqual({ name: 'hello', description: 'Use when greeting users.', content: '' });
+    expect(await readFile(join(directory, '.foundry', 'skill', 'hello', 'SKILL.md'), 'utf8'))
+      .toBe('---\nname: hello\ndescription: Use when greeting users.\n---\n');
+    expect(existsSync(join(directory, '.codex'))).toBe(false);
+    expect(existsSync(join(directory, '.claude'))).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('reports duplicate and invalid skill names from the CLI without overwriting metadata', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-invalid-'));
+  stubHome(directory);
+  const previousExitCode = process.exitCode;
+  try {
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'hello', '--description', 'Original']);
+    const errors: string[] = [];
+    const error = vi.spyOn(console, 'error').mockImplementation((value: unknown) => {
+      errors.push(String(value));
+    });
+    try {
+      for (const [name, code] of [['hello', 'SKILL_NAME_CONFLICT'], ['../escape', 'INVALID_SKILL_INPUT']]) {
+        errors.length = 0;
+        process.exitCode = undefined;
+        await runCommand(createFoundryCommand(), {
+          rawArgs: ['skills', 'create', 'manual', '--name', name, '--description', 'Replacement'],
+        });
+        expect(process.exitCode).toBe(1);
+        expect(JSON.parse(errors.join(''))).toMatchObject({ error: { code } });
+      }
+    } finally {
+      error.mockRestore();
+    }
+    expect(await readFile(join(directory, '.foundry', 'skill', 'hello', 'SKILL.md'), 'utf8'))
+      .toContain('description: Original');
+  } finally {
+    process.exitCode = previousExitCode;
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 it('creates and lists instructions through the CLI', async () => {

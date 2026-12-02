@@ -1,7 +1,7 @@
 import type { Skill } from '@dhzh/foundry-shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LoaderCircleIcon } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -39,7 +39,21 @@ export function DeleteSkillDialog({ skill, onClose }: { skill: Skill; onClose: (
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{t('skills.deleteConfirmTitle')}</DialogTitle>
-          <DialogDescription>{t('skills.deleteConfirmDescription', { name: skill.name })}</DialogDescription>
+          <DialogDescription>
+            <Trans
+              i18nKey="skills.deleteConfirmDescription"
+              values={{ name: skill.name }}
+              components={{
+                skillName: (
+                  <code
+                    className="
+                      rounded-sm bg-muted px-1 py-0.5 font-mono wrap-anywhere
+                    "
+                  />
+                ),
+              }}
+            />
+          </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button type="button" variant="ghost" disabled={mutation.isPending} onClick={close}>{t('common.cancel')}</Button>

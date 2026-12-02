@@ -1,5 +1,5 @@
 import type { Skill } from '@dhzh/foundry-shared';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -18,7 +18,22 @@ export function AssignSkillDialog({ skill, onClose }: { skill: Skill; onClose: (
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('skills.assignTitle', { name: skill.name })}</DialogTitle>
+          <DialogTitle className="pr-6 leading-relaxed">
+            <Trans
+              i18nKey="skills.assignDialogTitle"
+              values={{ name: skill.name }}
+              components={{
+                skillName: (
+                  <code
+                    className="
+                      rounded-sm bg-muted px-1 py-0.5 font-mono text-sm
+                      wrap-anywhere
+                    "
+                  />
+                ),
+              }}
+            />
+          </DialogTitle>
           <DialogDescription>{t('skills.assignDescription')}</DialogDescription>
         </DialogHeader>
         <SkillAgentToggles name={skill.name} />

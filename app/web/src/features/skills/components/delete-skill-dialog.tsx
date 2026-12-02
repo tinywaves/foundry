@@ -1,0 +1,54 @@
+import type { Skill } from '@dhzh/foundry-shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { LoaderCircleIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
+import { deleteSkill, skillQueryKey, skillsQueryKey } from '../api';
+
+export function DeleteSkillDialog({ skill, onClose }: { skill: Skill; onClose: () => void }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: () => deleteSkill(skill.name),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: skillQueryKey(skill.name), exact: true });
+      void queryClient.invalidateQueries({ queryKey: skillsQueryKey });
+      toast.success(t('skills.deleted'));
+      onClose();
+    },
+    onError: () => toast.error(t('skills.deleteError')),
+  });
+  const close = () => {
+    if (!mutation.isPending) {
+      onClose();
+    }
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          close();
+        }
+      }}
+    >
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>{t('skills.deleteConfirmTitle')}</DialogTitle>
+          <DialogDescription>{t('skills.deleteConfirmDescription', { name: skill.name })}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="ghost" disabled={mutation.isPending} onClick={close}>{t('common.cancel')}</Button>
+          <Button type="button" variant="destructive" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+            {mutation.isPending && <LoaderCircleIcon className="animate-spin" />}
+            <span>{t('skills.delete')}</span>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

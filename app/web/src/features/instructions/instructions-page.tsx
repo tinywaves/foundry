@@ -1,7 +1,4 @@
-import type {
-  Agent,
-  Instruction,
-} from '@dhzh/foundry-shared';
+import type { Instruction } from '@dhzh/foundry-shared';
 import {
   DndContext,
   DragOverlay,
@@ -22,10 +19,6 @@ import {
   arrayMove,
   sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
-import {
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query';
 import {
   GripVerticalIcon,
   PlusIcon,
@@ -50,19 +43,13 @@ import {
   isAssignedInstructionDragId,
   isLibraryInstructionDragData,
 } from '@/features/agents/drag';
-import {
-  agentsQueryKey,
-  useAgents,
-} from '@/features/agents/state/use-agents';
+import { useAgents } from '@/features/agents/state/use-agents';
 
-import { deleteInstruction } from './api';
 import { InstructionLibrary } from './components/instruction-library';
 import InstructionEditorDialog from './components/instruction-editor-dialog';
 import { preloadMarkdownEditor } from './components/markdown-editor-loader';
-import {
-  instructionsQueryKey,
-  useInstructions,
-} from './state/use-instructions';
+import { useInstructions } from './state/use-instructions';
+import { DeleteInstructionDialog } from './components/delete-instruction-dialog';
 
 const instructionCollisionDetection: CollisionDetection = (args) => {
   const activeData = args.active.data.current;
@@ -121,9 +108,9 @@ function closestAssignedInstruction(
 
 export function InstructionsPage() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const [activeDrag, setActiveDrag] = useState<Active | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [deletingInstruction, setDeletingInstruction] = useState<Instruction | null>(null);
   const [selectedInstructionId, setSelectedInstructionId] = useState<
     string | null
   >(null);
@@ -163,35 +150,6 @@ export function InstructionsPage() {
     ? instructionsById.get(activeInstructionId)?.name ?? activeInstructionId
     : '';
   const activeDragWidth = activeDrag?.rect.current.initial?.width;
-  const instructionRemovalMutation = useMutation({
-    mutationFn: (instruction: Instruction) => deleteInstruction(instruction.id),
-    onSuccess: (_result, instruction) => {
-      queryClient.setQueryData<Instruction[]>(
-        instructionsQueryKey,
-        (current) => current?.filter(({ id }) => id !== instruction.id),
-      );
-      queryClient.setQueryData<Agent[]>(
-        agentsQueryKey,
-        (current) => current?.map((agent) => {
-          const instructionIds = agent.instructionIds.filter(
-            (id) => id !== instruction.id,
-          );
-          return {
-            ...agent,
-            instructionIds,
-            enabled: instructionIds.length > 0 && agent.enabled,
-          };
-        }),
-      );
-      void queryClient.invalidateQueries({ queryKey: instructionsQueryKey });
-      void queryClient.invalidateQueries({ queryKey: agentsQueryKey });
-      toast.success(t('instructions.deleted'));
-    },
-    onError: () => {
-      toast.error(t('instructions.deleteError'));
-    },
-  });
-
   function addInstruction(
     agentId: string,
     instructionId: string,
@@ -342,7 +300,7 @@ export function InstructionsPage() {
                 setSelectedInstructionId(instruction.id);
               }}
               onDelete={(instruction) => {
-                instructionRemovalMutation.mutate(instruction);
+                setDeletingInstruction(instruction);
               }}
               onPreload={preloadMarkdownEditor}
             />
@@ -408,6 +366,9 @@ export function InstructionsPage() {
           </div>
         </section>
 
+        {deletingInstruction && (
+          <DeleteInstructionDialog instruction={deletingInstruction} onClose={() => setDeletingInstruction(null)} />
+        )}
         {isCreateOpen && (
           <InstructionEditorDialog
             onClose={() => {

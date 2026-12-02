@@ -1,4 +1,4 @@
-import type { CreateSkillInput, Skill } from '@dhzh/foundry-shared';
+import type { CreateSkillInput, Skill, SkillAssignment, SkillAssignments } from '@dhzh/foundry-shared';
 
 export class SkillApiError extends Error {
   constructor(readonly code: string, message: string) {
@@ -18,7 +18,7 @@ async function requestSkillJson<T>(url: string, init?: RequestInit): Promise<T> 
       payload.error?.message ?? `Request failed with status ${response.status}`,
     );
   }
-  return response.json() as Promise<T>;
+  return response.status === 204 ? (undefined as T) : (response.json() as Promise<T>);
 }
 
 export function listSkills(signal?: AbortSignal): Promise<Skill[]> {
@@ -37,5 +37,30 @@ export function createSkill(input: CreateSkillInput): Promise<Skill> {
   });
 }
 
+export function updateSkill(name: string, input: CreateSkillInput): Promise<Skill> {
+  return requestSkillJson(`/api/skills/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteSkill(name: string): Promise<void> {
+  return requestSkillJson(`/api/skills/${encodeURIComponent(name)}`, { method: 'DELETE' });
+}
+
+export function listSkillAssignments(signal?: AbortSignal): Promise<SkillAssignments> {
+  return requestSkillJson('/api/skills/agents/assignments', { signal });
+}
+
+export function updateSkillAssignment(name: string, agentId: string, isAssigned: boolean): Promise<SkillAssignment> {
+  return requestSkillJson(`/api/skills/${encodeURIComponent(name)}/agents/${encodeURIComponent(agentId)}`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ assigned: isAssigned }),
+  });
+}
+
 export const skillsQueryKey = ['skills'] as const;
 export const skillQueryKey = (name: string) => ['skills', name] as const;
+export const skillAssignmentsQueryKey = ['skills', 'agents', 'assignments'] as const;

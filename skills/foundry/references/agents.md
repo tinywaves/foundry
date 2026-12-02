@@ -237,7 +237,7 @@ the Markdown body.
 Each agent has one JSON profile:
 
 ```text
-<home>/.foundry/agents/<sha256(agent-id)>.json
+<home>/.foundry/agents/<agent-id>.json
 ```
 
 The profile keeps the stable agent ID at the top level and instruction state in
@@ -254,6 +254,10 @@ an `instructions` namespace:
   }
 }
 ```
+
+The `skills` sibling namespace stores `skillNames` and its own timestamps;
+see [Skill assignments](skills.md#external-symbolic-links). Legacy hashed
+profile filenames migrate transactionally to `<agent-id>.json`.
 
 Read it through `foundry agents list` or
 `foundry agents instructions list`; use the CLI for writes. Timestamps are Unix

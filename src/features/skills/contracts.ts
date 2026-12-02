@@ -3,10 +3,18 @@ import {
   isValidSkillName,
   normalizeSkillName,
 } from '@dhzh/foundry-shared';
-import type { CreateSkillInput } from '@dhzh/foundry-shared';
+import type { CreateSkillInput, UpdateSkillAssignmentInput } from '@dhzh/foundry-shared';
 
 export class SkillInputError extends Error {
   readonly code = 'INVALID_SKILL_INPUT';
+}
+
+export function parseUpdateSkillAssignmentInput(value: unknown): UpdateSkillAssignmentInput {
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+    || !('assigned' in value) || typeof value.assigned !== 'boolean') {
+    throw new SkillInputError('assigned must be a boolean');
+  }
+  return { assigned: value.assigned };
 }
 
 export class SkillNotFoundError extends Error {

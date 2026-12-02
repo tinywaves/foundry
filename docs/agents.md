@@ -141,8 +141,25 @@ agent/icon list. Unknown icon identifiers from a mismatched server use the
 generic bot mark.
 
 The existing IDs `chatgpt` and `claude-code` remain stable so stored assignments,
-CLI commands and backups keep working. The Skills capability currently describes
-the future link destination only; it does not install or synchronize Skills.
+CLI commands and backups keep working. The Skills capability supplies the
+destination used when editing or deleting library Skills. Every edit refreshes
+links only for assigned agents; rename updates saved names and removes matching
+old entries, and deletion clears saved assignments and explicitly unlinks
+matching entries. Unrelated destinations are preserved.
+The Skill library also supports individual assignment through
+`GET /api/skills/agents/assignments` and
+`PUT /api/skills/:name/agents/:id` with `{ "assigned": true | false }`.
+The response reads saved `skills.skillNames` from each agent record. The first
+Skill assignment operation imports existing matching links for records without
+a `skills` namespace; subsequent reads use saved assignments. Agent targets and
+icons come from the registry's Skills capability;
+Instructions' enabled state controls only instruction application. Selecting
+an agent creates its link, deselecting removes only its matching link, and
+conflicting unrelated entries return HTTP 409. Assignment-only operations use
+the same recovery journal as the agent record write and metadata synchronization.
+Removing an external link does not erase an assignment. Assigning again or editing
+the Skill repairs missing links; deselected agents remain deselected after edits.
+
 Codex uses `~/.agents/skills` as its user-level scan directory and Claude Code uses
 `~/.claude/skills`. See the [Codex skills guide](https://developers.openai.com/codex/skills).
 Settings' bundled Foundry Skill installation continues to use the independent
@@ -150,17 +167,18 @@ Settings' bundled Foundry Skill installation continues to use the independent
 
 A symbolic link stores a target path. Renaming a Foundry Skill directory leaves
 existing links dangling; removing the directory leaves the links in place.
-Future Skill rename/delete orchestration must track its managed links and update
-or remove them with the source change, preserving directories and links it does
-not own. Description changes only update `SKILL.md` and remain visible through
-an existing link. The current source location is `.foundry/skill/<name>`.
+Foundry explicitly updates or removes matching links in registered agent
+directories with the source change. It preserves unrelated entries and does not
+search arbitrary locations or aliases. Description edits also refresh each
+assigned agent’s link even though the source path stays unchanged. The current
+source location is `.foundry/skill/<name>`.
 
 ## Assignment storage
 
 Each agent has one JSON profile:
 
 ```text
-<home>/.foundry/agents/<sha256(agent-id)>.json
+<home>/.foundry/agents/<agent-id>.json
 ```
 
 The profile keeps the stable agent `id` at the top level and capability state in
@@ -177,13 +195,21 @@ named objects. The current record format is:
     "enabled": true,
     "createdAt": 1795824000000,
     "updatedAt": 1795824000000
+  },
+  "skills": {
+    "skillNames": ["test"],
+    "createdAt": 1795824000000,
+    "updatedAt": 1795824000000
   }
 }
 ```
 
 The fixed agent definitions supply names, icons, and file paths; the record
-stores only mutable capability state. Agent records are included in encrypted
-backup export and replacement import. The external agent instruction files are
+stores only mutable capability state. Legacy hashed filenames migrate to the
+registry ID on the next storage operation, preserving the existing record.
+Instruction state is included in encrypted backup export and replacement import.
+Skill sources and assignment state remain local and survive backup import.
+The external agent instruction files are
 not included, so an imported enabled agent keeps its assignment and switch
 state but requires Reapply to rewrite the managed block on the target machine.
 Timestamps are Unix epoch milliseconds, not ISO strings.

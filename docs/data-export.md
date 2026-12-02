@@ -18,10 +18,14 @@ records. Instructions include their Markdown content and epoch-millisecond
 timestamps. Agent records contain the ordered instruction IDs, enabled state,
 and timestamps.
 
+Skill sources and `skills` assignment namespaces are outside the payload.
+Import preserves local Skill assignments and symlinks, including for agents absent
+from the backup. Only the `instructions` namespace of agent profiles is replaced.
+
 The payload excludes the runtime config-folder path, provider records, and the
 external agent instruction files at
 `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md`. Export is not a complete copy of
-`<home>/.foundry`. Import replaces settings, instructions, and agent profiles,
+`<home>/.foundry`. Import replaces settings, instructions, and agent instruction state,
 but does not rewrite external agent files; reapply an enabled agent to write its
 current assignment.
 

@@ -128,10 +128,20 @@ Keep CLI and server responsibilities separate:
   `description` in YAML frontmatter and the Markdown body unchanged. Manual
   creation starts with an empty body. The directory name matches the validated
   skill name; an existing directory is a conflict and must not be overwritten.
-  Use `SkillsService` for API and CLI creation, and `FoundryStorage` text-file
-  transactions for writes and recovery. `foundry skills create manual` accepts
+  Use `SkillsService` for API and CLI mutations, and `FoundryStorage` text-file
+  and skill-directory transactions for writes and recovery. Renaming moves the
+  entire source directory; editing preserves body, extra metadata, and assets.
+  Persist Skill assignments under each agent record’s `skills.skillNames`.
+  Editing refreshes links only for assigned agents; renaming also updates saved names.
+  Renaming removes matching old links; deleting removes the source folder and
+  explicitly unlinks matching agent entries. Preserve unrelated files, folders,
+  and symlinks; reject occupied new destinations before committing. Source and
+  link changes share the recovery journal. `foundry skills edit` requires a current name, `--name`,
+  and `--description`; `foundry skills delete` accepts the current name.
+  `foundry skills create manual` accepts
   `--name` and `--description`; future creation sources are peer subcommands.
-  Skills are currently outside the encrypted backup payload.
+  Skills and their assignments are outside the encrypted backup payload;
+  importing a backup preserves local Skill assignments.
 - Keep instruction validation in `src/features/instructions/contracts.ts` and
   persistence in its repository. API routes list, read, create, and update
   instructions; CLI actions call `InstructionsService` rather than
@@ -139,11 +149,12 @@ Keep CLI and server responsibilities separate:
 - Agent definitions and instruction-file paths are fixed. `chatgpt` targets
   `<home>/.codex/AGENTS.md`, and `claude-code` targets
   `<home>/.claude/CLAUDE.md`; never accept arbitrary filesystem paths.
-- Store agent assignment order in one JSON record per agent under
-  `<home>/.foundry/agents`. Each record has a stable top-level `id` and
-  capability namespaces; instruction state belongs under `instructions`.
-  Assignment changes do not rewrite the external file unless the agent is
-  enabled.
+- Store agent capability state in `<home>/.foundry/agents/<agent-id>.json`,
+  using the registry ID as the filename. Migrate legacy hashed filenames
+  transactionally. Each record has a stable top-level `id` and capability
+  namespaces; instruction state belongs under `instructions`.
+  Instruction assignment changes rewrite the external instruction file only
+  when instruction application is enabled.
 - Agent orchestration is available in the Web UI, API, and CLI. CLI actions call
   `AgentsService` rather than reimplementing assignment or file behavior.
 - Foundry owns only its managed block in an agent instruction file. Use the
@@ -282,8 +293,8 @@ API development servers. Rebuild `dist` to test production static serving.
   and encrypted round-trip tests.
 - Backup data follows `normalizeSettings` on export and import. The current
   payload contains normalized workspace settings, all instruction records, and
-  all supported agent profiles. Providers and external agent instruction files
-  are outside this payload. See
+  all supported agents' instruction state. Providers, Skills and their assignments,
+  and external agent instruction files are outside this payload. See
   `docs/data-export.md`.
 - Tests use temporary directories; never run imports or mutating
   commands against the developer's real `<home>/.foundry` data.

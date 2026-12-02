@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { FoundryData } from '@dhzh/foundry-shared';
 
 import type { FoundryStorage } from '../../storage/store';
+import { defaultAgentRecord } from '../agents/repository';
 import {
   listInstructions,
   serializeInstruction,
@@ -25,13 +26,19 @@ export function replaceImportedData(storage: FoundryStorage, data: FoundryData):
     }
 
     const importedAgentIds = new Set(data.agents.map(({ id }) => id));
-    for (const agent of storage.all('agents')) {
+    const currentAgents = new Map(storage.all('agents').map((agent) => [agent.id, agent]));
+    for (const agent of currentAgents.values()) {
       if (!importedAgentIds.has(agent.id)) {
-        storage.remove('agents', agent.id);
+        if (agent.skills) {
+          storage.put('agents', { ...defaultAgentRecord(agent.id), skills: agent.skills });
+        } else {
+          storage.remove('agents', agent.id);
+        }
       }
     }
     for (const agent of data.agents) {
-      storage.put('agents', agent);
+      const skills = currentAgents.get(agent.id)?.skills;
+      storage.put('agents', { ...agent, ...(skills && { skills }) });
     }
 
     storage.setSettings(data.settings);

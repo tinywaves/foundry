@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { parse, stringify } from 'yaml';
+import { parse, parseDocument, stringify } from 'yaml';
 import type { CreateSkillInput, Skill } from '@dhzh/foundry-shared';
 import { normalizeSkillName } from '@dhzh/foundry-shared';
 
@@ -9,6 +9,8 @@ import {
   isSkillName,
   parseCreateSkillInput,
   SkillNameConflictError,
+  SkillNotFoundError,
+  SkillInputError,
 } from './contracts';
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
@@ -23,17 +25,82 @@ export class SkillsRepository {
     return path.join(this.storage.path, 'skill', name);
   }
 
+  private assertSourceDirectory(name: string): void {
+    try {
+      const entry = lstatSync(this.directory(name));
+      if (!entry.isDirectory() || entry.isSymbolicLink()) {
+        throw new SkillInputError('Skill source must be a directory in the Foundry library');
+      }
+    } catch (error) {
+      if (error instanceof Error && Reflect.get(error, 'code') === 'ENOENT') {
+        throw new SkillNotFoundError(name);
+      }
+      throw error;
+    }
+  }
+
+  private assertAvailable(name: string): void {
+    try {
+      lstatSync(this.directory(name));
+    } catch (error) {
+      if (error instanceof Error && Reflect.get(error, 'code') === 'ENOENT') {
+        return;
+      }
+      throw error;
+    }
+    throw new SkillNameConflictError(name);
+  }
+
   create(input: CreateSkillInput): Skill {
     return this.storage.transaction(() => {
       const directory = this.directory(input.name);
-      if (existsSync(directory)) {
-        throw new SkillNameConflictError(input.name);
-      }
+      this.assertAvailable(input.name);
       this.storage.putTextFile(
         path.join(directory, 'SKILL.md'),
         `---\n${stringify(input).trimEnd()}\n---\n`,
       );
       return { ...input, content: '' };
+    });
+  }
+
+  update(name: string, input: CreateSkillInput): Skill {
+    return this.storage.transaction(() => {
+      const skill = this.get(name);
+      if (!skill) {
+        throw new SkillNotFoundError(name);
+      }
+      this.assertSourceDirectory(name);
+      const source = this.directory(name);
+      const markdown = readFileSync(path.join(source, 'SKILL.md'), 'utf8');
+      const match = FRONTMATTER_PATTERN.exec(markdown);
+      if (!match) {
+        throw new Error(`Invalid skill file: ${name}/SKILL.md`);
+      }
+      const document = parseDocument(match[1]);
+      document.set('name', input.name);
+      document.set('description', input.description);
+      const destination = this.directory(input.name);
+      if (name !== input.name) {
+        this.assertAvailable(input.name);
+        this.storage.moveSkillDirectory(source, destination);
+      }
+      this.storage.putTextFile(
+        path.join(destination, 'SKILL.md'),
+        `---\n${document.toString().trimEnd()}\n---\n${skill.content}`,
+      );
+      return { ...input, content: skill.content };
+    });
+  }
+
+  delete(name: string): Skill {
+    return this.storage.transaction(() => {
+      const skill = this.get(name);
+      if (!skill) {
+        throw new SkillNotFoundError(name);
+      }
+      this.assertSourceDirectory(name);
+      this.storage.removeSkillDirectory(this.directory(name));
+      return skill;
     });
   }
 

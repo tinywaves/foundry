@@ -7,13 +7,14 @@ and import such an archive as a complete replacement. Import is destructive and
 does not merge records.
 
 The current payload contains normalized settings, instruction records, and agent
-assignment profiles. It is not a snapshot of all Foundry runtime files.
+instruction state. It is not a snapshot of all Foundry runtime files.
 
 | Data | Included in backup |
 | --- | --- |
 | Normalized workspace settings | Yes |
 | Instructions, including Markdown content and timestamps | Yes |
-| Agent assignments, order, and enabled state | Yes |
+| Agent instruction assignments, order, and enabled state | Yes |
+| Skill sources and assignments | No; preserved locally during import |
 | External `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md` files | No |
 | Provider records | No |
 
@@ -29,7 +30,8 @@ Use export/import when the user wants to:
 External agent files and provider records require a separate, explicitly chosen
 backup process.
 
-Import updates Foundry's own agent profiles but never rewrites external agent
+Import replaces agent instruction state and preserves local Skill state and
+links. It never rewrites external agent
 instruction files. If an imported agent is enabled, run
 `foundry agents instructions reapply <agent>` to write its managed block on the
 current machine.
@@ -87,7 +89,8 @@ Import:
    instruction records, agent profiles, and instruction references.
 3. Normalizes workspace preferences with Foundry's regular enum defaults and
    omits unsupported fields.
-4. Replaces settings, instructions, and agent profiles completely.
+4. Replaces settings, instructions, and agent instruction state completely;
+   preserves local Skill sources and assignments.
 5. Returns `{ "status": "imported" }`.
 
 There is no preview, merge, or partial apply. The last successful write wins.

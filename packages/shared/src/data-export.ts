@@ -13,7 +13,7 @@ export interface DataExportInput {
 export interface FoundryData {
   settings: FoundrySettings;
   instructions: Instruction[];
-  agents: AgentRecord[];
+  agents: Array<Pick<AgentRecord, 'id' | 'instructions'>>;
 }
 
 export interface DataBackupManifest {

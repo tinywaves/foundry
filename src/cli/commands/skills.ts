@@ -32,6 +32,29 @@ const manual = defineCommand({
 export const skillsCommand = defineCommand({
   meta: { name: 'skills', description: 'Manage skills in the Foundry library' },
   subCommands: {
+    edit: defineCommand({
+      meta: { name: 'edit', description: 'Update skill metadata and refresh links in assigned agent skill directories' },
+      args: {
+        skill: { type: 'positional', description: 'Current skill name', required: true },
+        name: { type: 'string', description: 'New unique skill name', required: true },
+        description: { type: 'string', description: 'New description (1–1024 characters)', required: true },
+      },
+      run({ args }) {
+        return runCliAction(({ skillsService }) => skillsService.update(args.skill, {
+          name: args.name,
+          description: args.description,
+        }));
+      },
+    }),
+    delete: defineCommand({
+      meta: { name: 'delete', description: 'Delete a skill and its files, and unlink matching registered agent entries' },
+      args: {
+        skill: { type: 'positional', description: 'Skill name to permanently delete', required: true },
+      },
+      run({ args }) {
+        return runCliAction(({ skillsService }) => skillsService.delete(args.skill));
+      },
+    }),
     create: defineCommand({
       meta: { name: 'create', description: 'Create a skill using the selected source' },
       subCommands: { manual },

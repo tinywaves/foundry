@@ -1,14 +1,42 @@
-import type { CreateSkillInput, Skill } from '@dhzh/foundry-shared';
+import type { AgentRecord, CreateSkillInput, Skill, SkillAssignment, SkillAssignments } from '@dhzh/foundry-shared';
 
 import type { FoundryStorage } from '../../storage/store';
+import { defaultAgentRecord } from '../agents/repository';
+import { SkillAgentNotFoundError } from '../../agents/skill-links';
 import { parseCreateSkillInput, SkillNotFoundError } from './contracts';
 import { SkillsRepository } from './repository';
 
 export class SkillsService {
   private readonly repository: SkillsRepository;
 
-  constructor(storage: FoundryStorage) {
+  constructor(private readonly storage: FoundryStorage) {
     this.repository = new SkillsRepository(storage);
+  }
+
+  private assignmentRecords(): AgentRecord[] {
+    const records = new Map(this.storage.all('agents').map((record) => [record.id, record]));
+    const missing = this.storage.listSkillAgents().filter(({ id }) => !records.get(id)?.skills);
+    if (missing.length > 0) {
+      // Import existing links once. From then on the saved assignment is authoritative.
+      const previous = this.list().map(({ name }) => ({ name, agentIds: this.storage.discoverLinkedSkillAgents(name) }));
+      const now = Date.now();
+      for (const { id } of missing) {
+        const record = records.get(id) ?? defaultAgentRecord(id);
+        record.skills = {
+          skillNames: previous.filter(({ agentIds }) => agentIds.includes(id)).map(({ name }) => name),
+          createdAt: now,
+          updatedAt: now,
+        };
+        this.storage.put('agents', record);
+        records.set(id, record);
+      }
+    }
+    return records.values().toArray();
+  }
+
+  private assignedIds(name: string, records: AgentRecord[]): string[] {
+    return this.storage.listSkillAgents().filter(({ id }) => records.some((record) =>
+      record.id === id && record.skills?.skillNames.includes(name))).map(({ id }) => id);
   }
 
   create(input: CreateSkillInput): Skill {
@@ -25,5 +53,82 @@ export class SkillsService {
 
   list(): Skill[] {
     return this.repository.list();
+  }
+
+  assignments(): SkillAssignments {
+    return this.storage.transaction(() => {
+      const records = this.assignmentRecords();
+      return {
+        agents: this.storage.listSkillAgents(),
+        skills: this.list().map(({ name }) => ({ name, agentIds: this.assignedIds(name, records) })),
+      };
+    });
+  }
+
+  setAssignment(name: string, agentId: string, isAssigned: boolean): SkillAssignment {
+    this.storage.transaction(() => {
+      this.get(name);
+      const records = this.assignmentRecords();
+      const record = records.find(({ id }) => id === agentId);
+      if (!record?.skills || this.storage.listSkillAgents().every(({ id }) => id !== agentId)) {
+        throw new SkillAgentNotFoundError(agentId);
+      }
+      const skillNames = record.skills.skillNames.filter((current) => current !== name);
+      if (isAssigned) {
+        skillNames.push(name);
+      }
+      this.storage.put('agents', {
+        ...record,
+        skills: { ...record.skills, skillNames, updatedAt: Date.now() },
+      });
+      this.storage.syncAgentSkillLinks({ previousName: name, name: isAssigned ? name : null, agentIds: [agentId] });
+    });
+    return { name, agentIds: this.assignedIds(name, this.storage.all('agents')) };
+  }
+
+  update(name: string, input: CreateSkillInput): Skill {
+    const parsed = parseCreateSkillInput(input);
+    return this.storage.transaction(() => {
+      const records = this.assignmentRecords();
+      const agentIds = this.assignedIds(name, records);
+      const updated = this.repository.update(name, parsed);
+      if (name !== parsed.name) {
+        for (const record of records) {
+          if (record.skills?.skillNames.includes(name)) {
+            this.storage.put('agents', {
+              ...record,
+              skills: {
+                ...record.skills,
+                skillNames: record.skills.skillNames.map((current) => (current === name ? parsed.name : current)),
+                updatedAt: Date.now(),
+              },
+            });
+          }
+        }
+      }
+      this.storage.syncAgentSkillLinks({ previousName: name, name: parsed.name, agentIds });
+      return updated;
+    });
+  }
+
+  delete(name: string): Skill {
+    return this.storage.transaction(() => {
+      const records = this.assignmentRecords();
+      const deleted = this.repository.delete(name);
+      for (const record of records) {
+        if (record.skills?.skillNames.includes(name)) {
+          this.storage.put('agents', {
+            ...record,
+            skills: {
+              ...record.skills,
+              skillNames: record.skills.skillNames.filter((current) => current !== name),
+              updatedAt: Date.now(),
+            },
+          });
+        }
+      }
+      this.storage.syncAgentSkillLinks({ previousName: name, name: null });
+      return deleted;
+    });
   }
 }

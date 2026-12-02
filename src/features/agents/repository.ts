@@ -2,6 +2,14 @@ import type { AgentRecord } from '@dhzh/foundry-shared';
 
 import type { FoundryStorage } from '../../storage/store';
 
+export function defaultAgentRecord(id: string): AgentRecord {
+  const now = Date.now();
+  return {
+    id,
+    instructions: { instructionIds: [], enabled: false, createdAt: now, updatedAt: now },
+  };
+}
+
 export function listAgentRecords(storage: FoundryStorage): AgentRecord[] {
   return storage.all('agents');
 }

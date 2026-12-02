@@ -3,7 +3,6 @@ import os from 'node:os';
 import type {
   Agent,
   AgentInstructionsRecord,
-  AgentRecord,
 } from '@dhzh/foundry-shared';
 
 import { openPath } from '../../lib/open-path';
@@ -15,6 +14,7 @@ import type { AgentDefinition } from './definitions';
 import { writeAgentInstructionDocument } from './external-file';
 import {
   getAgentRecord,
+  defaultAgentRecord,
   listAgentRecords,
   saveAgentRecord,
 } from './repository';
@@ -70,7 +70,7 @@ export class AgentsService {
     );
     return this.definitions.map((definition) => toAgent(
       definition,
-      (records.get(definition.id) ?? defaultRecord(definition.id)).instructions,
+      (records.get(definition.id) ?? defaultAgentRecord(definition.id)).instructions,
     ));
   }
 
@@ -79,7 +79,7 @@ export class AgentsService {
     return this.storage.transaction(() => {
       const instructions = this.readAssignedInstructions(instructionIds);
       const record = getAgentRecord(this.storage, agentId)
-        ?? defaultRecord(agentId);
+        ?? defaultAgentRecord(agentId);
       const current = record.instructions;
       const isEnabled = instructionIds.length > 0 && current.enabled;
       if (current.enabled) {
@@ -109,7 +109,7 @@ export class AgentsService {
 
     return this.storage.transaction(() => {
       const record = getAgentRecord(this.storage, agentId)
-        ?? defaultRecord(agentId);
+        ?? defaultAgentRecord(agentId);
       const current = record.instructions;
       if (isEnabled) {
         if (current.instructionIds.length === 0) {
@@ -146,7 +146,7 @@ export class AgentsService {
 
     return this.storage.transaction(() => {
       const record = getAgentRecord(this.storage, agentId)
-        ?? defaultRecord(agentId);
+        ?? defaultAgentRecord(agentId);
       const current = record.instructions;
       if (!current.enabled) {
         throw new AgentError(
@@ -199,18 +199,5 @@ function toAgent(
     instructionFile: definition.instructionFile,
     enabled: record.enabled,
     instructionIds: record.instructionIds,
-  };
-}
-
-function defaultRecord(id: string): AgentRecord {
-  const now = Date.now();
-  return {
-    id,
-    instructions: {
-      instructionIds: [],
-      enabled: false,
-      createdAt: now,
-      updatedAt: now,
-    },
   };
 }

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdtemp, readFile, readlink, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runCommand } from 'citty';
@@ -103,6 +103,28 @@ it('connects a registered agent to CLI, API, instruction cleanup and backups', a
     });
     expect(existsSync(path.join(home, '.codex'))).toBe(false);
     expect(existsSync(path.join(home, '.claude'))).toBe(false);
+    await cli(['skills', 'create', 'manual', '--name', 'adapter-skill', '--description', 'Test']);
+    const assignments = await app.request('/api/skills/agents/assignments');
+    expect(await assignments.json()).toMatchObject({
+      agents: expect.arrayContaining([expect.objectContaining({ id: 'test-agent' })]),
+    });
+    const assigned = await app.request('/api/skills/adapter-skill/agents/test-agent', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: '{"assigned":true}',
+    });
+    expect(await assigned.json()).toEqual({ name: 'adapter-skill', agentIds: ['test-agent'] });
+    expect(await readlink(path.join(home, '.test-agent', 'skills', 'adapter-skill'))).toBe(path.join(home, '.foundry', 'skill', 'adapter-skill'));
+    const editArgs = ['skills', 'edit', 'adapter-skill', '--name', 'renamed-skill', '--description', 'Updated'];
+    await cli(editArgs);
+    for (const directory of ['.test-agent']) {
+      const link = path.join(home, directory, 'skills', 'renamed-skill');
+      expect(await readlink(link)).toBe(path.join(home, '.foundry', 'skill', 'renamed-skill'));
+    }
+    await cli(['skills', 'delete', 'renamed-skill']);
+    for (const directory of ['.test-agent']) {
+      await expect(lstat(path.join(home, directory, 'skills', 'renamed-skill'))).rejects.toMatchObject({ code: 'ENOENT' });
+    }
   } finally {
     log.mockRestore();
     storage.close();

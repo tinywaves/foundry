@@ -5,16 +5,22 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery } from '@tanstack/react-query';
 import { WrenchIcon } from 'lucide-react';
 import { useState } from 'react';
+import type { Skill } from '@dhzh/foundry-shared';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 
 import { listSkills, skillsQueryKey } from './api';
 import { CreateSkillDialog } from './components/create-skill-dialog';
 import { NewSkillMenu } from './components/new-skill-menu';
+import { SkillListItem } from './components/skill-list-item';
+import { DeleteSkillDialog } from './components/delete-skill-dialog';
+import { AssignSkillDialog } from './components/assign-skill-dialog';
 
 export function SkillsPage() {
   const { t } = useTranslation();
   const [isCreating, setIsCreating] = useState(false);
+  const [editingSkill, setEditingSkill] = useState<Skill | null>(null);
+  const [deletingSkill, setDeletingSkill] = useState<Skill | null>(null);
+  const [assigningSkill, setAssigningSkill] = useState<Skill | null>(null);
   const query = useQuery({
     queryKey: skillsQueryKey,
     queryFn: ({ signal }) => listSkills(signal),
@@ -55,25 +61,11 @@ export function SkillsPage() {
           <Empty icon={WrenchIcon} title={t('skills.emptyTitle')} description={t('skills.emptyDescription')} />
         )}
         {query.isSuccess && query.data.length > 0 && (
-          <ul className="divide-y rounded-lg border">
+          <div role="list">
             {query.data.map((skill) => (
-              <li key={skill.name}>
-                <Link
-                  to={`/library/skills/${encodeURIComponent(skill.name)}`}
-                  className="
-                    flex items-center rounded-md p-3
-                    hover:bg-muted
-                    focus-visible:outline-2 focus-visible:outline-ring
-                  "
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{skill.name}</div>
-                    <p className="truncate text-xs text-muted-foreground">{skill.description}</p>
-                  </div>
-                </Link>
-              </li>
+              <SkillListItem key={skill.name} skill={skill} onEdit={() => setEditingSkill(skill)} onDelete={() => setDeletingSkill(skill)} onAssign={() => setAssigningSkill(skill)} />
             ))}
-          </ul>
+          </div>
         )}
       </div>
       {isCreating && (
@@ -83,6 +75,9 @@ export function SkillsPage() {
           }}
         />
       )}
+      {editingSkill && <CreateSkillDialog skill={editingSkill} onClose={() => setEditingSkill(null)} />}
+      {deletingSkill && <DeleteSkillDialog skill={deletingSkill} onClose={() => setDeletingSkill(null)} />}
+      {assigningSkill && <AssignSkillDialog skill={assigningSkill} onClose={() => setAssigningSkill(null)} />}
     </>
   );
 }

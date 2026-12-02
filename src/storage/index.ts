@@ -6,8 +6,8 @@ import { FoundryStorage } from './store';
 export { FoundryStorage } from './store';
 export { STORAGE_FORMAT_VERSION } from './models';
 
-export function openFoundryStorage(directory = getFoundryHomePath()): FoundryStorage {
-  const storage = new FoundryStorage(directory);
+export function openFoundryStorage(directory = getFoundryHomePath(), agentHomeDirectory?: string): FoundryStorage {
+  const storage = new FoundryStorage(directory, agentHomeDirectory);
   try {
     storage.transaction(() => {
       const settings = storage.readSettings();

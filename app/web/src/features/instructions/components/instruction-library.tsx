@@ -12,10 +12,6 @@ import type {
   ComponentType,
   ReactNode,
 } from 'react';
-import {
-  useRef,
-  useState,
-} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Empty } from '@/components/empty';
@@ -33,10 +29,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Popover,
-  PopoverContent,
-} from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 import { libraryInstructionDragId } from '@/features/agents/drag';
 import { cn } from '@/lib/utils';
@@ -51,11 +43,6 @@ interface InstructionLibraryProps {
   onPreload: () => void;
 }
 
-interface PendingDelete {
-  anchor: HTMLElement;
-  instruction: Instruction;
-}
-
 export function InstructionLibrary({
   instructions,
   isLoading,
@@ -66,9 +53,6 @@ export function InstructionLibrary({
   onPreload,
 }: InstructionLibraryProps) {
   const { t } = useTranslation();
-  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(
-    null,
-  );
 
   if (isLoading) {
     return (
@@ -118,9 +102,7 @@ export function InstructionLibrary({
           <InstructionLibraryItem
             key={instruction.id}
             instruction={instruction}
-            onRequestDelete={(anchor) => {
-              setPendingDelete({ anchor, instruction });
-            }}
+            onRequestDelete={() => onDelete(instruction)}
             onEdit={() => {
               onEdit(instruction);
             }}
@@ -128,58 +110,6 @@ export function InstructionLibrary({
           />
         ))}
       </ul>
-      <Popover
-        open={pendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPendingDelete(null);
-          }
-        }}
-      >
-        <PopoverContent
-          anchor={pendingDelete?.anchor}
-          side="bottom"
-          align="start"
-          sideOffset={6}
-          className="w-64 p-3"
-        >
-          <div className="flex flex-col gap-1">
-            <div className="text-xs font-medium">
-              {t('instructions.deleteConfirmTitle')}
-            </div>
-            <p className="text-xs/relaxed text-muted-foreground">
-              {t('instructions.deleteConfirmDescription', {
-                name: pendingDelete?.instruction.name ?? '',
-              })}
-            </p>
-          </div>
-          <div className="mt-3 flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setPendingDelete(null);
-              }}
-            >
-              {t('common.cancel')}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                if (!pendingDelete) {
-                  return;
-                }
-                const { instruction } = pendingDelete;
-                setPendingDelete(null);
-                onDelete(instruction);
-              }}
-            >
-              {t('instructions.delete')}
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
     </Card>
   );
 }
@@ -188,7 +118,7 @@ interface InstructionLibraryItemProps {
   instruction: Instruction;
   onEdit: () => void;
   onPreload: () => void;
-  onRequestDelete: (anchor: HTMLElement) => void;
+  onRequestDelete: () => void;
 }
 
 function InstructionLibraryItem({
@@ -198,7 +128,6 @@ function InstructionLibraryItem({
   onRequestDelete,
 }: InstructionLibraryItemProps) {
   const { t } = useTranslation();
-  const rowRef = useRef<HTMLElement | null>(null);
   const {
     attributes,
     isDragging,
@@ -212,20 +141,10 @@ function InstructionLibraryItem({
     },
   });
 
-  function requestDelete() {
-    const anchor = rowRef.current;
-    if (anchor) {
-      onRequestDelete(anchor);
-    }
-  }
-
   return (
     <ContextMenu>
       <ContextMenuTrigger
-        ref={(node) => {
-          rowRef.current = node;
-          setNodeRef(node);
-        }}
+        ref={setNodeRef}
         render={(
           <li
             {...listeners}
@@ -300,7 +219,7 @@ function InstructionLibraryItem({
           <DropdownMenuContent align="end" className="w-40">
             <InstructionMenuItems
               Item={DropdownMenuItem}
-              onDelete={requestDelete}
+              onDelete={onRequestDelete}
               onEdit={onEdit}
             />
           </DropdownMenuContent>
@@ -309,7 +228,7 @@ function InstructionLibraryItem({
       <ContextMenuContent>
         <InstructionMenuItems
           Item={ContextMenuItem}
-          onDelete={requestDelete}
+          onDelete={onRequestDelete}
           onEdit={onEdit}
         />
       </ContextMenuContent>

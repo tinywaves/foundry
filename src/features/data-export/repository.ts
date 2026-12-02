@@ -12,6 +12,7 @@ export function readExportData(storage: FoundryStorage): FoundryData {
       instructions: listInstructions(storage),
       agents: storage.all('agents')
         .filter(({ id }) => supportedAgentIds.has(id))
+        .map(({ id, instructions }) => ({ id, instructions }))
         .toSorted((left, right) => left.id.localeCompare(right.id)),
     };
   });

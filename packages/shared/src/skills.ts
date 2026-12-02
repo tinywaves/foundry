@@ -23,3 +23,24 @@ export interface CreateSkillInput {
 export interface Skill extends CreateSkillInput {
   content: string;
 }
+
+export interface SkillAgent {
+  id: string;
+  name: string;
+  icon: string;
+  directory: string;
+}
+
+export interface SkillAssignment {
+  name: string;
+  agentIds: string[];
+}
+
+export interface SkillAssignments {
+  agents: SkillAgent[];
+  skills: SkillAssignment[];
+}
+
+export interface UpdateSkillAssignmentInput {
+  assigned: boolean;
+}

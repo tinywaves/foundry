@@ -7,8 +7,9 @@ page is `#/library/instructions`. It renders the stored instructions newest
 first and exposes creation through a page-header action. The list has loading,
 empty, and error states. Selecting a row opens the edit dialog directly. Each
 row has an actions menu with Edit and Delete; right-clicking the row opens the
-same actions. Delete is always available and detaches the instruction from every
-agent.
+same actions. Delete opens the shared-style confirmation Dialog used by Skills;
+confirmation detaches the instruction from every agent. During the request the
+dialog cannot be dismissed or submitted again. Failures keep it open for retry.
 
 A shared editor dialog handles both creation and editing. It requires a name
 and Markdown content and uses one fixed-height Monaco source area, so switching
@@ -34,7 +35,7 @@ The instruction list is also the drag source for agent orchestration. Dragging
 does not edit the instruction file. Assignments, managed external files, and the
 agent API are covered in [Agent orchestration](agents.md). Ordered agent
 assignment state lives in the agent profile under
-`<home>/.foundry/agents/<sha256(agent-id)>.json`, inside its `instructions`
+`<home>/.foundry/agents/<agent-id>.json`, inside its `instructions`
 namespace rather than in instruction Markdown frontmatter.
 
 ## Contracts and API

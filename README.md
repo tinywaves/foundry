@@ -16,11 +16,15 @@ encrypted backups and bundled Skill installation. The main layout and sidebar
 remain available, with placeholder routes for features not implemented yet. The
 root route opens Dashboard; opening Settings without a category shows Appearance.
 
-Skills supports manual creation from a name and description, followed by a
-read-only detail page. The equivalent CLI action is
+Skills supports manual creation, metadata editing, and deletion from the list,
+with a read-only detail page. The creation CLI action is
 `foundry skills create manual --name hello --description "Use when greeting users."`.
 Each skill lives at `<home>/.foundry/skill/<name>/SKILL.md`. See the
 [Skills reference](skills/foundry/references/skills.md) for metadata rules and scope.
+Use `foundry skills edit <skill> --name ... --description ...` to update metadata
+and `foundry skills delete <skill>` to remove the entire source folder. Edits create or refresh symlinks only in assigned agents’ Skill directories;
+renames remove the previous matching links, and deletion explicitly unlinks
+matching entries. Unrelated files, folders, and links are preserved.
 
 Provider and session backend services and APIs are retained.
 Their presence does not imply a corresponding page or CLI command in the current
@@ -258,8 +262,8 @@ Runtime data lives in `<home>/.foundry`, outside the repository and `dist`:
 - `settings.json`: normalized application settings
 - `providers.json`: retained provider records
 - `instructions/`: one Markdown instruction file per record
-- `agents/`: one JSON agent profile per record, including the `instructions`
-  capability state
+- `agents/<agent-id>.json`: one JSON profile per agent, including `instructions`
+  and persisted `skills.skillNames` capability state
 
 Foundry uses process locking, atomic replacement, and a redo journal for storage
 transactions. Reads load files directly. Startup recovers committed interrupted

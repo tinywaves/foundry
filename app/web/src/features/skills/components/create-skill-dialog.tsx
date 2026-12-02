@@ -3,8 +3,9 @@ import {
   isValidSkillName,
   normalizeSkillName,
 } from '@dhzh/foundry-shared';
+import type { CreateSkillInput, Skill } from '@dhzh/foundry-shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { LoaderCircleIcon, PlusIcon, XIcon } from 'lucide-react';
+import { LoaderCircleIcon, PlusIcon, SaveIcon, XIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -24,29 +25,39 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
-import { createSkill, SkillApiError, skillQueryKey, skillsQueryKey } from '../api';
+import { createSkill, updateSkill, SkillApiError, skillQueryKey, skillsQueryKey } from '../api';
 
-export function CreateSkillDialog({ onClose }: { onClose: () => void }) {
+export function CreateSkillDialog({ skill, onClose }: { skill?: Skill; onClose: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const nameId = useId();
   const descriptionId = useId();
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+  const isEditing = skill !== undefined;
+  const [name, setName] = useState(skill?.name ?? '');
+  const [description, setDescription] = useState(skill?.description ?? '');
   const mutation = useMutation({
-    mutationFn: createSkill,
-    onSuccess: (skill) => {
-      queryClient.setQueryData(skillQueryKey(skill.name), skill);
+    mutationFn: (input: CreateSkillInput) => (skill ? updateSkill(skill.name, input) : createSkill(input)),
+    onSuccess: (saved) => {
+      if (skill && skill.name !== saved.name) {
+        queryClient.removeQueries({ queryKey: skillQueryKey(skill.name), exact: true });
+      }
+      queryClient.setQueryData(skillQueryKey(saved.name), saved);
       void queryClient.invalidateQueries({ queryKey: skillsQueryKey });
-      toast.success(t('skills.created'));
+      toast.success(t(isEditing ? 'skills.updated' : 'skills.created'));
       onClose();
-      void navigate(`/library/skills/${encodeURIComponent(skill.name)}`);
+      if (!isEditing) {
+        void navigate(`/library/skills/${encodeURIComponent(saved.name)}`);
+      }
     },
     onError: (error) => {
-      toast.error(t(error instanceof SkillApiError && error.code === 'SKILL_NAME_CONFLICT'
-        ? 'skills.nameConflict'
-        : 'skills.createError'));
+      if (error instanceof SkillApiError && error.code === 'SKILL_LINK_CONFLICT') {
+        toast.error(t('skills.linkConflict'));
+      } else if (error instanceof SkillApiError && error.code === 'SKILL_NAME_CONFLICT') {
+        toast.error(t('skills.nameConflict'));
+      } else {
+        toast.error(t(isEditing ? 'skills.updateError' : 'skills.createError'));
+      }
     },
   });
   const isPending = mutation.isPending;
@@ -86,8 +97,8 @@ export function CreateSkillDialog({ onClose }: { onClose: () => void }) {
           }}
         >
           <DialogHeader className="pr-8">
-            <DialogTitle>{t('skills.createManually')}</DialogTitle>
-            <DialogDescription>{t('skills.createManuallyDescription')}</DialogDescription>
+            <DialogTitle>{t(isEditing ? 'skills.editTitle' : 'skills.createManually')}</DialogTitle>
+            <DialogDescription>{t(isEditing ? 'skills.editDescription' : 'skills.createManuallyDescription')}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
             <RequiredLabel htmlFor={nameId}>{t('skills.name')}</RequiredLabel>
@@ -127,8 +138,8 @@ export function CreateSkillDialog({ onClose }: { onClose: () => void }) {
               {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={!canSubmit}>
-              {isPending ? <LoaderCircleIcon className="animate-spin" /> : <PlusIcon />}
-              <span>{t(isPending ? 'skills.creating' : 'skills.create')}</span>
+              {isPending ? <LoaderCircleIcon className="animate-spin" /> : (isEditing ? <SaveIcon /> : <PlusIcon />)}
+              <span>{t(isPending ? (isEditing ? 'skills.updating' : 'skills.creating') : (isEditing ? 'skills.saveChanges' : 'skills.create'))}</span>
             </Button>
           </DialogFooter>
         </form>

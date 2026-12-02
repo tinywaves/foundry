@@ -1,17 +1,23 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { lstat, mkdir, mkdtemp, readFile, readlink, rename, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { expect, it, onTestFinished } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { parse } from 'yaml';
 
 import { SkillsService } from '../src/features/skills/service';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
+import { AgentSkillLinks } from '../src/agents/skill-links';
+import { AgentsService } from '../src/features/agents/service';
+import { InstructionsService } from '../src/features/instructions/service';
+import { readExportData } from '../src/features/data-export/repository';
+import { replaceImportedData } from '../src/features/data-import/repository';
 
 async function setup() {
   const home = await mkdtemp(path.join(os.tmpdir(), 'foundry-skills-'));
-  const storage = openFoundryStorage(path.join(home, '.foundry'));
+  const storage = openFoundryStorage(path.join(home, '.foundry'), home);
   onTestFinished(async () => {
     storage.close();
     await rm(home, { recursive: true, force: true });
@@ -54,7 +60,7 @@ it('creates metadata in skill/<name>/SKILL.md and reloads it through the API', a
   expect(await listResponse.json()).toEqual([skill]);
 
   storage.close();
-  const reopened = openFoundryStorage(path.join(home, '.foundry'));
+  const reopened = openFoundryStorage(path.join(home, '.foundry'), home);
   onTestFinished(() => {
     reopened.close();
   });
@@ -174,4 +180,466 @@ it('rolls back uncommitted skills and replays interrupted skill writes', async (
     content: '',
   });
   expect(existsSync(path.join(storage.path, '.transaction.json'))).toBe(false);
+});
+
+it('edits and renames through the API while preserving body, extra metadata and resource files', async () => {
+  const { storage, home } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'test', description: 'Original' });
+  const source = path.join(storage.path, 'skill', 'test');
+  const body = '\r\n# Body\r\n\r\n---\r\nKeep exact bytes.\r\n';
+  await writeFile(path.join(source, 'SKILL.md'), `---\nname: test\ndescription: Original\nlicense: MIT\nmetadata:\n  author: User\n---\n${body}`);
+  await mkdir(path.join(source, 'scripts'));
+  await writeFile(path.join(source, 'scripts', 'run.sh'), '#!/bin/sh\necho test\n', { mode: 0o700 });
+  const externalLink = path.join(home, 'distributed-test');
+  await symlink(source, externalLink, 'dir');
+  const app = createApiApp(storage);
+  const description = await app.request('/api/skills/test', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'test', description: 'New description' }),
+  });
+  expect(description.status).toBe(200);
+  expect(await description.json()).toEqual({ name: 'test', description: 'New description', content: body });
+  expect(await readFile(path.join(externalLink, 'SKILL.md'), 'utf8')).toContain('description: New description');
+  const response = await app.request('/api/skills/test', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: ' renamed ', description: ' Renamed description ' }),
+  });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ name: 'renamed', description: 'Renamed description', content: body });
+  const destination = path.join(storage.path, 'skill', 'renamed');
+  expect(existsSync(source)).toBe(false);
+  const markdown = await readFile(path.join(destination, 'SKILL.md'), 'utf8');
+  expect(markdown).toContain('license: MIT');
+  expect(markdown).toContain('author: User');
+  expect(markdown.endsWith(body)).toBe(true);
+  expect(await readFile(path.join(destination, 'scripts', 'run.sh'), 'utf8')).toBe('#!/bin/sh\necho test\n');
+  const scriptStat = await stat(path.join(destination, 'scripts', 'run.sh'));
+  expect(scriptStat.mode & 0o777).toBe(0o700);
+  expect(await readlink(externalLink)).toBe(source);
+  expect(existsSync(externalLink)).toBe(false);
+  const externalEntry = await lstat(externalLink);
+  expect(externalEntry.isSymbolicLink()).toBe(true);
+  const old = await app.request('/api/skills/test');
+  expect(old.status).toBe(404);
+  const deletion = await app.request('/api/skills/renamed', { method: 'DELETE' });
+  expect(deletion.status).toBe(204);
+  expect(existsSync(destination)).toBe(false);
+  expect(service.list()).toEqual([]);
+  const deleted = await app.request('/api/skills/renamed', { method: 'DELETE' });
+  expect(deleted.status).toBe(404);
+});
+
+it('rejects conflicting, malformed and missing edits without changing existing files', async () => {
+  const { storage, home } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'test', description: 'Original' });
+  service.create({ name: 'existing', description: 'Keep' });
+  const occupied = path.join(storage.path, 'skill', 'broken-link');
+  await symlink(path.join(home, 'missing'), occupied, 'dir');
+  const app = createApiApp(storage);
+  for (const name of ['existing', 'broken-link']) {
+    const conflict = await app.request('/api/skills/test', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name, description: 'New' }),
+    });
+    expect(conflict.status).toBe(409);
+    expect(await conflict.json()).toMatchObject({ error: { code: 'SKILL_NAME_CONFLICT' } });
+  }
+  for (const body of ['{', JSON.stringify({ name: '../escape', description: 'New' }), JSON.stringify({ name: 'test', description: '' })]) {
+    const invalid = await app.request('/api/skills/test', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body,
+    });
+    expect(invalid.status).toBe(400);
+  }
+  const missing = await app.request('/api/skills/missing', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'new', description: 'New' }),
+  });
+  expect(missing.status).toBe(404);
+  expect(service.get('test').description).toBe('Original');
+  expect(service.get('existing').description).toBe('Keep');
+  const occupiedEntry = await lstat(occupied);
+  expect(occupiedEntry.isSymbolicLink()).toBe(true);
+});
+
+it.each([false, true])('rolls back directory changes and recovers rename/deletion (already moved: %s)', async (alreadyMoved) => {
+  const { storage } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'test', description: 'Original' });
+  const source = path.join(storage.path, 'skill', 'test');
+  const destination = path.join(storage.path, 'skill', 'renamed');
+  await writeFile(path.join(source, 'asset.txt'), 'Keep');
+  expect(() => storage.transaction(() => {
+    service.update('test', { name: 'renamed', description: 'Updated' });
+    throw new Error('Abort');
+  })).toThrow('Abort');
+  expect(service.get('test').description).toBe('Original');
+  expect(existsSync(destination)).toBe(false);
+  expect(() => storage.transaction(() => {
+    service.delete('test');
+    throw new Error('Abort');
+  })).toThrow('Abort');
+  expect(service.get('test').description).toBe('Original');
+  const changes = [
+    { file: 'skill/test', moveTo: 'skill/renamed' },
+    { file: 'skill/renamed/SKILL.md', text: '---\nname: renamed\ndescription: Recovered\n---\n# Body\n' },
+  ];
+  const journal = path.join(storage.path, '.transaction.json');
+  await writeFile(journal, JSON.stringify({ changes }));
+  if (alreadyMoved) {
+    // Simulate an interruption after the directory moved but before metadata wrote.
+    await rename(source, destination);
+  }
+  expect(service.get('renamed')).toEqual({ name: 'renamed', description: 'Recovered', content: '# Body\n' });
+  expect(await readFile(path.join(destination, 'asset.txt'), 'utf8')).toBe('Keep');
+  await writeFile(journal, JSON.stringify({ changes: [{ file: 'skill/renamed', removeDirectory: true }] }));
+  expect(service.list()).toEqual([]);
+  expect(existsSync(destination)).toBe(false);
+  expect(existsSync(journal)).toBe(false);
+  // Replaying an already-applied deletion is harmless.
+  await writeFile(journal, JSON.stringify({ changes: [{ file: 'skill/renamed', removeDirectory: true }] }));
+  expect(service.list()).toEqual([]);
+});
+
+it('never edits or deletes another source through a symlink in the library', async () => {
+  const { storage, home } = await setup();
+  const outside = path.join(home, 'outside');
+  await mkdir(outside);
+  const original = '---\nname: linked\ndescription: External\n---\nKeep\n';
+  await writeFile(path.join(outside, 'SKILL.md'), original);
+  await mkdir(path.join(storage.path, 'skill'));
+  await symlink(outside, path.join(storage.path, 'skill', 'linked'), 'dir');
+  const service = new SkillsService(storage);
+  expect(() => service.update('linked', { name: 'changed', description: 'New' })).toThrow('Skill source must be a directory');
+  expect(() => service.delete('linked')).toThrow('Skill source must be a directory');
+  expect(await readFile(path.join(outside, 'SKILL.md'), 'utf8')).toBe(original);
+});
+
+it('imports existing links once, refreshes only assigned agents, renames records and links, and cleans up on delete', async () => {
+  const { storage, home } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'test', description: 'Original' });
+  const source = path.join(storage.path, 'skill', 'test');
+  const parents = ['.agents', '.claude'].map((directory) => path.join(home, directory, 'skills'));
+  await mkdir(parents[0], { recursive: true });
+  // Relative links and missing agent directories are both supported.
+  await symlink(path.relative(parents[0], source), path.join(parents[0], 'test'), 'dir');
+  expect(service.assignments().skills).toEqual([{ name: 'test', agentIds: ['chatgpt'] }]);
+  service.setAssignment('test', 'claude-code', true);
+  service.update('test', { name: 'test', description: 'Edited' });
+  for (const parent of parents) {
+    expect(await readlink(path.join(parent, 'test'))).toBe(source);
+    expect(await readFile(path.join(parent, 'test', 'SKILL.md'), 'utf8')).toContain('description: Edited');
+  }
+  service.update('test', { name: 'renamed', description: 'Renamed' });
+  const renamed = path.join(storage.path, 'skill', 'renamed');
+  for (const parent of parents) {
+    await expect(lstat(path.join(parent, 'test'))).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(await readlink(path.join(parent, 'renamed'))).toBe(renamed);
+    expect(await readFile(path.join(parent, 'renamed', 'SKILL.md'), 'utf8')).toContain('name: renamed');
+  }
+  service.delete('renamed');
+  for (const parent of parents) {
+    await expect(lstat(path.join(parent, 'renamed'))).rejects.toMatchObject({ code: 'ENOENT' });
+  }
+});
+
+it.each(['directory', 'file', 'link'])('rejects an unrelated agent destination before saving (%s)', async (kind) => {
+  const { storage, home } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'test', description: 'Original' });
+  service.setAssignment('test', 'claude-code', true);
+  const destination = path.join(home, '.claude', 'skills', 'renamed');
+  await mkdir(path.dirname(destination), { recursive: true });
+  if (kind === 'directory') {
+    await mkdir(destination);
+    await writeFile(path.join(destination, 'keep'), 'Keep');
+  } else if (kind === 'file') {
+    await writeFile(destination, 'Keep');
+  } else {
+    await symlink(path.join(home, 'unrelated'), destination, 'dir');
+  }
+  const response = await createApiApp(storage).request('/api/skills/test', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'renamed', description: 'Changed' }),
+  });
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({ error: { code: 'SKILL_LINK_CONFLICT' } });
+  expect(service.get('test').description).toBe('Original');
+  expect(storage.get('agents', 'claude-code')?.skills?.skillNames).toEqual(['test']);
+  expect(existsSync(path.join(storage.path, 'skill', 'renamed'))).toBe(false);
+  expect(existsSync(path.join(home, '.agents', 'skills', 'renamed'))).toBe(false);
+  expect(existsSync(path.join(storage.path, '.transaction.json'))).toBe(false);
+  if (kind === 'directory') {
+    expect(await readFile(path.join(destination, 'keep'), 'utf8')).toBe('Keep');
+  } else if (kind === 'file') {
+    expect(await readFile(destination, 'utf8')).toBe('Keep');
+  } else {
+    expect(await readlink(destination)).toBe(path.join(home, 'unrelated'));
+  }
+});
+
+it('preserves unrelated old names and only unlinks links to the deleted source', async () => {
+  const { storage, home } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'test', description: 'Original' });
+  service.setAssignment('test', 'chatgpt', true);
+  service.setAssignment('test', 'claude-code', true);
+  const agents = path.join(home, '.agents', 'skills');
+  const claude = path.join(home, '.claude', 'skills');
+  await rm(path.join(agents, 'test'));
+  await rm(path.join(claude, 'test'));
+  await mkdir(path.join(agents, 'test'), { recursive: true });
+  await writeFile(path.join(agents, 'test', 'keep'), 'Unrelated');
+  await mkdir(claude, { recursive: true });
+  await symlink(path.join(home, 'unrelated'), path.join(claude, 'test'), 'dir');
+  service.update('test', { name: 'renamed', description: 'New' });
+  expect(await readFile(path.join(agents, 'test', 'keep'), 'utf8')).toBe('Unrelated');
+  expect(await readlink(path.join(claude, 'test'))).toBe(path.join(home, 'unrelated'));
+  // A user replacement after distribution belongs to the user.
+  await rm(path.join(claude, 'renamed'));
+  await symlink(path.join(home, 'replacement'), path.join(claude, 'renamed'), 'dir');
+  service.delete('renamed');
+  await expect(lstat(path.join(agents, 'renamed'))).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(await readlink(path.join(claude, 'renamed'))).toBe(path.join(home, 'replacement'));
+});
+
+it('recovers link synchronization after source metadata and directory changes committed', async () => {
+  const { storage, home } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'test', description: 'Original' });
+  service.setAssignment('test', 'chatgpt', true);
+  service.setAssignment('test', 'claude-code', true);
+  service.update('test', { name: 'test', description: 'Linked' });
+  const fail = vi.spyOn(AgentSkillLinks.prototype, 'apply').mockImplementation(() => {
+    throw new Error('Temporary link failure');
+  });
+  try {
+    expect(() => service.update('test', { name: 'renamed', description: 'Committed' })).toThrow('Temporary link failure');
+  } finally {
+    fail.mockRestore();
+  }
+  expect(existsSync(path.join(storage.path, '.transaction.json'))).toBe(true);
+  storage.close();
+  const reopened = openFoundryStorage(storage.path, home);
+  onTestFinished(() => reopened.close());
+  expect(new SkillsService(reopened).get('renamed').description).toBe('Committed');
+  expect(reopened.get('agents', 'chatgpt')?.skills?.skillNames).toEqual(['renamed']);
+  expect(reopened.get('agents', 'claude-code')?.skills?.skillNames).toEqual(['renamed']);
+  for (const directory of ['.agents', '.claude']) {
+    const parent = path.join(home, directory, 'skills');
+    expect(await readlink(path.join(parent, 'renamed'))).toBe(path.join(storage.path, 'skill', 'renamed'));
+    await expect(lstat(path.join(parent, 'test'))).rejects.toMatchObject({ code: 'ENOENT' });
+  }
+  expect(existsSync(path.join(storage.path, '.transaction.json'))).toBe(false);
+});
+
+it('recognizes source paths through a home-directory alias after renaming and deleting', async () => {
+  const { storage, home } = await setup();
+  const alias = path.join(home, 'home-alias');
+  await symlink(home, alias, 'dir');
+  const service = new SkillsService(storage);
+  service.create({ name: 'test', description: 'Original' });
+  const parent = path.join(home, '.agents', 'skills');
+  await mkdir(parent, { recursive: true });
+  await symlink(path.join(alias, '.foundry', 'skill', 'test'), path.join(parent, 'test'), 'dir');
+  service.update('test', { name: 'renamed', description: 'Updated' });
+  await expect(lstat(path.join(parent, 'test'))).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(await readlink(path.join(parent, 'renamed'))).toBe(path.join(storage.path, 'skill', 'renamed'));
+  service.delete('renamed');
+  await expect(lstat(path.join(parent, 'renamed'))).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+it('persists individual assignments independently of external link removal', async () => {
+  const { home, storage } = await setup();
+  const app = createApiApp(storage);
+  new SkillsService(storage).create({ name: 'assigned', description: 'Assignment test' });
+  const source = path.join(storage.path, 'skill', 'assigned');
+  const codex = path.join(home, '.agents', 'skills', 'assigned');
+  const claude = path.join(home, '.claude', 'skills', 'assigned');
+  const list = async () => {
+    const response = await app.request('/api/skills/agents/assignments');
+    return response.json();
+  };
+  const set = (agent: string, isAssigned: boolean) => app.request(`/api/skills/assigned/agents/${agent}`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ assigned: isAssigned }),
+  });
+  expect(await list()).toMatchObject({
+    agents: [expect.objectContaining({ id: 'chatgpt' }), expect.objectContaining({ id: 'claude-code' })],
+    skills: [{ name: 'assigned', agentIds: [] }],
+  });
+  const assignedResponse = await set('chatgpt', true);
+  expect(await assignedResponse.json()).toEqual({ name: 'assigned', agentIds: ['chatgpt'] });
+  expect(await readlink(codex)).toBe(source);
+  expect(existsSync(claude)).toBe(false);
+  const repeatedResponse = await set('chatgpt', true);
+  expect(repeatedResponse.status).toBe(200);
+  const claudeResponse = await set('claude-code', true);
+  expect(claudeResponse.status).toBe(200);
+  const unassignedResponse = await set('chatgpt', false);
+  expect(await unassignedResponse.json()).toEqual({ name: 'assigned', agentIds: ['claude-code'] });
+  await expect(lstat(codex)).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(await readlink(claude)).toBe(source);
+  await rm(claude);
+  expect(await list()).toMatchObject({ skills: [{ name: 'assigned', agentIds: ['claude-code'] }] });
+  expect(storage.get('agents', 'claude-code')?.skills?.skillNames).toEqual(['assigned']);
+  await mkdir(codex);
+  await writeFile(path.join(codex, 'keep'), 'Unrelated');
+  const conflictResponse = await set('chatgpt', true);
+  expect(conflictResponse.status).toBe(409);
+  const preservedResponse = await set('chatgpt', false);
+  expect(preservedResponse.status).toBe(200);
+  expect(await readFile(path.join(codex, 'keep'), 'utf8')).toBe('Unrelated');
+  const unknownAgentResponse = await set('unknown-agent', true);
+  expect(unknownAgentResponse.status).toBe(404);
+  const missingSkillResponse = await app.request('/api/skills/missing/agents/chatgpt', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: '{"assigned":true}',
+  });
+  expect(missingSkillResponse.status).toBe(404);
+  const invalidResponse = await app.request('/api/skills/assigned/agents/chatgpt', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: '{"assigned":"true"}',
+  });
+  expect(invalidResponse.status).toBe(400);
+  // The static assignment endpoint does not shadow a valid skill name.
+  new SkillsService(storage).create({ name: 'assignments', description: 'A valid skill name' });
+  const skillResponse = await app.request('/api/skills/assignments');
+  expect(await skillResponse.json()).toMatchObject({ name: 'assignments' });
+});
+
+it('recovers a single-agent assignment after interrupted link creation', async () => {
+  const { home, storage } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'recover-assignment', description: 'Test' });
+  const apply = vi.spyOn(AgentSkillLinks.prototype, 'apply').mockImplementation(() => {
+    throw new Error('Link temporarily unavailable');
+  });
+  try {
+    expect(() => service.setAssignment('recover-assignment', 'claude-code', true)).toThrow('Link temporarily unavailable');
+  } finally {
+    apply.mockRestore();
+  }
+  expect(service.assignments().skills).toEqual([{ name: 'recover-assignment', agentIds: ['claude-code'] }]);
+  expect(await readlink(path.join(home, '.claude', 'skills', 'recover-assignment'))).toBe(path.join(storage.path, 'skill', 'recover-assignment'));
+  expect(existsSync(path.join(home, '.agents', 'skills', 'recover-assignment'))).toBe(false);
+});
+
+it('migrates hashed agent records and existing links while preserving instruction state', async () => {
+  const { home, storage } = await setup();
+  new SkillsService(storage).create({ name: 'legacy', description: 'Existing skill' });
+  const instruction = new InstructionsService(storage).create({ name: 'Existing rule', content: '# Preserve this instruction\n' });
+  const legacy = path.join(storage.path, 'agents', `${createHash('sha256').update('chatgpt').digest('hex')}.json`);
+  const record = {
+    id: 'chatgpt',
+    instructions: { instructionIds: [instruction.id], enabled: true, createdAt: 123, updatedAt: 456 },
+  };
+  storage.close();
+  await writeFile(legacy, JSON.stringify(record));
+  const link = path.join(home, '.agents', 'skills', 'legacy');
+  await mkdir(path.dirname(link), { recursive: true });
+  await symlink(path.join(storage.path, 'skill', 'legacy'), link, 'dir');
+  const reopened = openFoundryStorage(storage.path, home);
+  onTestFinished(() => reopened.close());
+  const service = new SkillsService(reopened);
+  expect(existsSync(legacy)).toBe(false);
+  expect(service.assignments().skills).toEqual([{ name: 'legacy', agentIds: ['chatgpt'] }]);
+  const saved = JSON.parse(await readFile(path.join(storage.path, 'agents', 'chatgpt.json'), 'utf8'));
+  expect(saved.instructions).toEqual(record.instructions);
+  expect(new InstructionsService(reopened).get(instruction.id)).toEqual(instruction);
+  expect(new AgentsService(reopened, undefined, home).list()).toContainEqual(expect.objectContaining({
+    id: 'chatgpt',
+    enabled: true,
+    instructionIds: [instruction.id],
+  }));
+  expect(saved.skills).toMatchObject({ skillNames: ['legacy'], createdAt: expect.any(Number), updatedAt: expect.any(Number) });
+  await rm(link);
+  expect(service.assignments().skills).toEqual([{ name: 'legacy', agentIds: ['chatgpt'] }]);
+  service.update('legacy', { name: 'renamed', description: 'Restore link' });
+  expect(await readlink(path.join(home, '.agents', 'skills', 'renamed'))).toBe(path.join(storage.path, 'skill', 'renamed'));
+  expect(reopened.get('agents', 'chatgpt')?.skills?.skillNames).toEqual(['renamed']);
+  expect(existsSync(path.join(home, '.claude', 'skills', 'renamed'))).toBe(false);
+});
+
+it('keeps assignments across reopening and instruction writes, and does not relink deselected agents on edits', async () => {
+  const { home, storage } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'saved', description: 'Test' });
+  service.setAssignment('saved', 'chatgpt', true);
+  service.setAssignment('saved', 'claude-code', true);
+  service.setAssignment('saved', 'chatgpt', false);
+  const instructions = new InstructionsService(storage);
+  const instruction = instructions.create({ name: 'Rule', content: 'Keep assignment state' });
+  new AgentsService(storage, instructions, home).updateInstructions('claude-code', [instruction.id]);
+  expect(storage.get('agents', 'claude-code')?.skills?.skillNames).toEqual(['saved']);
+  storage.close();
+  const reopened = openFoundryStorage(storage.path, home);
+  onTestFinished(() => reopened.close());
+  const reloaded = new SkillsService(reopened);
+  expect(reloaded.assignments().skills).toEqual([{ name: 'saved', agentIds: ['claude-code'] }]);
+  reloaded.update('saved', { name: 'new-name', description: 'Updated' });
+  expect(existsSync(path.join(home, '.agents', 'skills', 'new-name'))).toBe(false);
+  expect(reopened.get('agents', 'chatgpt')?.skills?.skillNames).toEqual([]);
+  expect(reopened.get('agents', 'claude-code')?.skills?.skillNames).toEqual(['new-name']);
+  reloaded.delete('new-name');
+  expect(reopened.get('agents', 'claude-code')?.skills?.skillNames).toEqual([]);
+  expect(reopened.get('agents', 'claude-code')?.instructions.instructionIds).toEqual([instruction.id]);
+});
+
+it('preserves local skill assignments and links when importing instruction backups', async () => {
+  const { home, storage } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'local-only', description: 'Not backed up' });
+  service.setAssignment('local-only', 'chatgpt', true);
+  const exported = readExportData(storage);
+  expect(exported.agents.every((agent) => !('skills' in agent))).toBe(true);
+  replaceImportedData(storage, { ...exported, agents: [] });
+  expect(service.assignments().skills).toEqual([{ name: 'local-only', agentIds: ['chatgpt'] }]);
+  replaceImportedData(storage, exported);
+  expect(service.assignments().skills).toEqual([{ name: 'local-only', agentIds: ['chatgpt'] }]);
+  expect(await readlink(path.join(home, '.agents', 'skills', 'local-only'))).toBe(path.join(storage.path, 'skill', 'local-only'));
+});
+
+it('recovers an interrupted migration to agent ID filenames', async () => {
+  const { home, storage } = await setup();
+  const legacy = path.join('agents', `${createHash('sha256').update('chatgpt').digest('hex')}.json`);
+  const record = { id: 'chatgpt', instructions: { instructionIds: [], enabled: false, createdAt: 1, updatedAt: 2 } };
+  storage.close();
+  await writeFile(path.join(storage.path, legacy), JSON.stringify(record));
+  await writeFile(path.join(storage.path, 'agents', 'chatgpt.json'), JSON.stringify(record));
+  await writeFile(path.join(storage.path, '.transaction.json'), JSON.stringify({ changes: [
+    { file: path.join('agents', 'chatgpt.json'), value: record },
+    { file: legacy, value: null },
+  ] }));
+  const reopened = openFoundryStorage(storage.path, home);
+  onTestFinished(() => reopened.close());
+  expect(reopened.all('agents')).toEqual([record]);
+  expect(existsSync(path.join(storage.path, legacy))).toBe(false);
+  expect(existsSync(path.join(storage.path, '.transaction.json'))).toBe(false);
+});
+
+it('preserves both agent files when legacy and ID-named records conflict', async () => {
+  const { home, storage } = await setup();
+  storage.close();
+  const legacy = path.join(storage.path, 'agents', `${createHash('sha256').update('chatgpt').digest('hex')}.json`);
+  const current = path.join(storage.path, 'agents', 'chatgpt.json');
+  const record = { id: 'chatgpt', instructions: { instructionIds: [], enabled: false, createdAt: 1, updatedAt: 2 } };
+  const updated = { ...record, skills: { skillNames: [], createdAt: 3, updatedAt: 3 } };
+  await writeFile(legacy, JSON.stringify(record));
+  await writeFile(current, JSON.stringify(updated));
+  expect(() => openFoundryStorage(storage.path, home)).toThrow('Conflicting legacy agent record: chatgpt');
+  expect(JSON.parse(await readFile(legacy, 'utf8'))).toEqual(record);
+  expect(JSON.parse(await readFile(current, 'utf8'))).toEqual(updated);
 });

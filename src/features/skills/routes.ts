@@ -1,8 +1,10 @@
 import type { Context } from 'hono';
 import { Hono } from 'hono';
+import { SkillAgentNotFoundError, SkillLinkConflictError } from '../../agents/skill-links';
 
 import {
   parseCreateSkillInput,
+  parseUpdateSkillAssignmentInput,
   SkillInputError,
   SkillNameConflictError,
   SkillNotFoundError,
@@ -11,6 +13,15 @@ import type { SkillsService } from './service';
 
 export function createSkillRoutes(service: SkillsService): Hono {
   const app = new Hono();
+  app.get('/agents/assignments', (c) => c.json(service.assignments()));
+  app.put('/:name/agents/:id', async (c) => {
+    try {
+      const input = parseUpdateSkillAssignmentInput(await readInput(c));
+      return c.json(service.setAssignment(c.req.param('name'), c.req.param('id'), input.assigned));
+    } catch (error) {
+      return skillError(c, error);
+    }
+  });
   app.get('/', (c) => c.json(service.list()));
   app.get('/:name', (c) => {
     try {
@@ -21,13 +32,24 @@ export function createSkillRoutes(service: SkillsService): Hono {
   });
   app.post('/', async (c) => {
     try {
-      let input: unknown;
-      try {
-        input = await c.req.json();
-      } catch {
-        throw new SkillInputError('Request body must be valid JSON');
-      }
+      const input = await readInput(c);
       return c.json(service.create(parseCreateSkillInput(input)), 201);
+    } catch (error) {
+      return skillError(c, error);
+    }
+  });
+  app.put('/:name', async (c) => {
+    try {
+      const input = parseCreateSkillInput(await readInput(c));
+      return c.json(service.update(c.req.param('name'), input));
+    } catch (error) {
+      return skillError(c, error);
+    }
+  });
+  app.delete('/:name', (c) => {
+    try {
+      service.delete(c.req.param('name'));
+      return c.body(null, 204);
     } catch (error) {
       return skillError(c, error);
     }
@@ -35,7 +57,21 @@ export function createSkillRoutes(service: SkillsService): Hono {
   return app;
 }
 
+async function readInput(c: Context): Promise<unknown> {
+  try {
+    return await c.req.json();
+  } catch {
+    throw new SkillInputError('Request body must be valid JSON');
+  }
+}
+
 function skillError(c: Context, error: unknown) {
+  if (error instanceof SkillAgentNotFoundError) {
+    return c.json({ error: { code: error.code, message: error.message } }, 404);
+  }
+  if (error instanceof SkillLinkConflictError) {
+    return c.json({ error: { code: error.code, message: error.message } }, 409);
+  }
   if (error instanceof SkillInputError) {
     return c.json({ error: { code: error.code, message: error.message } }, 400);
   }

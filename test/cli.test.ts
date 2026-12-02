@@ -132,8 +132,17 @@ it('creates a skill with the manual subcommand under the temporary home', async 
     ])).toEqual({ name: 'hello', description: 'Use when greeting users.', content: '' });
     expect(await readFile(join(directory, '.foundry', 'skill', 'hello', 'SKILL.md'), 'utf8'))
       .toBe('---\nname: hello\ndescription: Use when greeting users.\n---\n');
+    const editArgs = ['skills', 'edit', 'hello', '--name', 'renamed', '--description', 'Updated description'];
+    expect(await runJsonCommand(editArgs))
+      .toEqual({ name: 'renamed', description: 'Updated description', content: '' });
+    expect(existsSync(join(directory, '.foundry', 'skill', 'hello'))).toBe(false);
+    expect(await readFile(join(directory, '.foundry', 'skill', 'renamed', 'SKILL.md'), 'utf8'))
+      .toContain('description: Updated description');
+    expect(await runJsonCommand(['skills', 'delete', 'renamed']))
+      .toEqual({ name: 'renamed', description: 'Updated description', content: '' });
+    expect(existsSync(join(directory, '.foundry', 'skill', 'renamed'))).toBe(false);
     expect(existsSync(join(directory, '.codex'))).toBe(false);
-    expect(existsSync(join(directory, '.claude'))).toBe(false);
+    expect(existsSync(join(directory, '.claude', 'CLAUDE.md'))).toBe(false);
   } finally {
     vi.unstubAllEnvs();
     await rm(directory, { recursive: true, force: true });

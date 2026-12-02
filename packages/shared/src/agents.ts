@@ -23,6 +23,13 @@ export interface AgentInstructionsRecord {
 export interface AgentRecord {
   id: string;
   instructions: AgentInstructionsRecord;
+  skills?: AgentSkillsRecord;
+}
+
+export interface AgentSkillsRecord {
+  skillNames: string[];
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface UpdateAgentInstructionsInput {

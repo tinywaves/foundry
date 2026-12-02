@@ -1,13 +1,16 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import os from 'node:os';
 
 import type { FoundrySettings } from '@dhzh/foundry-shared';
 
 import { isValidSkillName } from '@dhzh/foundry-shared';
 
 import { DEFAULT_SETTINGS, normalizeSettings } from '../features/settings/contracts';
+import { AgentSkillLinks } from '../agents/skill-links';
+import type { SkillLinkChange } from '../agents/skill-links';
 import {
   privateDirectory,
   syncDirectory,
@@ -23,9 +26,16 @@ interface Change {
   file: string;
   value?: unknown;
   text?: string;
+  moveTo?: string;
+  removeDirectory?: true;
 }
 interface Journal {
   changes: Change[];
+  skillLinks?: SkillLinkChange;
+}
+function isSkillDirectory(relative: string): boolean {
+  const match = (/^skill[/\\]([^/\\]+)$/u).exec(relative);
+  return Boolean(match && match[1] === match[1].trim() && isValidSkillName(match[1]));
 }
 function isTextFilePath(relative: string): boolean {
   if ((/^instructions[/\\][^/\\]+\.md$/u).test(relative)) {
@@ -58,10 +68,14 @@ Owns direct JSON file reads, process locking, atomic writes and redo recovery.
 export class FoundryStorage {
   private changes: Map<string, unknown> | null = null;
   private textChanges: Map<string, string | null> | null = null;
+  private directoryChanges: Change[] | null = null;
+  private skillLinkChange: SkillLinkChange | undefined;
+  private readonly skillLinks: AgentSkillLinks;
   private closed = false;
   private lockDepth = 0;
   readonly formatVersion = STORAGE_FORMAT_VERSION;
-  constructor(readonly path: string) {
+  constructor(readonly path: string, agentHomeDirectory = os.homedir()) {
+    this.skillLinks = new AgentSkillLinks(path, agentHomeDirectory);
     privateDirectory(path);
     for (const collection of COLLECTIONS) {
       if (collection !== 'providers') {
@@ -77,6 +91,12 @@ export class FoundryStorage {
   private recordPath(collection: Collection, id: string): string {
     if (!id || id.length > 200) {
       throw new Error('Invalid storage record ID');
+    }
+    if (collection === 'agents') {
+      if (!(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u).test(id)) {
+        throw new Error('Invalid agent record ID');
+      }
+      return path.join('agents', `${id}.json`);
     }
     return path.relative(this.path, path.join(this.collectionPath(collection), `${createHash('sha256').update(id).digest('hex')}.json`));
   }
@@ -127,6 +147,7 @@ export class FoundryStorage {
       this.recover();
       this.lockDepth = 1;
       this.initializeProviders();
+      this.initializeAgents();
       return action();
     } finally {
       this.lockDepth = 0;
@@ -201,6 +222,42 @@ export class FoundryStorage {
     syncDirectory(this.path);
   }
 
+  private initializeAgents(): void {
+    const changes: Change[] = [];
+    const directory = this.collectionPath('agents');
+    const entries = readdirSync(directory, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isFile() || !(/^[a-f0-9]{64}\.json$/u).test(entry.name)) {
+        continue;
+      }
+      const legacy = path.join('agents', entry.name);
+      const record = JSON.parse(readFileSync(path.join(this.path, legacy), 'utf8')) as Collections['agents'];
+      const destination = this.recordPath('agents', record.id);
+      if (entry.name !== `${createHash('sha256').update(record.id).digest('hex')}.json`) {
+        // A 64-character agent ID can itself be a valid readable filename.
+        if (legacy === destination) {
+          continue;
+        }
+        throw new Error('Invalid legacy agent record');
+      }
+      if (existsSync(path.join(this.path, destination))) {
+        const current = JSON.parse(readFileSync(path.join(this.path, destination), 'utf8')) as unknown;
+        if (JSON.stringify(current) !== JSON.stringify(record)) {
+          throw new Error(`Conflicting legacy agent record: ${record.id}`);
+        }
+      } else {
+        changes.push({ file: destination, value: record });
+      }
+      changes.push({ file: legacy, value: null });
+    }
+    if (changes.length === 0) {
+      return;
+    }
+    const journal = { changes };
+    writeJsonAtomic(path.join(this.path, '.transaction.json'), journal);
+    this.applyJournal(journal);
+  }
+
   private readProviders(): Array<Collections['providers']> {
     const value: unknown = this.changes?.has('providers.json')
       ? this.changes.get('providers.json')
@@ -223,10 +280,14 @@ export class FoundryStorage {
     for (const change of journal.changes) {
       const filename = path.resolve(this.path, change.file);
       const relative = path.relative(this.path, filename);
+      if (change.moveTo !== undefined || change.removeDirectory !== undefined) {
+        this.applyDirectoryChange(change, relative);
+        continue;
+      }
       if (relative.startsWith('..') || path.isAbsolute(relative)
         // A committed record write can outlive the feature that created it.
-        // Recover hashed record files without depending on active collections.
-        || (!(/^(?:(?:settings|providers)\.json|[a-z][a-z-]*[/\\][a-f0-9]{64}\.json)$/u).test(relative)
+        // Recover legacy hashed records and ID-named agents independently of active collections.
+        || (!(/^(?:(?:settings|providers)\.json|[a-z][a-z-]*[/\\][a-f0-9]{64}\.json|agents[/\\][a-z0-9]+(?:-[a-z0-9]+)*\.json)$/u).test(relative)
           && !isTextFilePath(relative))) {
         throw new Error('Invalid storage recovery journal');
       }
@@ -247,8 +308,46 @@ export class FoundryStorage {
         writeJsonAtomic(filename, change.value);
       }
     }
+    if (journal.skillLinks) {
+      this.skillLinks.apply(journal.skillLinks);
+    }
     rmSync(path.join(this.path, '.transaction.json'), { force: true });
     syncDirectory(this.path);
+  }
+
+  private skillDirectory(filename: string): string {
+    const relative = path.relative(this.path, path.resolve(this.path, filename));
+    if (!isSkillDirectory(relative)) {
+      throw new Error('Invalid storage skill directory');
+    }
+    return relative;
+  }
+
+  private applyDirectoryChange(change: Change, relative: string): void {
+    if (!isSkillDirectory(relative) || change.value !== undefined || change.text !== undefined
+      || (change.moveTo !== undefined && change.removeDirectory !== undefined)) {
+      throw new Error('Invalid storage directory journal');
+    }
+    const source = path.join(this.path, relative);
+    if (change.moveTo !== undefined) {
+      const destination = path.join(this.path, this.skillDirectory(change.moveTo));
+      if (existsSync(source)) {
+        if (!lstatSync(source).isDirectory() || lstatSync(source).isSymbolicLink()
+          || existsSync(destination)) {
+          throw new Error('Invalid storage directory move');
+        }
+        renameSync(source, destination);
+      } else if (!existsSync(destination) || !lstatSync(destination).isDirectory()
+        || lstatSync(destination).isSymbolicLink()) {
+        throw new Error('Missing storage directory move');
+      }
+    } else if (change.removeDirectory === true) {
+      // rm removes a symlink itself rather than following it into another folder.
+      rmSync(source, { recursive: true, force: true });
+    } else {
+      throw new Error('Invalid storage directory journal');
+    }
+    syncDirectory(path.dirname(source));
   }
 
   private readRecord<K extends Collection>(collection: K, filename: string): Collections[K] | undefined {
@@ -364,6 +463,42 @@ export class FoundryStorage {
     this.textChanges.set(this.textFilename(filename), null);
   }
 
+  moveSkillDirectory(source: string, destination: string): void {
+    if (!this.directoryChanges) {
+      throw new Error('Storage writes require a transaction');
+    }
+    this.directoryChanges.push({
+      file: this.skillDirectory(source),
+      moveTo: this.skillDirectory(destination),
+    });
+  }
+
+  removeSkillDirectory(directory: string): void {
+    if (!this.directoryChanges) {
+      throw new Error('Storage writes require a transaction');
+    }
+    this.directoryChanges.push({ file: this.skillDirectory(directory), removeDirectory: true });
+  }
+
+  syncAgentSkillLinks(change: SkillLinkChange): void {
+    if (!this.changes) {
+      throw new Error('Storage writes require a transaction');
+    }
+    if (this.skillLinkChange) {
+      throw new Error('Only one skill link synchronization is allowed per transaction');
+    }
+    this.skillLinks.validate(change);
+    this.skillLinkChange = change;
+  }
+
+  listSkillAgents() {
+    return this.skillLinks.targets();
+  }
+
+  discoverLinkedSkillAgents(name: string): string[] {
+    return this.locked(() => this.skillLinks.assignedAgentIds(name));
+  }
+
   setSettings(settings: FoundrySettings): void {
     if (!this.changes) {
       throw new Error('Storage writes require a transaction');
@@ -378,6 +513,7 @@ export class FoundryStorage {
       }
       this.changes = new Map();
       this.textChanges = new Map();
+      this.directoryChanges = [];
       let committedResult: { value: T } | undefined;
       try {
         const result = action(this);
@@ -385,13 +521,14 @@ export class FoundryStorage {
           throw new TypeError('Storage transactions must be synchronous');
         }
         const changes: Change[] = [
+          ...this.directoryChanges,
           ...[...this.changes].map(([file, value]) => ({ file, value })),
           ...[...this.textChanges].map(([file, value]) => value === null
             ? { file, value }
             : { file, text: value }),
         ];
-        if (changes.length > 0) {
-          const journal: Journal = { changes };
+        if (changes.length > 0 || this.skillLinkChange) {
+          const journal: Journal = { changes, ...(this.skillLinkChange && { skillLinks: this.skillLinkChange }) };
           writeJsonAtomic(path.join(this.path, '.transaction.json'), journal);
           committedResult = { value: result };
           this.applyJournal(journal);
@@ -408,6 +545,8 @@ export class FoundryStorage {
       } finally {
         this.changes = null;
         this.textChanges = null;
+        this.directoryChanges = null;
+        this.skillLinkChange = undefined;
       }
     });
   }

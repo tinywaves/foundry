@@ -24,7 +24,7 @@ import { Input } from '@/components/ui/input';
 
 import { createInstruction, updateInstruction } from '../api';
 import { instructionsQueryKey } from '../state/use-instructions';
-import { LazyMarkdownEditor } from './lazy-markdown-editor';
+import { LazyCodeEditor } from '@/components/lazy-code-editor';
 
 const CONTENT_EDITOR_HEIGHT = '16rem';
 
@@ -150,7 +150,7 @@ export default function InstructionEditorDialog({
                   focus-within:ring-ring/30
                 "
               >
-                <LazyMarkdownEditor
+                <LazyCodeEditor
                   height={CONTENT_EDITOR_HEIGHT}
                   value={content}
                   ariaLabel={t('instructions.content')}

@@ -14,15 +14,17 @@ it('uses JSON error envelopes for API routes', async () => {
   const app = createApiApp(database);
 
   try {
-    const missingResponse = await app.request('/api/missing');
-    expect(missingResponse.status).toBe(404);
-    expect(missingResponse.headers.get('content-type')).toContain('application/json');
-    expect(await missingResponse.json()).toEqual({
-      error: {
-        code: 'NOT_FOUND',
-        message: 'API route not found',
-      },
-    });
+    for (const route of ['/api/missing', '/api/sessions/codex', '/api/sessions/claude']) {
+      const missingResponse = await app.request(route);
+      expect(missingResponse.status).toBe(404);
+      expect(missingResponse.headers.get('content-type')).toContain('application/json');
+      expect(await missingResponse.json()).toEqual({
+        error: {
+          code: 'NOT_FOUND',
+          message: 'API route not found',
+        },
+      });
+    }
 
     const htmlMissingResponse = await app.request('/api/missing', {
       headers: { accept: 'text/html' },

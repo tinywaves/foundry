@@ -5,6 +5,8 @@ import { SkillAgentNotFoundError, SkillLinkConflictError } from '../../agents/sk
 import {
   parseCreateSkillInput,
   parseUpdateSkillAssignmentInput,
+  parseSaveSkillFilesInput,
+  SkillFileError,
   SkillInputError,
   SkillNameConflictError,
   SkillNotFoundError,
@@ -25,7 +27,7 @@ export function createSkillRoutes(service: SkillsService): Hono {
   app.get('/', (c) => c.json(service.list()));
   app.get('/:name', (c) => {
     try {
-      return c.json(service.get(c.req.param('name')));
+      return c.json(service.detail(c.req.param('name')));
     } catch (error) {
       return skillError(c, error);
     }
@@ -40,8 +42,12 @@ export function createSkillRoutes(service: SkillsService): Hono {
   });
   app.put('/:name', async (c) => {
     try {
-      const input = parseCreateSkillInput(await readInput(c));
-      return c.json(service.update(c.req.param('name'), input));
+      const value = await readInput(c);
+      if (value && typeof value === 'object' && 'files' in value) {
+        const input = parseSaveSkillFilesInput(value);
+        return c.json(service.saveFiles(c.req.param('name'), input.files));
+      }
+      return c.json(service.update(c.req.param('name'), parseCreateSkillInput(value)));
     } catch (error) {
       return skillError(c, error);
     }
@@ -66,6 +72,9 @@ async function readInput(c: Context): Promise<unknown> {
 }
 
 function skillError(c: Context, error: unknown) {
+  if (error instanceof SkillFileError) {
+    return c.json({ error: { code: error.code, message: error.message } }, error.status);
+  }
   if (error instanceof SkillAgentNotFoundError) {
     return c.json({ error: { code: error.code, message: error.message } }, 404);
   }

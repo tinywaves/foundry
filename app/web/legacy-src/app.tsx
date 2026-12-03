@@ -1,11 +1,10 @@
-import { useState } from 'react';
 import type { ReactNode, CSSProperties } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NavLink, Navigate, Outlet, createHashRouter, useLocation, useMatches, useNavigate, RouterProvider } from 'react-router-dom';
-import { ArrowLeft, PanelLeft, ChevronRight, MessagesSquare, FileText, Folder, Layers, LayoutGrid } from 'lucide-react';
+import { ArrowLeft, PanelLeft, Layers } from 'lucide-react';
 import { ThemeProvider } from 'next-themes';
 import { Button } from './components/ui/button';
-import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuAction, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarInset, SidebarProvider, useSidebar } from './components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarProvider, useSidebar } from './components/ui/sidebar';
 import { TooltipProvider } from './components/ui/tooltip';
 import { Toaster } from './components/ui/sonner';
 import { TitlebarActionsProvider } from './components/titlebar-actions';
@@ -14,17 +13,11 @@ import { I18nProvider, useI18n } from './i18n';
 import type { TranslationKey } from './i18n';
 import { FoundryEventsProvider } from './lib/foundry-events';
 import { queryClient } from './lib/query-client';
-import OverviewPage from './features/overview/overview-page';
-import PromptsPage from './features/prompts/prompts-page';
 import ProvidersPage from './features/providers/provider-page';
 import ProviderFormPage from './features/providers/provider-form';
-import SessionsPage from './features/sessions/sessions-page';
 import { ProvidersRealtimeBridge } from './features/providers/realtime';
 
 const navigation = [
-  { id: 'overview', href: '/overview', icon: LayoutGrid, key: 'navigation.overview' },
-  { id: 'sessions', href: '/library/sessions', icon: MessagesSquare, key: 'navigation.sessions' },
-  { id: 'prompts', href: '/library/prompts', icon: FileText, key: 'navigation.prompts' },
   { id: 'providers', href: '/providers', icon: Layers, key: 'navigation.providers' },
 ] as const;
 
@@ -64,15 +57,12 @@ function WindowTitlebar({ standalone = false }: { standalone?: boolean }) {
 function Navigation() {
   const { t } = useI18n();
   const { pathname } = useLocation();
-  const { isMobile, setOpenMobile, state } = useSidebar();
-  const [libraryOpen, setLibraryOpen] = useState(true);
+  const { isMobile, setOpenMobile } = useSidebar();
   const closeMobile = () => {
     if (isMobile) {
       setOpenMobile(false);
     }
   };
-  const overview = navigation[0];
-  const providers = navigation[4];
   const item = (node: typeof navigation[number]) => (
     <SidebarMenuItem key={node.id}>
       <SidebarMenuButton aria-label={t(node.key)} size="sm" isActive={pathname === node.href} tooltip={t(node.key)} render={<NavLink to={node.href} onClick={closeMobile} />}>
@@ -87,44 +77,7 @@ function Navigation() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {item(overview)}
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  aria-label={t('navigation.library')}
-                  size="sm"
-                  tooltip={t('navigation.library')}
-                  render={(
-                    <NavLink
-                      to="/library/sessions"
-                      onClick={() => {
-                        setLibraryOpen(true);
-                        closeMobile();
-                      }}
-                    />
-                  )}
-                >
-                  <Folder />
-                  <span>{t('navigation.library')}</span>
-                </SidebarMenuButton>
-                <SidebarMenuAction aria-label={t('navigation.library')} aria-expanded={libraryOpen} onClick={() => setLibraryOpen(!libraryOpen)}>
-                  <ChevronRight className={libraryOpen ? 'rotate-90' : ''} />
-                </SidebarMenuAction>
-                {state === 'collapsed' && !isMobile
-                  ? <SidebarMenu>{navigation.slice(1, 4).map((node) => item(node))}</SidebarMenu>
-                  : libraryOpen && (
-                    <SidebarMenuSub>
-                      {navigation.slice(1, 4).map((node) => (
-                        <SidebarMenuSubItem key={node.id}>
-                          <SidebarMenuSubButton isActive={pathname === node.href} render={<NavLink to={node.href} onClick={closeMobile} />}>
-                            <node.icon className="size-4" />
-                            <span>{t(node.key)}</span>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      ))}
-                    </SidebarMenuSub>
-                  )}
-              </SidebarMenuItem>
-              {item(providers)}
+              {navigation.map(item)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -184,26 +137,11 @@ const router = createHashRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/overview" replace />,
+        element: <Navigate to="/providers" replace />,
       },
       {
         element: <SidebarLayout />,
         children: [
-          {
-            path: 'overview',
-            element: <OverviewPage />,
-            handle: routeHandle('navigation.overview'),
-          },
-          {
-            path: 'library/sessions',
-            element: <SessionsPage />,
-            handle: routeHandle('navigation.sessions', 'navigation.sessionsDescription'),
-          },
-          {
-            path: 'library/prompts',
-            element: <PromptsPage />,
-            handle: routeHandle('navigation.prompts'),
-          },
           {
             path: 'providers',
             element: <ProvidersPage />,

@@ -1,6 +1,6 @@
 ---
 name: foundry
-description: Operate the local Foundry workbench through its installed CLI. Use when a task asks to create, edit, or delete a skill in the Foundry library, create, read, edit, delete, list, assign, enable, disable, or reapply Foundry instructions for ChatGPT or Claude Code, read or change Foundry settings, open its configuration folder, export or import encrypted Foundry data, install or inspect the Foundry Skill, or start its Web UI.
+description: Operate the local Foundry workbench through its installed CLI. Use when a task asks to list, read, create, edit, delete, or assign a skill in the Foundry library, create, read, edit, delete, list, assign, enable, disable, or reapply Foundry instructions for ChatGPT or Claude Code, read or change Foundry settings, open its configuration folder, export or import encrypted Foundry data, install or inspect the Foundry Skill, or start its Web UI.
 ---
 
 # Foundry
@@ -13,7 +13,7 @@ JSON.
 Use this Skill when the user wants to:
 
 - Save, read, edit, delete, or inspect reusable Markdown instructions.
-- Create, edit metadata, or delete a skill in the Foundry library.
+- List, read, create, edit Skill metadata and files, delete, or assign Skills.
 - Make ChatGPT or Claude Code follow selected instructions.
 - Reorder, enable, disable, or reapply an agent's instruction set.
 - Read or change appearance, language, time zone, or time format.
@@ -32,7 +32,8 @@ the command details, output shapes, failure modes, and end-to-end examples.
 | Need | CLI entry point | Reference |
 | --- | --- | --- |
 | Create, read, edit, delete, or list reusable Markdown instructions | `foundry instructions` | [Instructions](references/instructions.md) |
-| Create, edit metadata, or delete a skill | `foundry skills create manual`, `foundry skills edit/delete` | [Skills](references/skills.md) |
+| List, read, create, edit metadata or files, or delete a Skill | `foundry skills` | [Skills](references/skills.md) |
+| Inspect, assign, or unassign an agent's Skills | `foundry agents skills` | [Skill assignments](references/skills.md#external-symbolic-links) |
 | Inspect, assign, enable, disable, or reapply instructions for an agent | `foundry agents instructions` | [Agents](references/agents.md) |
 | Inspect supported agents and raw assignment state | `foundry agents list` | [Agents](references/agents.md) |
 | Read or change application preferences | `foundry settings get/set` | [Settings](references/settings.md) |
@@ -206,7 +207,7 @@ foundry web
 Use `--no-open` to start the same local server without opening a browser. It
 prints the URL and serves the UI on port `11111`. Instructions, Skills, and
 Settings are the implemented Web features. Skills supports manual creation and
-read-only details at `#/library/skills`; see [Skills](references/skills.md).
+body editing at `#/library/skills`; see [Skills](references/skills.md).
 The Instructions page is at
 `#/library/instructions` and supports creation, direct source editing, and
 agent assignment. Each instruction row exposes Edit and Delete through its

@@ -5,7 +5,6 @@ import { InstructionsService } from '../features/instructions/service';
 import { ProviderService } from '../features/providers/service';
 import { SettingsService } from '../features/settings/service';
 import { BundledSkillCopyService } from '../features/settings/skill-copy-service';
-import { SessionService } from '../features/sessions/service';
 import { SkillsService } from '../features/skills/service';
 import { SETTINGS_CHANGED_EVENT } from '../features/settings/events';
 import { watchSettings } from '../features/settings/watch';
@@ -21,7 +20,6 @@ export interface FoundryFeatureServices {
   providerService: ProviderService;
   settingsService: SettingsService;
   settingsSkillCopyService: BundledSkillCopyService;
-  sessionService: SessionService;
   skillsService: SkillsService;
 }
 
@@ -41,7 +39,6 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
   const providerService = new ProviderService(storage);
   const settingsService = new SettingsService(storage);
   const settingsSkillCopyService = new BundledSkillCopyService();
-  const sessionService = new SessionService();
   const skillsService = new SkillsService(storage);
   const services: FoundryFeatureServices = {
     agentsService,
@@ -51,7 +48,6 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
     providerService,
     settingsService,
     settingsSkillCopyService,
-    sessionService,
     skillsService,
   };
 
@@ -66,7 +62,6 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
       providerService,
       settingsService,
       settingsSkillCopyService,
-      sessionService,
       skillsService,
       eventHub,
     },

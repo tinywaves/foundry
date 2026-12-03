@@ -20,6 +20,9 @@ Use this reference when the task is to inspect agent state, assign or reorder
 instructions, turn instruction writing on or off, recover a managed block, or
 open an agent's instruction file. Read [Instructions](instructions.md) first
 when the needed instruction does not exist yet.
+For Skill distribution, use `foundry agents skills list/assign/unassign`;
+see [Skill assignments](skills.md#external-symbolic-links) for command arguments,
+persisted state, and symlink behavior.
 
 ## Supported agents
 

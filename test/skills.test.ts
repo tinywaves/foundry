@@ -55,7 +55,7 @@ it('creates metadata in skill/<name>/SKILL.md and reloads it through the API', a
   const fileStat = await stat(filename);
   expect(fileStat.mode & 0o777).toBe(0o600);
   const detailResponse = await app.request('/api/skills/hello');
-  expect(await detailResponse.json()).toEqual(skill);
+  expect(await detailResponse.json()).toEqual({ ...skill, files: [{ path: 'SKILL.md', content: '' }] });
   const listResponse = await app.request('/api/skills');
   expect(await listResponse.json()).toEqual([skill]);
 
@@ -169,7 +169,7 @@ it('rolls back uncommitted skills and replays interrupted skill writes', async (
     throw new Error('Abort');
   })).toThrow('Abort');
   expect(existsSync(path.join(storage.path, filename))).toBe(false);
-  expect(() => storage.transaction(() => storage.putTextFile('skill/hello/other.md', markdown)))
+  expect(() => storage.transaction(() => storage.putTextFile('skill/hello/../outside.md', markdown)))
     .toThrow('Invalid storage text filename');
   await writeFile(path.join(storage.path, '.transaction.json'), JSON.stringify({
     changes: [{ file: filename, text: markdown }],

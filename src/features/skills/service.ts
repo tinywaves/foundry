@@ -1,16 +1,19 @@
-import type { AgentRecord, CreateSkillInput, Skill, SkillAssignment, SkillAssignments } from '@dhzh/foundry-shared';
+import type { AgentRecord, CreateSkillInput, Skill, SkillAssignment, SkillAssignments, SkillFileNode, SkillDetail } from '@dhzh/foundry-shared';
 
 import type { FoundryStorage } from '../../storage/store';
 import { defaultAgentRecord } from '../agents/repository';
 import { SkillAgentNotFoundError } from '../../agents/skill-links';
-import { parseCreateSkillInput, SkillNotFoundError } from './contracts';
+import { parseCreateSkillInput, parseSaveSkillFilesInput, SkillNotFoundError } from './contracts';
 import { SkillsRepository } from './repository';
+import { SkillFiles } from './files';
 
 export class SkillsService {
   private readonly repository: SkillsRepository;
+  private readonly files: SkillFiles;
 
   constructor(private readonly storage: FoundryStorage) {
     this.repository = new SkillsRepository(storage);
+    this.files = new SkillFiles(storage, this.repository);
   }
 
   private assignmentRecords(): AgentRecord[] {
@@ -109,6 +112,16 @@ export class SkillsService {
       this.storage.syncAgentSkillLinks({ previousName: name, name: parsed.name, agentIds });
       return updated;
     });
+  }
+
+  detail(name: string): SkillDetail {
+    return this.storage.transaction(() => ({ ...this.get(name), files: this.files.read(name) }));
+  }
+
+  saveFiles(name: string, files: SkillFileNode[]): SkillDetail {
+    const input = parseSaveSkillFilesInput({ files });
+    this.storage.transaction(() => this.files.replace(name, input.files));
+    return this.detail(name);
   }
 
   delete(name: string): Skill {

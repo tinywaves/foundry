@@ -178,7 +178,7 @@ instruction files are not. See [Data export and import](data-export.md).
 - `src/cli/commands/instructions.ts`: `foundry instructions new/list/get/edit/delete`
 - `app/web/src/features/instructions/`: page, header action, shared editor
   dialog, and API adapter
-- `app/web/src/features/instructions/components/markdown-editor.tsx`: shared
-  Monaco editor for create and edit
-- `app/web/src/lib/monaco.ts`: local Monaco bundle and worker setup
+- `app/web/src/components/code-editor.tsx`: shared Monaco editor, used in
+  Markdown mode for instruction creation and editing
+- `app/web/src/lib/monaco.ts`: local Monaco bundle, lazy language grammars, and worker setup
 

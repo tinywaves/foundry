@@ -6,7 +6,7 @@ import os from 'node:os';
 
 import type { FoundrySettings } from '@dhzh/foundry-shared';
 
-import { isValidSkillName } from '@dhzh/foundry-shared';
+import { isSkillEntryPath, isValidSkillName } from '@dhzh/foundry-shared';
 
 import { DEFAULT_SETTINGS, normalizeSettings } from '../features/settings/contracts';
 import { AgentSkillLinks } from '../agents/skill-links';
@@ -28,6 +28,8 @@ interface Change {
   text?: string;
   moveTo?: string;
   removeDirectory?: true;
+  createDirectory?: true;
+  removeEntry?: true;
 }
 interface Journal {
   changes: Change[];
@@ -38,11 +40,13 @@ function isSkillDirectory(relative: string): boolean {
   return Boolean(match && match[1] === match[1].trim() && isValidSkillName(match[1]));
 }
 function isTextFilePath(relative: string): boolean {
-  if ((/^instructions[/\\][^/\\]+\.md$/u).test(relative)) {
-    return true;
-  }
-  const match = (/^skill[/\\]([^/\\]+)[/\\]SKILL\.md$/u).exec(relative);
-  return Boolean(match && match[1] === match[1].trim() && isValidSkillName(match[1]));
+  return (/^instructions[/\\][^/\\]+\.md$/u).test(relative) || isSkillEntryFilename(relative);
+}
+function isSkillEntryFilename(relative: string): boolean {
+  const segments = relative.split(path.sep);
+  return segments[0] === 'skill' && segments.length > 2
+    && segments[1] === segments[1].trim() && isValidSkillName(segments[1])
+    && isSkillEntryPath(segments.slice(2).join('/'));
 }
 function isAbandonedLock(directory: string): boolean {
   try {
@@ -276,10 +280,45 @@ export class FoundryStorage {
     return structuredClone(value) as Array<Collections['providers']>;
   }
 
+  private assertLocalSkillPath(filename: string): void {
+    const relative = path.relative(this.path, filename);
+    if (!isSkillEntryFilename(relative)) {
+      throw new Error('Invalid skill entry path');
+    }
+    let current = this.path;
+    for (const segment of relative.split(path.sep)) {
+      current = path.join(current, segment);
+      try {
+        if (lstatSync(current).isSymbolicLink()) {
+          throw new Error('Cannot write through symbolic links in skill storage');
+        }
+      } catch (error) {
+        if (Reflect.get(new Object(error), 'code') !== 'ENOENT') {
+          throw error;
+        }
+        break;
+      }
+    }
+  }
+
   private applyJournal(journal: Journal): void {
     for (const change of journal.changes) {
       const filename = path.resolve(this.path, change.file);
       const relative = path.relative(this.path, filename);
+      if (change.createDirectory || change.removeEntry) {
+        if (!isSkillEntryFilename(relative) || change.value !== undefined || change.text !== undefined
+          || change.moveTo !== undefined || change.removeDirectory || (change.createDirectory && change.removeEntry)) {
+          throw new Error('Invalid skill entry journal');
+        }
+        this.assertLocalSkillPath(filename);
+        if (change.createDirectory) {
+          privateDirectory(filename);
+        } else {
+          rmSync(filename, { recursive: true, force: true });
+          syncDirectory(path.dirname(filename));
+        }
+        continue;
+      }
       if (change.moveTo !== undefined || change.removeDirectory !== undefined) {
         this.applyDirectoryChange(change, relative);
         continue;
@@ -293,6 +332,9 @@ export class FoundryStorage {
       }
       if (change.text !== undefined && change.value !== undefined) {
         throw new Error('Invalid storage recovery journal');
+      }
+      if (isSkillEntryFilename(relative)) {
+        this.assertLocalSkillPath(filename);
       }
       if (change.value === null) {
         rmSync(filename, { force: true });
@@ -454,6 +496,22 @@ export class FoundryStorage {
       throw new Error('Storage writes require a transaction');
     }
     this.textChanges.set(this.textFilename(filename), contents);
+  }
+
+  createSkillFolder(filename: string): void {
+    if (!this.directoryChanges) {
+      throw new Error('Storage writes require a transaction');
+    }
+    this.assertLocalSkillPath(filename);
+    this.directoryChanges.push({ file: path.relative(this.path, filename), createDirectory: true });
+  }
+
+  removeSkillEntry(filename: string): void {
+    if (!this.directoryChanges) {
+      throw new Error('Storage writes require a transaction');
+    }
+    this.assertLocalSkillPath(filename);
+    this.directoryChanges.push({ file: path.relative(this.path, filename), removeEntry: true });
   }
 
   removeTextFile(filename: string): void {

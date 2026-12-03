@@ -47,7 +47,7 @@ import { useAgents } from '@/features/agents/state/use-agents';
 
 import { InstructionLibrary } from './components/instruction-library';
 import InstructionEditorDialog from './components/instruction-editor-dialog';
-import { preloadMarkdownEditor } from './components/markdown-editor-loader';
+import { preloadCodeEditor } from '@/components/code-editor-loader';
 import { useInstructions } from './state/use-instructions';
 import { DeleteInstructionDialog } from './components/delete-instruction-dialog';
 
@@ -263,8 +263,8 @@ export function InstructionsPage() {
         <PageHeaderActions>
           <Button
             type="button"
-            onFocus={preloadMarkdownEditor}
-            onPointerEnter={preloadMarkdownEditor}
+            onFocus={preloadCodeEditor}
+            onPointerEnter={preloadCodeEditor}
             onClick={() => {
               setIsCreateOpen(true);
             }}
@@ -302,7 +302,7 @@ export function InstructionsPage() {
               onDelete={(instruction) => {
                 setDeletingInstruction(instruction);
               }}
-              onPreload={preloadMarkdownEditor}
+              onPreload={preloadCodeEditor}
             />
           </div>
         </section>

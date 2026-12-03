@@ -24,7 +24,11 @@ export function MainLayout() {
     <PageHeaderActionsProvider>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset className="min-w-0">
+        <SidebarInset
+          className={skillDetail
+            ? 'h-svh min-w-0 overflow-hidden'
+            : 'min-w-0'}
+        >
           <header
             className="
               flex h-16 shrink-0 items-center gap-2 transition-[width,height]

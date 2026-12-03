@@ -1,15 +1,22 @@
 import Editor from '@monaco-editor/react';
+import { KeyMod, KeyCode } from 'monaco-editor/editor/editor.api.js';
 import type { editor } from 'monaco-editor';
 import {
   useMemo,
+  useEffect,
+  useRef,
   useSyncExternalStore,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import '@/lib/monaco';
 
-export interface MarkdownEditorProps {
+export interface CodeEditorProps {
   value: string;
+  path?: string;
+  language?: string;
+  onSave?: () => void;
+  showLineNumbers?: boolean;
   ariaLabel: string;
   placeholder: string;
   readOnly?: boolean;
@@ -17,25 +24,33 @@ export interface MarkdownEditorProps {
   onChange: (value: string) => void;
 }
 
-export function MarkdownEditor({
+export function CodeEditor({
   value,
+  path,
+  language = path ? undefined : 'markdown',
+  onSave,
+  showLineNumbers = false,
   ariaLabel,
   placeholder,
   readOnly = false,
   height = '16rem',
   onChange,
-}: MarkdownEditorProps) {
+}: CodeEditorProps) {
   const { t } = useTranslation();
+  const saveRef = useRef(onSave);
+  useEffect(() => {
+    saveRef.current = onSave;
+  }, [onSave]);
   const isDark = useSyncExternalStore(subscribeTheme, isDarkTheme);
   const options = useMemo<editor.IStandaloneEditorConstructionOptions>(
     () => ({
       ariaLabel,
       automaticLayout: true,
       contextmenu: true,
-      folding: false,
+      folding: showLineNumbers,
       glyphMargin: false,
       lineDecorationsWidth: 12,
-      lineNumbers: 'off',
+      lineNumbers: showLineNumbers ? 'on' : 'off',
       minimap: { enabled: false },
       overviewRulerLanes: 0,
       hideCursorInOverviewRuler: true,
@@ -47,23 +62,29 @@ export function MarkdownEditor({
       wordWrap: 'on',
       wrappingIndent: 'none',
     }),
-    [ariaLabel, placeholder, readOnly],
+    [ariaLabel, placeholder, readOnly, showLineNumbers],
   );
 
   return (
     <Editor
       height={height}
-      language="markdown"
+      path={path}
+      language={language}
       theme={isDark ? 'vs-dark' : 'vs'}
       value={value}
       options={options}
       loading={(
         <div className="text-xs text-muted-foreground">
-          {t('instructions.editorLoading')}
+          {t('editor.loading')}
         </div>
       )}
-      onChange={(markdown = '') => {
-        onChange(markdown);
+      onMount={(instance) => {
+        if (saveRef.current) {
+          instance.addCommand(KeyMod.CtrlCmd | KeyCode.KeyS, () => saveRef.current?.());
+        }
+      }}
+      onChange={(content = '') => {
+        onChange(content);
       }}
     />
   );

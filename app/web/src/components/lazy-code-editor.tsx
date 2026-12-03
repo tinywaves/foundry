@@ -4,15 +4,15 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { MarkdownEditorProps } from './markdown-editor';
-import { loadMarkdownEditor } from './markdown-editor-loader';
+import type { CodeEditorProps } from './code-editor';
+import { loadCodeEditor } from './code-editor-loader';
 
-const MarkdownEditor = lazy(async () => {
-  const module = await loadMarkdownEditor();
-  return { default: module.MarkdownEditor };
+const CodeEditor = lazy(async () => {
+  const module = await loadCodeEditor();
+  return { default: module.CodeEditor };
 });
 
-export function LazyMarkdownEditor(props: MarkdownEditorProps) {
+export function LazyCodeEditor(props: CodeEditorProps) {
   const { t } = useTranslation();
 
   return (
@@ -24,11 +24,11 @@ export function LazyMarkdownEditor(props: MarkdownEditorProps) {
             flex items-center justify-center text-xs text-muted-foreground
           "
         >
-          {t('instructions.editorLoading')}
+          {t('editor.loading')}
         </div>
       )}
     >
-      <MarkdownEditor {...props} />
+      <CodeEditor {...props} />
     </Suspense>
   );
 }

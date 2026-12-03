@@ -17,7 +17,7 @@ remain available, with placeholder routes for features not implemented yet. The
 root route opens Dashboard; opening Settings without a category shows Appearance.
 
 Skills supports manual creation, metadata editing, and deletion from the list,
-with a read-only detail page. The creation CLI action is
+with file navigation and a Monaco editor for Skill files on its detail page. The creation CLI action is
 `foundry skills create manual --name hello --description "Use when greeting users."`.
 Each skill lives at `<home>/.foundry/skill/<name>/SKILL.md`. See the
 [Skills reference](skills/foundry/references/skills.md) for metadata rules and scope.
@@ -26,7 +26,18 @@ and `foundry skills delete <skill>` to remove the entire source folder. Edits cr
 renames remove the previous matching links, and deletion explicitly unlinks
 matching entries. Unrelated files, folders, and links are preserved.
 
-Provider and session backend services and APIs are retained.
+Use `foundry skills list` for summaries and `foundry skills get <skill>` for
+metadata and the complete nested file tree. Save file additions, edits, and
+deletions with `foundry skills save <skill> --file <json-path|->`; `-` reads
+stdin without an intermediate JSON file and is preferred for agent workflows.
+Saving applies the complete tree, deleting omitted entries and preserving
+metadata. The full `get` output can be edited and submitted directly.
+Use `foundry agents skills list [agent]` to inspect saved assignments,
+`foundry agents skills assign <agent> --skill <name>` to create or repair a
+link, and `foundry agents skills unassign <agent> --skill <name>` to remove it.
+These commands share the Web UI's services, validation, and storage transactions.
+
+Provider backend services and APIs are retained.
 Their presence does not imply a corresponding page or CLI command in the current
 product. `app/web/legacy-src` holds remaining reference code; its Settings
 implementation has been removed. Keeping the current scope focused on
@@ -268,8 +279,7 @@ Runtime data lives in `<home>/.foundry`, outside the repository and `dist`:
 Foundry uses process locking, atomic replacement, and a redo journal for storage
 transactions. Reads load files directly. Startup recovers committed interrupted
 writes; a new installation uses default settings and empty collections. Foundry
-does not import old SQLite databases. The retained Sessions backend reads external
-Codex and Claude Code JSONL transcripts, including `.jsonl.zst` files, read-only.
+does not import old SQLite databases.
 On POSIX, Foundry runtime directories use `0700` and data files use `0600`.
 
 `pnpm build` bundles the CLI with tsdown, copies the Skill into `dist/skills`,
@@ -295,7 +305,6 @@ exposes only `./package.json`. Verify with `pnpm pack --dry-run`.
 - [Settings implementation](docs/settings.md): routing, synchronization, and API boundaries
 - [Data export and import](docs/data-export.md): normalization, replacement, and format
 - [Foundry Skill](skills/foundry/SKILL.md): installed CLI usage for agents
-- [Sessions vocabulary](GLOSSARY.md): retained backend domain terms
 - [ADRs](docs/adr/): decisions with current backend and historical UI scope identified
 - [Chatbot research](docs/research/chatbot-api-and-persistence.md): historical proposal
 

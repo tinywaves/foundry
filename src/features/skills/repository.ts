@@ -104,6 +104,28 @@ export class SkillsRepository {
     });
   }
 
+  updateContent(name: string, content: string): Skill {
+    return this.storage.transaction(() => {
+      const skill = this.get(name);
+      if (!skill) {
+        throw new SkillNotFoundError(name);
+      }
+      this.assertSourceDirectory(name);
+      const filename = path.join(this.directory(name), 'SKILL.md');
+      if (lstatSync(filename).isSymbolicLink()) {
+        throw new SkillInputError('Skill source file must not be a symbolic link');
+      }
+      const markdown = readFileSync(filename, 'utf8');
+      const frontmatter = FRONTMATTER_PATTERN.exec(markdown)?.[0];
+      if (!frontmatter) {
+        throw new Error(`Invalid skill file: ${name}/SKILL.md`);
+      }
+      const separator = content === '' || frontmatter.endsWith('\n') ? '' : '\n';
+      this.storage.putTextFile(filename, `${frontmatter}${separator}${content}`);
+      return { ...skill, content };
+    });
+  }
+
   get(name: string): Skill | undefined {
     if (!isSkillName(name)) {
       return undefined;

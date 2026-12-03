@@ -3,7 +3,7 @@ import {
   isValidSkillName,
   normalizeSkillName,
 } from '@dhzh/foundry-shared';
-import type { CreateSkillInput, Skill } from '@dhzh/foundry-shared';
+import type { CreateSkillInput, Skill, SkillDetail } from '@dhzh/foundry-shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LoaderCircleIcon, PlusIcon, SaveIcon, XIcon } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -27,7 +27,11 @@ import { Textarea } from '@/components/ui/textarea';
 
 import { createSkill, updateSkill, SkillApiError, skillQueryKey, skillsQueryKey } from '../api';
 
-export function CreateSkillDialog({ skill, onClose }: { skill?: Skill; onClose: () => void }) {
+export function CreateSkillDialog({ skill, onClose, onSaved }: {
+  skill?: Skill;
+  onClose: () => void;
+  onSaved?: (saved: Skill) => void;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -39,13 +43,17 @@ export function CreateSkillDialog({ skill, onClose }: { skill?: Skill; onClose: 
   const mutation = useMutation({
     mutationFn: (input: CreateSkillInput) => (skill ? updateSkill(skill.name, input) : createSkill(input)),
     onSuccess: (saved) => {
+      const previous = skill ? queryClient.getQueryData<SkillDetail>(skillQueryKey(skill.name)) : undefined;
       if (skill && skill.name !== saved.name) {
         queryClient.removeQueries({ queryKey: skillQueryKey(skill.name), exact: true });
       }
-      queryClient.setQueryData(skillQueryKey(saved.name), saved);
+      if (previous?.files) {
+        queryClient.setQueryData(skillQueryKey(saved.name), { ...previous, ...saved });
+      }
       void queryClient.invalidateQueries({ queryKey: skillsQueryKey });
       toast.success(t(isEditing ? 'skills.updated' : 'skills.created'));
       onClose();
+      onSaved?.(saved);
       if (!isEditing) {
         void navigate(`/library/skills/${encodeURIComponent(saved.name)}`);
       }

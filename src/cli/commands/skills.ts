@@ -1,6 +1,16 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
 import { defineCommand } from 'citty';
 
+import { parseSaveSkillFilesInput, SkillInputError } from '../../features/skills/contracts';
 import { runCliAction } from '../shared';
+
+const skillArgument = {
+  type: 'positional',
+  description: 'Current skill name',
+  required: true,
+} as const;
 
 const manual = defineCommand({
   meta: {
@@ -32,6 +42,47 @@ const manual = defineCommand({
 export const skillsCommand = defineCommand({
   meta: { name: 'skills', description: 'Manage skills in the Foundry library' },
   subCommands: {
+    list: defineCommand({
+      meta: { name: 'list', description: 'List all skill names and descriptions as JSON' },
+      run() {
+        return runCliAction(({ skillsService }) => skillsService.list().map(({ name, description }) => ({ name, description })));
+      },
+    }),
+    get: defineCommand({
+      meta: { name: 'get', description: 'Read skill metadata and the complete nested files tree as JSON' },
+      args: { skill: skillArgument },
+      run({ args }) {
+        return runCliAction(({ skillsService }) => skillsService.detail(args.skill));
+      },
+    }),
+    save: defineCommand({
+      meta: { name: 'save', description: 'Replace the complete skill files tree; omitted entries are deleted and metadata is preserved' },
+      args: {
+        skill: skillArgument,
+        file: {
+          type: 'string',
+          description: 'JSON file containing { files }, or - for stdin. Accepts get output; only files is applied. SKILL.md is required; its content excludes frontmatter. Null content preserves existing opaque files.',
+          valueHint: 'path|-',
+          required: true,
+        },
+      },
+      run({ args }) {
+        return runCliAction(({ skillsService }) => {
+          if (args.file === '-' && process.stdin.isTTY) {
+            throw new SkillInputError('Pipe JSON to stdin or provide a JSON file with --file');
+          }
+          const text = readFileSync(args.file === '-' ? 0 : path.resolve(args.file), 'utf8');
+          let value: unknown;
+          try {
+            value = JSON.parse(text);
+          } catch {
+            throw new SkillInputError('Skill files input must be valid JSON');
+          }
+          const input = parseSaveSkillFilesInput(value);
+          return skillsService.saveFiles(args.skill, input.files);
+        });
+      },
+    }),
     edit: defineCommand({
       meta: { name: 'edit', description: 'Update skill metadata and refresh links in assigned agent skill directories' },
       args: {

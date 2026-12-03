@@ -1,4 +1,4 @@
-import type { CreateSkillInput, Skill, SkillAssignment, SkillAssignments } from '@dhzh/foundry-shared';
+import type { CreateSkillInput, Skill, SkillAssignment, SkillAssignments, SkillDetail, SkillFileNode } from '@dhzh/foundry-shared';
 
 export class SkillApiError extends Error {
   constructor(readonly code: string, message: string) {
@@ -25,7 +25,7 @@ export function listSkills(signal?: AbortSignal): Promise<Skill[]> {
   return requestSkillJson('/api/skills', { signal });
 }
 
-export function getSkill(name: string, signal?: AbortSignal): Promise<Skill> {
+export function getSkill(name: string, signal?: AbortSignal): Promise<SkillDetail> {
   return requestSkillJson(`/api/skills/${encodeURIComponent(name)}`, { signal });
 }
 
@@ -64,3 +64,10 @@ export function updateSkillAssignment(name: string, agentId: string, isAssigned:
 export const skillsQueryKey = ['skills'] as const;
 export const skillQueryKey = (name: string) => ['skills', name] as const;
 export const skillAssignmentsQueryKey = ['skills', 'agents', 'assignments'] as const;
+export function saveSkillFiles(name: string, files: SkillFileNode[]): Promise<SkillDetail> {
+  return requestSkillJson(`/api/skills/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ files }),
+  });
+}

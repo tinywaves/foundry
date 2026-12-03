@@ -1,8 +1,79 @@
 # Skills
 
-Use this reference to create, edit, or delete a skill in the Foundry library.
-This creates a new local skill; installing the bundled Foundry usage manual
+Use this reference to list, read, create, edit, delete, or assign a local Skill.
+Installing the bundled Foundry usage manual
 into another agent uses [Settings](settings.md#install-this-skill).
+
+## List and read
+
+```bash
+foundry skills list
+foundry skills get hello
+```
+
+`list` returns a JSON array of `{ name, description }` summaries, or `[]` for
+an empty library. `get` returns one complete Skill with `name`, `description`,
+`content`, and nested `files`. Each file has a full skill-relative `path` and
+`content`; each folder has `path` and `children`. The top-level `content` and
+`SKILL.md` entry contain the Markdown body without YAML frontmatter.
+
+## Save file changes
+
+Prefer stdin for agent workflows: read the detail into memory, change its
+`files`, and submit the JSON through `--file -`. Foundry reads this input in
+memory and does not create an intermediate JSON file. For example, update only
+the primary body while retaining every other entry:
+
+```bash
+node <<'JS'
+const { execFileSync } = require('node:child_process');
+const skill = JSON.parse(execFileSync('foundry', ['skills', 'get', 'hello'], { encoding: 'utf8' }));
+skill.files.find((file) => file.path === 'SKILL.md').content = '# Updated\n';
+const saved = execFileSync('foundry', ['skills', 'save', 'hello', '--file', '-'], {
+  input: JSON.stringify({ files: skill.files }),
+  encoding: 'utf8',
+});
+process.stdout.write(saved);
+JS
+```
+
+`--file` is required. An existing JSON file path is also supported, resolved
+from the current working directory. That file belongs to the caller: Foundry
+neither creates it nor deletes it. Avoid intermediate files in the user's
+project or home directory when stdin can carry the input.
+
+Input is `{ "files": [...] }`, or the complete `get` output. Only `files` is
+applied; top-level `name`, `description`, and `content` are ignored. Use `edit`
+for metadata changes. Example file tree:
+
+```json
+{
+  "files": [
+    { "path": "SKILL.md", "content": "# Hello\n" },
+    {
+      "path": "scripts",
+      "children": [
+        { "path": "scripts/hello.js", "content": "console.log('hello');\n" }
+      ]
+    },
+    { "path": "references", "children": [] }
+  ]
+}
+```
+
+Saving replaces the complete editable tree: new paths are created, included
+text is replaced, and omitted entries are deleted. Include every entry you
+want to retain. An empty folder uses `children: []`. `SKILL.md` is required;
+its `content` replaces only the body and preserves frontmatter. Binary or
+oversized existing files are returned with `content: null`; retain that entry
+unchanged to preserve it, or omit it to delete it. Null cannot create a file.
+Child symlinks are hidden from the tree, preserved, and never followed.
+
+Paths use `/` and must be relative to the Skill. Text is limited to 2 MiB per
+file and 16 MiB total; the tree supports at most 5,000 entries and 32 folder
+levels. The same validation and storage transaction as the Web Save action
+apply. Validation failures leave existing files intact. Success prints the
+saved complete Skill. Assigned agents see saved contents through their links.
 
 ## Create manually
 
@@ -68,7 +139,26 @@ confirmation. `SKILL_NOT_FOUND` means the source no longer exists.
 
 ## External symbolic links
 
-The Web library can assign each Skill to individual agents. Assignment creates
+Both the Web library and CLI can assign each Skill to individual agents:
+
+```bash
+foundry agents skills list
+foundry agents skills list chatgpt
+foundry agents skills assign chatgpt --skill hello
+foundry agents skills unassign chatgpt --skill hello
+```
+
+`list` returns an array of registered Skill agents with `id`, `name`, `icon`,
+`directory`, and saved `skillNames`; the optional agent ID filters the array.
+It shows persisted assignments even if a link was removed externally.
+`assign` and `unassign` operate on one existing Skill and preserve other
+assignments. Both print `{ "name": "hello", "agentIds": [...] }` describing
+that Skill's remaining assigned agents. Repeated assignment repairs a missing
+link without duplication; repeated unassignment is safe. Targets and help
+come from the agent registry. Skill assignment is independent of instruction
+application and takes effect immediately, without a separate enable command.
+
+Assignment creates
 a directory symlink in that registered agent's Skill directory; deselection
 unlinks only entries pointing to the current source. The UI reads saved
 `skills.skillNames` from each agent profile at
@@ -111,6 +201,10 @@ for filesystem behavior and official agent references.
   destination. Preserve that entry and resolve the conflict before retrying.
 - `SKILL_AGENT_NOT_FOUND`: the agent is not registered with Skills support.
 - Missing required flags produce CLI argument errors.
+- `skills save` rejects malformed JSON and invalid file trees with the same
+  validation errors as the Web. Filesystem read failures such as `ENOENT`
+  indicate an invalid `--file` path. Operation errors use the JSON error
+  envelope on stderr and exit with code 1.
 
 `manual` is currently the only implemented creation source. Local and URL
 import menu entries are UI placeholders. Creation does not distribute the Skill;
@@ -120,9 +214,30 @@ outside encrypted backup payloads and remain intact during backup import.
 ## Web UI
 
 At `#/library/skills`, select **New skill → Create manually**, enter the same
-metadata, and submit. Success opens `#/library/skills/<name>`. The page displays
-the name, description, and `SKILL.md` body; a new skill shows an empty-content
-state. The compact library uses a list without a header.
+metadata, and submit. Success opens `#/library/skills/<name>`. The detail page
+has file navigation on the left and a Monaco source editor on the right,
+including for an empty `SKILL.md` body. Save with the toolbar button or Cmd/Ctrl+S.
+`GET /api/skills/:name` returns metadata and the complete nested `files` tree.
+Files contain `path` and `content`; folders contain `path` and `children`.
+The `SKILL.md` content is its Markdown body; frontmatter remains managed through
+Overview. Other editable files contain their full source text. Binary and large
+files use `content: null` and remain unchanged unless deleted from the draft.
+File additions, edits, and deletions stay local until Save sends `{ files }` to
+`PUT /api/skills/:name`. One transaction applies the complete tree. Existing agent
+links see the saved files without redistribution. Switching files preserves all
+unsaved edits; leaving the Skill prompts before discarding the whole draft.
+Overview opens the shared metadata edit dialog; save the file draft first.
+On desktop, the blank tree area and folder menus offer new files and folders.
+Creation inserts an inline name field at the target directory: Enter or blur
+confirms, Escape cancels, and blurring an empty field cancels. Duplicate and invalid
+names show inline errors; creation stays in the file draft.
+File menus offer only Delete, except required `SKILL.md`, which cannot be deleted.
+Delete opens a confirmation popover below the selected tree row; confirming
+removes the entry from the draft, and Save applies the deletion to disk.
+On mobile, Files opens a drawer with always-visible action buttons and a full-width
+New menu. The drawer stays open while entering a name and closes after creating
+a file so it can be edited. New and deleted
+entries are draft changes until Save. The compact library uses a list without a header.
 Each row displays its name and muted description in that order on one
 line; descriptions truncate to the available width. On desktop, hovering or
 focusing a row reveals an actions button with Edit and Delete, reducing the space
@@ -133,5 +248,5 @@ button. Toggle an agent to assign or unassign the Skill immediately. The Assign
 menu action opens the same toggle group in a dialog on desktop and mobile.
 Right-click opens the same actions. Edit reuses the creation dialog with
 prefilled metadata and stays on the list after saving; Delete requires
-confirmation and refreshes the list. History, content editing, and supporting-file
-management are not implemented yet.
+confirmation and refreshes the list. File history is not implemented yet. The shared editor recognizes registered Monaco languages
+from file paths so future file entries can reuse the same editor.

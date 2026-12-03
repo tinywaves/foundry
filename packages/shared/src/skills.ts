@@ -44,3 +44,23 @@ export interface SkillAssignments {
 export interface UpdateSkillAssignmentInput {
   assigned: boolean;
 }
+
+export const SKILL_FILE_MAX_BYTES = 2 * 1024 * 1024;
+
+export function isSkillEntryPath(value: string): boolean {
+  return value.length > 0 && value.length <= 1024 && value.split('/').every((segment) =>
+    segment.length > 0 && segment.length <= 255 && segment !== '.' && segment !== '..'
+    && !(/[\\<>:"|?*]/u).test(segment) && !(/\p{Cc}/u).test(segment) && !(/[. ]$/u).test(segment)
+    && !(/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu).test(segment));
+}
+
+export type SkillFileNode = { path: string; content: string | null; children?: never }
+  | { path: string; children: SkillFileNode[]; content?: never };
+
+export interface SkillDetail extends Skill {
+  files: SkillFileNode[];
+}
+
+export interface SaveSkillFilesInput {
+  files: SkillFileNode[];
+}

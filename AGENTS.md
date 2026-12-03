@@ -16,7 +16,9 @@ The CLI provides `instructions new`, `instructions list`, `instructions get`,
 `agents instructions list`,
 `agents instructions assign`, `agents instructions enable`,
 `agents instructions disable`, `agents instructions reapply`,
-`agents instructions open`, `settings get [key]`,
+`agents instructions open`, `agents skills list [agent]`,
+`agents skills assign/unassign <agent> --skill <name>`,
+`skills list`, `skills get <name>`, `skills save <name> --file <path|->`, `settings get [key]`,
 `settings set <key> <value>`, config-folder opening, encrypted export/import,
 and bundled Skill installation. Document instruction input and allowed setting
 keys and values in CLI help and the bundled Skill rather than adding a discovery
@@ -70,7 +72,6 @@ src/
 |   |-- data-import/       Direct encrypted backup replacement
 |   |-- instructions/      Instruction Markdown repository, validation, routes
 |   |-- providers/         Provider repository, model discovery, routes
-|   |-- sessions/          Read-only external transcript adapters and routes
 |   `-- settings/          Settings, synchronization, bundled Skill copy, routes
 |-- lib/                   Small server-side utilities, shared backup ZIP and crypto
 |-- server/
@@ -140,6 +141,18 @@ Keep CLI and server responsibilities separate:
   and `--description`; `foundry skills delete` accepts the current name.
   `foundry skills create manual` accepts
   `--name` and `--description`; future creation sources are peer subcommands.
+  CLI `skills list` returns name/description summaries; `skills get <name>`
+  returns the complete detail. `skills save <name> --file <path|->` reads JSON
+  from a file or stdin, applies only its `files` tree, and returns saved detail.
+  `agents skills list [agent]` reads saved assignments; `assign/unassign <agent>
+  --skill <name>` changes one assignment and its matching link through `SkillsService`.
+  `GET /api/skills/:name` returns the complete nested `files` tree. Files carry
+  `path` and `content`; folders carry `path` and `children`. File additions,
+  edits, and deletions stay in a Web draft until `PUT /api/skills/:name` with
+  `{ files }` commits the entire tree in one storage transaction. Preserve primary
+  frontmatter while replacing the `SKILL.md` body; opaque file content is null. Reuse the
+  shared lazy Monaco editor for Instructions and Skills; infer file language from
+  the model path. Skill editing supports explicit save and unsaved navigation protection.
   Skills and their assignments are outside the encrypted backup payload;
   importing a backup preserves local Skill assignments.
 - Keep instruction validation in `src/features/instructions/contracts.ts` and
@@ -276,9 +289,8 @@ API development servers. Rebuild `dist` to test production static serving.
   outside `.foundry` and are not JSON storage records.
 - Persist timestamps in Foundry application records as Unix epoch milliseconds
   (`number`, generated with `Date.now()`), never as ISO strings. Use the
-  configured time zone only when formatting a timestamp for display. External
-  transcript timestamps and encrypted-backup metadata remain defined by their
-  external formats.
+  configured time zone only when formatting a timestamp for display.
+  Encrypted-backup metadata remains defined by its external format.
 - `src/storage/models.ts` owns record contracts and the JSON format version.
 - Use `FoundryStorage` transactions for writes. Keep process locking, atomic
   replacement and redo recovery inside the storage module. Read JSON files
@@ -286,9 +298,6 @@ API development servers. Rebuild `dist` to test production static serving.
 - Preserve POSIX `0700` directories and `0600` files.
 - New storage starts from default settings and empty JSON collections. Startup
   does not import old SQLite databases.
-- Foundry persists JSON. The retained Sessions backend reads external Codex and
-  Claude Code JSONL transcripts, including Zstandard-compressed files, read-only;
-  it does not use their SQLite databases or session indexes.
 - Export and import JSON snapshots only. Verify format changes with validation
   and encrypted round-trip tests.
 - Backup data follows `normalizeSettings` on export and import. The current

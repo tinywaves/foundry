@@ -3,6 +3,7 @@ import { defineCommand } from 'citty';
 import { parseUpdateAgentInstructionsInput } from '../../features/agents/contracts';
 import { agentRegistry } from '../../agents/registry';
 import { CliInputError, runCliAction } from '../shared';
+import { agentSkillsCommand } from './agent-skills';
 
 const agentIds = agentRegistry.list().map(({ id }) => id).join(', ');
 
@@ -141,10 +142,11 @@ const open = defineCommand({
 export const agentsCommand = defineCommand({
   meta: {
     name: 'agents',
-    description: 'Orchestrate Foundry instructions for supported agents',
+    description: 'Orchestrate Foundry instructions and skills for supported agents',
   },
   subCommands: {
     list: listAgents,
+    skills: agentSkillsCommand,
     instructions: defineCommand({
       meta: {
         name: 'instructions',

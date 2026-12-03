@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { lstat, mkdtemp, readFile, readdir, readlink, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -174,6 +174,178 @@ it('reports duplicate and invalid skill names from the CLI without overwriting m
     }
     expect(await readFile(join(directory, '.foundry', 'skill', 'hello', 'SKILL.md'), 'utf8'))
       .toContain('description: Original');
+  } finally {
+    process.exitCode = previousExitCode;
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('lists, reads and replaces a complete skill file tree through the CLI', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-files-'));
+  stubHome(directory);
+  try {
+    expect(await runJsonCommand(['skills', 'list'])).toEqual([]);
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'hello', '--description', 'Original']);
+    const source = join(directory, '.foundry', 'skill', 'hello');
+    await writeFile(join(source, 'SKILL.md'), '---\nname: hello\ndescription: Original\nlicense: MIT\n---\n# Hello');
+    expect(await runJsonCommand(['skills', 'list'])).toEqual([{ name: 'hello', description: 'Original' }]);
+    const detail = await runJsonCommand(['skills', 'get', 'hello']);
+    expect(detail).toEqual({
+      name: 'hello',
+      description: 'Original',
+      content: '# Hello',
+      files: [{ path: 'SKILL.md', content: '# Hello' }],
+    });
+    const file = join(directory, 'snapshot.json');
+    const files = [
+      { path: 'SKILL.md', content: '# Updated\n\n你好' },
+      { path: 'scripts', children: [{ path: 'scripts/hello.js', content: 'console.log("hello");\n' }] },
+      { path: 'empty', children: [] },
+    ];
+    await writeFile(file, JSON.stringify({ name: 'ignored', description: 'Ignored', content: 'Ignored', files }));
+    const saved = await runJsonCommand(['skills', 'save', 'hello', '--file', file]);
+    expect(saved).toMatchObject({ name: 'hello', description: 'Original', content: '# Updated\n\n你好' });
+    expect(await readFile(join(source, 'scripts', 'hello.js'), 'utf8')).toBe('console.log("hello");\n');
+    const emptyFolder = await stat(join(source, 'empty'));
+    expect(emptyFolder.isDirectory()).toBe(true);
+    expect(await readFile(join(source, 'SKILL.md'), 'utf8')).toBe('---\nname: hello\ndescription: Original\nlicense: MIT\n---\n# Updated\n\n你好');
+    // A complete get result can be submitted unchanged.
+    await writeFile(file, JSON.stringify(saved));
+    expect(await runJsonCommand(['skills', 'save', 'hello', '--file', file])).toEqual(saved);
+    await writeFile(file, JSON.stringify({ files: [{ path: 'SKILL.md', content: '' }] }));
+    expect(await runJsonCommand(['skills', 'save', 'hello', '--file', file])).toMatchObject({ files: [{ path: 'SKILL.md', content: '' }] });
+    expect(await readdir(source)).toEqual(['SKILL.md']);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('rejects invalid CLI skill snapshots without changing existing files', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-save-invalid-'));
+  stubHome(directory);
+  const previousExitCode = process.exitCode;
+  try {
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'hello', '--description', 'Original']);
+    const file = join(directory, 'snapshot.json');
+    const errors: string[] = [];
+    const error = vi.spyOn(console, 'error').mockImplementation((value: unknown) => {
+      errors.push(String(value));
+    });
+    const output = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      for (const [text, code] of [
+        ['{', 'INVALID_SKILL_INPUT'],
+        ['{}', 'INVALID_SKILL_INPUT'],
+        ['{"files":[]}', 'SKILL_ENTRY_REQUIRED'],
+        [JSON.stringify({ files: [{ path: 'SKILL.md', content: 'Changed' }, { path: '../outside', content: 'Escape' }] }), 'INVALID_SKILL_FILE_PATH'],
+      ]) {
+        await writeFile(file, text);
+        errors.length = 0;
+        process.exitCode = undefined;
+        await runCommand(createFoundryCommand(), { rawArgs: ['skills', 'save', 'hello', '--file', file] });
+        expect(process.exitCode).toBe(1);
+        expect(JSON.parse(errors.join(''))).toMatchObject({ error: { code } });
+      }
+      expect(output).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+      output.mockRestore();
+    }
+    expect(await readFile(join(directory, '.foundry', 'skill', 'hello', 'SKILL.md'), 'utf8'))
+      .toBe('---\nname: hello\ndescription: Original\n---\n');
+    expect(existsSync(join(directory, '.foundry', 'skill', 'outside'))).toBe(false);
+  } finally {
+    process.exitCode = previousExitCode;
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('persists CLI skill assignments, repairs links and preserves other agent assignments', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-assign-'));
+  stubHome(directory);
+  try {
+    for (const name of ['hello', 'other']) {
+      await runJsonCommand(['skills', 'create', 'manual', '--name', name, '--description', name]);
+    }
+    expect(await runJsonCommand(['agents', 'skills', 'list']))
+      .toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: 'chatgpt', skillNames: [] }),
+        expect.objectContaining({ id: 'claude-code', skillNames: [] }),
+      ]));
+    expect(await runJsonCommand(['agents', 'skills', 'assign', 'chatgpt', '--skill', 'hello']))
+      .toEqual({ name: 'hello', agentIds: ['chatgpt'] });
+    const codexLink = join(directory, '.agents', 'skills', 'hello');
+    const link = await lstat(codexLink);
+    expect(link.isSymbolicLink()).toBe(true);
+    expect(await readlink(codexLink)).toBe(join(directory, '.foundry', 'skill', 'hello'));
+    await unlink(codexLink);
+    expect(await runJsonCommand(['agents', 'skills', 'list', 'chatgpt']))
+      .toEqual([expect.objectContaining({ id: 'chatgpt', skillNames: ['hello'] })]);
+    await runJsonCommand(['agents', 'skills', 'assign', 'chatgpt', '--skill', 'hello']);
+    const repairedLink = await lstat(codexLink);
+    expect(repairedLink.isSymbolicLink()).toBe(true);
+    await runJsonCommand(['agents', 'skills', 'assign', 'chatgpt', '--skill', 'other']);
+    await runJsonCommand(['agents', 'skills', 'assign', 'claude-code', '--skill', 'hello']);
+    const snapshot = join(directory, 'snapshot.json');
+    await writeFile(snapshot, JSON.stringify({ files: [{ path: 'SKILL.md', content: 'Updated through CLI' }] }));
+    await runJsonCommand(['skills', 'save', 'hello', '--file', snapshot]);
+    expect(await readFile(join(codexLink, 'SKILL.md'), 'utf8')).toContain('Updated through CLI');
+    expect(await runJsonCommand(['agents', 'skills', 'unassign', 'chatgpt', '--skill', 'hello']))
+      .toEqual({ name: 'hello', agentIds: ['claude-code'] });
+    await runJsonCommand(['agents', 'skills', 'unassign', 'chatgpt', '--skill', 'hello']);
+    expect(existsSync(codexLink)).toBe(false);
+    const otherLink = await lstat(join(directory, '.agents', 'skills', 'other'));
+    const claudeLink = await lstat(join(directory, '.claude', 'skills', 'hello'));
+    expect(otherLink.isSymbolicLink()).toBe(true);
+    expect(claudeLink.isSymbolicLink()).toBe(true);
+    expect(await runJsonCommand(['agents', 'skills', 'list', 'chatgpt']))
+      .toEqual([expect.objectContaining({ skillNames: ['other'] })]);
+    const record = JSON.parse(await readFile(join(directory, '.foundry', 'agents', 'chatgpt.json'), 'utf8'));
+    expect(record).toMatchObject({ skills: { skillNames: ['other'] } });
+    expect(existsSync(join(directory, '.codex', 'AGENTS.md'))).toBe(false);
+    expect(existsSync(join(directory, '.claude', 'CLAUDE.md'))).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('reports missing skills, unsupported agents and occupied assignment destinations through the CLI', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-errors-'));
+  stubHome(directory);
+  const previousExitCode = process.exitCode;
+  try {
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'hello', '--description', 'Hello']);
+    await runJsonCommand(['agents', 'skills', 'assign', 'chatgpt', '--skill', 'hello']);
+    const destination = join(directory, '.agents', 'skills', 'hello');
+    await unlink(destination);
+    await writeFile(destination, 'User file');
+    const errors: string[] = [];
+    const error = vi.spyOn(console, 'error').mockImplementation((value: unknown) => {
+      errors.push(String(value));
+    });
+    try {
+      for (const [args, code] of [
+        [['skills', 'get', 'missing'], 'SKILL_NOT_FOUND'],
+        [['agents', 'skills', 'list', 'unknown'], 'SKILL_AGENT_NOT_FOUND'],
+        [['agents', 'skills', 'assign', 'unknown', '--skill', 'hello'], 'SKILL_AGENT_NOT_FOUND'],
+        [['agents', 'skills', 'assign', 'chatgpt', '--skill', 'missing'], 'SKILL_NOT_FOUND'],
+        [['agents', 'skills', 'assign', 'chatgpt', '--skill', 'hello'], 'SKILL_LINK_CONFLICT'],
+      ] as const) {
+        errors.length = 0;
+        process.exitCode = undefined;
+        await runCommand(createFoundryCommand(), { rawArgs: [...args] });
+        expect(process.exitCode).toBe(1);
+        expect(JSON.parse(errors.join(''))).toMatchObject({ error: { code } });
+      }
+    } finally {
+      error.mockRestore();
+    }
+    await runJsonCommand(['agents', 'skills', 'unassign', 'chatgpt', '--skill', 'hello']);
+    expect(await readFile(destination, 'utf8')).toBe('User file');
   } finally {
     process.exitCode = previousExitCode;
     vi.unstubAllEnvs();

@@ -2,8 +2,7 @@
 
 Settings, Instructions, and Skills are implemented Web features and CLI business
 command groups. Keep the existing application shell and placeholder routes.
-Providers and sessions remain backend capabilities
-outside the current Web and CLI feature scope.
+Providers remain a backend capability outside the current Web and CLI feature scope.
 
 ## Routes and layout
 

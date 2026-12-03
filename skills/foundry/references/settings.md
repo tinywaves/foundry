@@ -162,6 +162,10 @@ user-level targets:
 | `.agents` | `<home>/.agents/skills/foundry` |
 | `.claude` | `<home>/.claude/skills/foundry` |
 
+Starting `foundry web` checks both targets before the server starts. The
+output marks each target as missing, different from the bundled Skill, or up to
+date, and prints before the Web UI URL.
+
 Existing copies at selected targets are replaced. Unselected targets are left
 alone. The result lists each selected target and its absolute destination:
 

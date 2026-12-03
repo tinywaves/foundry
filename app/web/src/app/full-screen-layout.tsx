@@ -38,7 +38,10 @@ export function FullScreenLayout() {
   };
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background">
+    <div
+      data-slot="full-screen-layout"
+      className="flex h-dvh flex-col overflow-hidden bg-background pb-6"
+    >
       <header
         className="
           flex h-16 shrink-0 items-center gap-2 transition-[width,height]

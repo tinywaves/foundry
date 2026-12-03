@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BundledSkillTarget } from '@dhzh/foundry-shared';
 import { DownloadIcon, LoaderCircleIcon, XIcon } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -12,15 +12,18 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { downloadSkill, getSkillTargets } from '../api';
+import { skillStatusQueryKey } from '../state/use-skill-status';
 
 export function DownloadSkillDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const targetsLabelId = useId();
   const [targets, setTargets] = useState<BundledSkillTarget[]>(['agents']);
   const query = useQuery({ queryKey: ['skill-targets'], queryFn: ({ signal }) => getSkillTargets(signal), retry: false });
   const mutation = useMutation({
     mutationFn: downloadSkill,
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: skillStatusQueryKey });
       toast.success(t('settings.skillDownloaded'));
       onClose();
     },

@@ -1,5 +1,6 @@
 import { TooltipProvider } from './components/ui/tooltip';
 import { Toaster } from './components/ui/sonner';
+import { SkillStatusBar } from './components/skill-status-bar';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom';
 
@@ -82,6 +83,7 @@ function AppContent() {
   return (
     <>
       <RouterProvider router={router} />
+      <SkillStatusBar />
       <Toaster theme={theme} />
     </>
   );

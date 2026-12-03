@@ -1,11 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { cp, mkdir, rename, rm } from 'node:fs/promises';
+import { cp, lstat, mkdir, readdir, readFile, rename, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import type { BundledSkillTarget, BundledSkillTargetInfo, BundledSkillCopyResult, BundledSkillTargetsResult } from '@dhzh/foundry-shared';
+import {
+  BUNDLED_SKILL_TARGETS,
+} from '@dhzh/foundry-shared';
+import type {
+  BundledSkillCopyResult,
+  BundledSkillStatus,
+  BundledSkillStatusResult,
+  BundledSkillTarget,
+  BundledSkillTargetInfo,
+  BundledSkillTargetsResult,
+} from '@dhzh/foundry-shared';
+import packageJson from '../../../package.json' with { type: 'json' };
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_NAME = 'foundry';
@@ -87,6 +98,27 @@ export class BundledSkillCopyService {
     };
   }
 
+  async getStatus(): Promise<BundledSkillStatusResult> {
+    const skillRoot = this.configuredSkillRoot ?? resolveBundledSkillRoot();
+    return {
+      version: packageJson.version,
+      targets: await Array.fromAsync(
+        BUNDLED_SKILL_TARGETS,
+        async (target) => {
+          const destination = path.join(
+            this.getTargetParent(target),
+            SKILL_NAME,
+          );
+          return {
+            target,
+            destination,
+            status: await compareSkillDirectories(skillRoot, destination),
+          };
+        },
+      ),
+    };
+  }
+
   async copyToTargets(
     targets: readonly BundledSkillTarget[],
   ): Promise<BundledSkillCopyResult> {
@@ -127,6 +159,82 @@ export function resolveBundledSkillRoot(): string {
   }
 
   return skillRoot;
+}
+
+async function compareSkillDirectories(
+  source: string,
+  destination: string,
+): Promise<BundledSkillStatus> {
+  try {
+    const destinationStat = await lstat(destination);
+    if (!destinationStat.isDirectory()) {
+      return 'outdated';
+    }
+  } catch (error) {
+    return isNotFoundError(error) ? 'missing' : 'outdated';
+  }
+
+  try {
+    return await isSameSkillDirectory(source, destination)
+      ? 'current'
+      : 'outdated';
+  } catch {
+    return 'outdated';
+  }
+}
+
+async function isSameSkillDirectory(
+  source: string,
+  destination: string,
+): Promise<boolean> {
+  const [sourceEntries, destinationEntries] = await Promise.all([
+    readdir(source, { withFileTypes: true }),
+    readdir(destination, { withFileTypes: true }),
+  ]);
+  if (sourceEntries.length !== destinationEntries.length) {
+    return false;
+  }
+
+  const destinationByName = new Map(
+    destinationEntries.map((entry) => [entry.name, entry]),
+  );
+  for (const sourceEntry of sourceEntries) {
+    const destinationEntry = destinationByName.get(sourceEntry.name);
+    if (
+      destinationEntry?.isDirectory() !== sourceEntry.isDirectory()
+      || destinationEntry.isFile() !== sourceEntry.isFile()
+      || sourceEntry.isSymbolicLink()
+      || destinationEntry.isSymbolicLink()
+    ) {
+      return false;
+    }
+
+    const sourcePath = path.join(source, sourceEntry.name);
+    const destinationPath = path.join(destination, sourceEntry.name);
+    if (sourceEntry.isDirectory()) {
+      if (!await isSameSkillDirectory(sourcePath, destinationPath)) {
+        return false;
+      }
+    } else if (sourceEntry.isFile()) {
+      const [sourceContents, destinationContents] = await Promise.all([
+        readFile(sourcePath),
+        readFile(destinationPath),
+      ]);
+      if (!sourceContents.equals(destinationContents)) {
+        return false;
+      }
+    } else {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function isNotFoundError(error: unknown): boolean {
+  return typeof error === 'object'
+    && error !== null
+    && Reflect.get(error, 'code') === 'ENOENT';
 }
 
 async function replaceDirectory(

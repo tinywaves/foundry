@@ -1,4 +1,4 @@
-import type { BundledSkillCopyInput, BundledSkillCopyResult, BundledSkillTargetsResult, SettingsPatch, SettingsPayload } from '@dhzh/foundry-shared';
+import type { BundledSkillCopyInput, BundledSkillCopyResult, BundledSkillStatusResult, BundledSkillTargetsResult, SettingsPatch, SettingsPayload } from '@dhzh/foundry-shared';
 
 const settingsPath = '/api/settings';
 
@@ -24,6 +24,10 @@ export function getSkillTargets(signal?: AbortSignal): Promise<BundledSkillTarge
 
 export function downloadSkill(input: BundledSkillCopyInput): Promise<BundledSkillCopyResult> {
   return requestSettings({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) }, `${settingsPath}/skill-copy`);
+}
+
+export function getSkillStatus(signal?: AbortSignal): Promise<BundledSkillStatusResult> {
+  return requestSettings({ signal }, `${settingsPath}/skill-status`);
 }
 
 async function requestSettings<T>(init?: RequestInit, path = settingsPath): Promise<T> {

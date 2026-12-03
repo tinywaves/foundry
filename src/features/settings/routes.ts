@@ -51,6 +51,14 @@ export function createSettingsRoutes(
 
   app.get('/skill-copy', (c) => c.json(skillCopyService.getTargets()));
 
+  app.get('/skill-status', async (c) => {
+    try {
+      return c.json(await skillCopyService.getStatus());
+    } catch (error) {
+      return settingsError(c, error);
+    }
+  });
+
   return app;
 }
 

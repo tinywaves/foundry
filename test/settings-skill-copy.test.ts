@@ -76,6 +76,56 @@ it('replaces only the selected existing target', async () => {
   }
 });
 
+it('reports missing, outdated, and current skill targets', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-skill-status-'));
+  const skillRoot = await createSkillSource(directory);
+  const agentsDestination = join(directory, '.agents', 'skills', 'foundry');
+  const claudeDestination = join(directory, '.claude', 'skills', 'foundry');
+  const service = new BundledSkillCopyService({
+    skillRoot,
+    homeDirectory: directory,
+  });
+
+  try {
+    const missing = await service.getStatus();
+    expect(missing.version).toBeTypeOf('string');
+    expect(missing.targets).toEqual([
+      {
+        target: 'agents',
+        destination: agentsDestination,
+        status: 'missing',
+      },
+      {
+        target: 'claude',
+        destination: claudeDestination,
+        status: 'missing',
+      },
+    ]);
+
+    await service.copyToTargets(['agents', 'claude']);
+    const current = await service.getStatus();
+    expect(current.targets.map(({ status }) => status))
+      .toEqual(['current', 'current']);
+
+    await writeFile(join(agentsDestination, 'SKILL.md'), 'stale');
+    const outdated = await service.getStatus();
+    expect(outdated.targets.map(({ target, status }) => ({
+      target,
+      status,
+    }))).toEqual([
+      { target: 'agents', status: 'outdated' },
+      { target: 'claude', status: 'current' },
+    ]);
+
+    await service.copyToTargets(['agents']);
+    await writeFile(join(agentsDestination, 'extra.md'), 'extra');
+    const extra = await service.getStatus();
+    expect(extra.targets[0]?.status).toBe('outdated');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 it('copies selected targets through the API', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-skill-http-'));
   const skillRoot = await createSkillSource(directory);
@@ -117,6 +167,23 @@ it('copies selected targets through the API', async () => {
         {
           target: 'claude',
           destination: join(directory, '.claude', 'skills', 'foundry'),
+        },
+      ],
+    });
+
+    const statusResponse = await app.request('/api/settings/skill-status');
+    expect(statusResponse.status).toBe(200);
+    expect(await statusResponse.json()).toMatchObject({
+      targets: [
+        {
+          target: 'agents',
+          destination: join(directory, '.agents', 'skills', 'foundry'),
+          status: 'current',
+        },
+        {
+          target: 'claude',
+          destination: join(directory, '.claude', 'skills', 'foundry'),
+          status: 'current',
         },
       ],
     });

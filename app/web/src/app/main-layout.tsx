@@ -22,11 +22,11 @@ export function MainLayout() {
 
   return (
     <PageHeaderActionsProvider>
-      <SidebarProvider>
-        <AppSidebar />
+      <SidebarProvider className="h-svh pb-6">
+        <AppSidebar className="pb-6" />
         <SidebarInset
           className={skillDetail
-            ? 'h-svh min-w-0 overflow-hidden'
+            ? 'h-full min-w-0 overflow-hidden'
             : 'min-w-0'}
         >
           <header

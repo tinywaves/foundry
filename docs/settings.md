@@ -89,6 +89,11 @@ from reads, writes, export, and import. The persisted settings object contains
   It copies the bundled Foundry CLI usage Skill to selected fixed user-level
   `.agents` and `.claude` directories. It does not download a backup or modify
   Foundry settings. Request and response contracts are shared with the server.
+- `GET /api/settings/skill-status` compares the installed copies with the
+  bundled Skill for each fixed target. A target is `missing`, `outdated`, or
+  `current`; `foundry web` performs this check before starting the server and
+  prints the result before the Web UI URL. The Web status bar reads the same
+  endpoint and refreshes after Download Skill completes.
 
 Use React Query for Advanced requests and toast notifications for operation
 errors and copy/install success. Keep transfer dialogs in their owning features

@@ -60,6 +60,7 @@ export function SkillAgentToggles({ name }: { name: string }) {
       multiple
       value={agentIds}
       disabled={isPending}
+      aria-busy={isPending}
       aria-label={t('skills.assignTitle', { name })}
       onValueChange={(next) => {
         const id = query.data.agents.find((agent) => next.includes(agent.id) !== agentIds.includes(agent.id))?.id;
@@ -73,10 +74,14 @@ export function SkillAgentToggles({ name }: { name: string }) {
           key={agent.id}
           value={agent.id}
           aria-label={t('skills.assignAgentAria', { agent: agent.name, name })}
-          className="size-7 p-0"
+          className="
+            size-7 p-0
+            disabled:opacity-100
+          "
         >
           <AgentIcon
             icon={agent.icon}
+            monochrome={!agentIds.includes(agent.id)}
             className="size-4 rounded-none bg-transparent"
           />
         </ToggleGroupItem>

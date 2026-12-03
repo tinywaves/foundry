@@ -153,8 +153,10 @@ Keep CLI and server responsibilities separate:
   frontmatter while replacing the `SKILL.md` body; opaque file content is null. Reuse the
   shared lazy Monaco editor for Instructions and Skills; infer file language from
   the model path. Skill editing supports explicit save and unsaved navigation protection.
-  Skills and their assignments are outside the encrypted backup payload;
-  importing a backup preserves local Skill assignments.
+  Encrypted backups include complete Skill source trees and Agent assignments.
+  Import replaces local source files without touching external Agent files or
+  links; a separate confirmation applies imported configuration or clears saved
+  Agent configuration. See `docs/data-export.md`.
 - Keep instruction validation in `src/features/instructions/contracts.ts` and
   persistence in its repository. API routes list, read, create, and update
   instructions; CLI actions call `InstructionsService` rather than
@@ -298,13 +300,13 @@ API development servers. Rebuild `dist` to test production static serving.
 - Preserve POSIX `0700` directories and `0600` files.
 - New storage starts from default settings and empty JSON collections. Startup
   does not import old SQLite databases.
-- Export and import JSON snapshots only. Verify format changes with validation
-  and encrypted round-trip tests.
-- Backup data follows `normalizeSettings` on export and import. The current
-  payload contains normalized workspace settings, all instruction records, and
-  all supported agents' instruction state. Providers, Skills and their assignments,
-  and external agent instruction files are outside this payload. See
-  `docs/data-export.md`.
+- Export and import supported local file trees through the encrypted backup
+  format. Verify format changes with validation and encrypted round-trip tests.
+- Backups include normalized settings, raw Instruction Markdown, complete Skill
+  trees, and Agent JSON records. Providers and external Agent files/links stay
+  outside the archive. Apply external configuration only after the separate
+  import confirmation; declining clears saved configuration and preserves
+  external files/links. See `docs/data-export.md`.
 - Tests use temporary directories; never run imports or mutating
   commands against the developer's real `<home>/.foundry` data.
 

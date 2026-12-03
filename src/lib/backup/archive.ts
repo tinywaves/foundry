@@ -5,17 +5,21 @@ import { pipeline } from 'node:stream/promises';
 import yauzl from 'yauzl';
 import type { Entry } from 'yauzl';
 import yazl from 'yazl';
-import { DATA_BACKUP_ENTRY } from '@dhzh/foundry-shared';
+import { DATA_BACKUP_ENTRY, isSkillEntryPath, isValidSkillName } from '@dhzh/foundry-shared';
 
 const MANIFEST_ENTRY_PATH = 'manifest.json';
-const ALLOWED_ENTRIES = new Set([
-  MANIFEST_ENTRY_PATH,
-  DATA_BACKUP_ENTRY,
-]);
+export function isBackupEntry(filename: string): boolean {
+  if ([MANIFEST_ENTRY_PATH, DATA_BACKUP_ENTRY, 'settings.json', 'instructions/', 'skill/', 'agents/'].includes(filename) || (/^instructions\/[a-f0-9-]+\.md$/u).test(filename) || (/^agents\/[a-z0-9-]+\.json$/u).test(filename)) {
+    return true;
+  }
+  const [root, name, ...parts] = filename.replace(/\/$/u, '').split('/');
+  return root === 'skill' && Boolean(name) && name === name.trim() && isValidSkillName(name)
+    && (parts.length === 0 ? filename.endsWith('/') : isSkillEntryPath(parts.join('/')));
+}
 
 export interface ArchiveInputFile {
   entryPath: string;
-  filePath: string;
+  filePath?: string;
 }
 
 export async function createFoundryArchive(
@@ -24,7 +28,11 @@ export async function createFoundryArchive(
 ): Promise<void> {
   const zip = new yazl.ZipFile();
   for (const file of files) {
-    zip.addFile(file.filePath, file.entryPath, { compress: true });
+    if (file.filePath) {
+      zip.addFile(file.filePath, file.entryPath, { compress: true });
+    } else {
+      zip.addEmptyDirectory(file.entryPath, { mode: 0o700 });
+    }
   }
   zip.end();
   await pipeline(zip.outputStream, createWriteStream(outputPath, { mode: 0o600 }));
@@ -44,15 +52,23 @@ export async function extractFoundryArchive(
       };
 
       const extractEntry = async (entry: Entry): Promise<void> => {
-        if (!ALLOWED_ENTRIES.has(entry.fileName)) {
+        if (!isBackupEntry(entry.fileName)) {
           throw new Error('The Foundry archive contains an unexpected file');
         }
-        if (entry.fileName.endsWith('/') || extractedPaths.has(entry.fileName)) {
+        const kind = (entry.externalFileAttributes >>> 16) & 0o17_0000;
+        if (![0, 0o10_0000, 0o04_0000].includes(kind) || (kind === 0o04_0000 && !entry.fileName.endsWith('/'))
+          || extractedPaths.has(entry.fileName)) {
           throw new Error('The Foundry archive contains an invalid file');
         }
 
         const destinationPath = path.join(outputDirectory, entry.fileName);
         await mkdir(path.dirname(destinationPath), { recursive: true, mode: 0o700 });
+        if (entry.fileName.endsWith('/')) {
+          await mkdir(destinationPath, { recursive: true, mode: 0o700 });
+          extractedPaths.set(entry.fileName, destinationPath);
+          zip.readEntry();
+          return;
+        }
         await pipeline(
           await openEntryStream(zip, entry),
           createWriteStream(destinationPath, { mode: 0o600 }),
@@ -76,7 +92,7 @@ export async function extractFoundryArchive(
     zip.close();
   }
 
-  if (!extractedPaths.has(MANIFEST_ENTRY_PATH) || !extractedPaths.has(DATA_BACKUP_ENTRY)) {
+  if (!extractedPaths.has(MANIFEST_ENTRY_PATH)) {
     await rm(outputDirectory, { recursive: true, force: true });
     throw new Error('The Foundry archive is incomplete');
   }

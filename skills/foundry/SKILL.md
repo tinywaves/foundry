@@ -61,7 +61,8 @@ Instructions, agent assignments, and agent files are three separate layers:
 - An agent assignment is an ordered list of instruction IDs. The same
   instruction can be assigned to multiple agents.
 - Assigning only changes Foundry state. The external agent file changes only
-  through `enable`, `disable`, or `reapply`.
+  through `enable`, `disable`, `reapply`, or explicitly applying imported Agent
+  configuration. See [Backups](references/backups.md) for import choices.
 - Foundry owns only its marked block in the external file. Text outside the
   block remains untouched.
 

@@ -65,7 +65,7 @@ it('imports in one request, fully replaces current data, and preserves data on a
     failingWrite.mockRestore();
     const imported = await request();
     expect(imported.status).toBe(200);
-    expect(await imported.json()).toEqual({ status: 'imported' });
+    expect(await imported.json()).toMatchObject({ status: 'imported', agentRevision: expect.any(String) });
     expect(target.readSettings()).toEqual(expected);
     expect(changed).toHaveBeenCalledTimes(1);
     const reopened = openFoundryStorage(target.path);
@@ -412,7 +412,7 @@ it('rejects unreadable or corrupted backups using basic checks without changing 
     const cases = [
       tampered,
       await makeBackup(directory, { settings: previous }, { archiveVersion: DATA_BACKUP_VERSION + 1 }),
-      await makeBackup(directory, { settings: previous }, { archiveVersion: DATA_BACKUP_VERSION - 1 }),
+      await makeBackup(directory, { settings: previous }, { archiveVersion: 1 }),
       await makeBackup(directory, { settings: previous }, { format: 'foundry.snapshot' }),
       await makeBackup(directory, { settings: previous }, { data: { path: DATA_BACKUP_ENTRY, bytes: 1, sha256: 'a'.repeat(64) } }),
       await makeBackup(directory, {}),
@@ -471,7 +471,7 @@ async function makeBackup(directory: string, data: unknown, manifestPatch: Recor
   await writeFile(dataPath, bytes);
   await writeFile(manifestPath, JSON.stringify({
     format: DATA_BACKUP_FORMAT,
-    archiveVersion: DATA_BACKUP_VERSION,
+    archiveVersion: 2,
     appVersion: '6.3.2',
     createdAt: new Date().toISOString(),
     data: { path: DATA_BACKUP_ENTRY, bytes: Buffer.byteLength(bytes), sha256: createHash('sha256').update(bytes).digest('hex') },

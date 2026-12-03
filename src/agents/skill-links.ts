@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, readlinkSync, realpathSync, renameSync, symlinkSync, unlinkSync } from 'node:fs';
+import { lstatSync, mkdirSync, readlinkSync, readdirSync, realpathSync, renameSync, symlinkSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { isValidSkillName } from '@dhzh/foundry-shared';
 import type { SkillAgent } from '@dhzh/foundry-shared';
@@ -81,6 +81,29 @@ export class AgentSkillLinks {
     const source = this.source(name);
     return this.registry.supporting('skills').filter((adapter) =>
       isLinkTo(path.join(resolveHomePath(this.homeDirectory, adapter.capabilities.skills.directory), name), source)).map((adapter) => adapter.id);
+  }
+
+  linkedNames(): string[] {
+    const names = new Set<string>();
+    for (const { directory } of this.targets()) {
+      const absolute = path.join(this.homeDirectory, directory.slice(2));
+      let entries: string[];
+      try {
+        entries = readdirSync(absolute);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          continue;
+        }
+        throw error;
+      }
+      for (const name of entries) {
+        if (isValidSkillName(name) && name === name.trim()
+          && isLinkTo(path.join(absolute, name), this.source(name))) {
+          names.add(name);
+        }
+      }
+    }
+    return [...names];
   }
 
   validate(change: SkillLinkChange): void {

@@ -3,7 +3,7 @@ import type { AgentRecord, CreateSkillInput, Skill, SkillAssignment, SkillAssign
 import type { FoundryStorage } from '../../storage/store';
 import { defaultAgentRecord } from '../agents/repository';
 import { SkillAgentNotFoundError } from '../../agents/skill-links';
-import { parseCreateSkillInput, parseSaveSkillFilesInput, SkillNotFoundError } from './contracts';
+import { parseCreateSkillInput, parseSaveSkillFilesInput, SkillInputError, SkillNotFoundError } from './contracts';
 import { SkillsRepository } from './repository';
 import { SkillFiles } from './files';
 
@@ -40,6 +40,38 @@ export class SkillsService {
   private assignedIds(name: string, records: AgentRecord[]): string[] {
     return this.storage.listSkillAgents().filter(({ id }) => records.some((record) =>
       record.id === id && record.skills?.skillNames.includes(name))).map(({ id }) => id);
+  }
+
+  applyAssignments(): void {
+    this.storage.transaction(() => {
+      const records = this.storage.all('agents');
+      const skills = new Set(this.list().map(({ name }) => name));
+      for (const record of records) {
+        if (record.skills?.skillNames.some((name) => !skills.has(name))) {
+          throw new SkillInputError('Assigned skill does not exist');
+        }
+      }
+      const agentIds = this.storage.listSkillAgents().map(({ id }) => id);
+      for (const id of agentIds) {
+        const record = records.find((record) => record.id === id) ?? defaultAgentRecord(id);
+        if (record.skills) {
+          continue;
+        }
+        const now = Date.now();
+        this.storage.put('agents', { ...record, skills: { skillNames: [], createdAt: now, updatedAt: now } });
+      }
+      const names = new Set([...skills, ...this.storage.linkedSkillNames()]);
+      for (const name of names) {
+        const assigned = this.assignedIds(name, records);
+        const removed = agentIds.filter((id) => !assigned.includes(id));
+        if (assigned.length > 0) {
+          this.storage.syncAgentSkillLinks({ previousName: name, name, agentIds: assigned });
+        }
+        if (removed.length > 0) {
+          this.storage.syncAgentSkillLinks({ previousName: name, name: null, agentIds: removed });
+        }
+      }
+    });
   }
 
   create(input: CreateSkillInput): Skill {

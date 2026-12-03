@@ -2,132 +2,121 @@
 
 ## Scope and entry points
 
-Settings > Advanced hosts the current Export and Import controls. Export and
-import remain separate data features on the server and Web client; hosting their
-entry points in Settings does not make the backup format a four-setting format.
+Settings > Advanced hosts Export and Import. The API uses `POST /api/data-export`
+and `POST /api/data-import`; the CLI uses `foundry settings export` and
+`foundry settings import <file>`. Both compose the same feature services.
 
-| Entry point | Export | Import |
-| --- | --- | --- |
-| Web/API | `POST /api/data-export` | `POST /api/data-import` |
-| CLI | `foundry settings export` | `foundry settings import <file>` |
-| Services | `DataExportService` | `DataImportService` |
-
-`FoundryData` in `packages/shared/src/data-export.ts` defines the payload. It
-contains normalized settings, instruction records, and agent assignment
-records. Instructions include their Markdown content and epoch-millisecond
-timestamps. Agent records contain the ordered instruction IDs, enabled state,
-and timestamps.
-
-Skill sources and `skills` assignment namespaces are outside the payload.
-Import preserves local Skill assignments and symlinks, including for agents absent
-from the backup. Only the `instructions` namespace of agent profiles is replaced.
-
-The payload excludes the runtime config-folder path, provider records, and the
-external agent instruction files at
-`~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md`. Export is not a complete copy of
-`<home>/.foundry`. Import replaces settings, instructions, and agent instruction state,
-but does not rewrite external agent files; reapply an enabled agent to write its
-current assignment.
-
-As application data support grows, extend the shared payload and the collection
-and replacement repositories together. Reuse the archive, encryption, and Web
-transfer flows.
-
-## Normalization
-
-Export reads settings through `FoundryStorage.readSettings`, which applies
-`normalizeSettings`. Import requires a settings object, then runs the same
-normalization before writing it in a storage transaction. It does not merge the
-backup with current settings.
-
-Import also requires `instructions` and `agents` arrays. Instruction IDs must
-be unique UUIDs, names and content must be non-empty within their normal limits,
-and timestamps must be non-negative safe integers. Agent records are limited to
-the fixed agent IDs and cannot repeat. Each assignment must contain unique
-instruction IDs that exist in the same backup. An enabled agent must have at
-least one assignment. Invalid references reject the whole backup before any
-replacement.
-
-The rules in `src/features/settings/contracts.ts` are authoritative. For example,
-unsupported workspace enum values use defaults, and unsupported fields are
-omitted. Settings contain only the workspace preferences. Import does not reject
-a backup merely because individual settings are missing or invalid.
-There is no separate backup-specific settings schema to maintain.
-
-This differs from interactive CLI set and Settings PATCH, which validate supplied
-values and reject unsupported inputs.
-
-## Archive and encryption
-
-A `.foundry-backup` file is protected by the shared AES-256-GCM envelope with
-scrypt key derivation. The decrypted ZIP contains exactly:
+Version-3 backups contain the supported local files:
 
 ```text
 manifest.json
-data/foundry.json
+settings.json
+instructions/<id>.md
+skill/<name>/SKILL.md
+skill/<name>/...resources
+agents/<agent-id>.json
 ```
 
-The manifest records format `foundry.data`, archive version `2`, app version,
-creation time, payload byte length, and SHA-256 checksum. `data/foundry.json`
-contains the current `FoundryData` payload. Legacy `foundry.snapshot` and SQLite
-backup archives are unsupported. Version-1 backups created before instructions
-and agents were included are also unsupported.
+Instruction and Skill Markdown, extra frontmatter, resource bytes, empty
+folders, and Agent JSON files are preserved. Settings use `normalizeSettings`.
+Skill resources are not subject to the editor's text-file size limit. Export
+rejects symlinks, special files, and unsupported paths instead of silently
+omitting them. Only the supported source trees are traversed. Providers,
+transaction journals, locks, temporary files, external agent instruction files,
+and Agent Skill links are excluded.
 
-Import verifies decryption/authentication, expected ZIP entries, manifest format
-and version, payload length/checksum, valid JSON, settings, instructions, and
-agent records. There is no app-version ordering gate. Changes to archive or
-encryption compatibility need focused validation and encrypted round-trip tests.
+## File replacement
 
-## Request and file handling
+Import decrypts and extracts into a private temporary directory, verifies the
+manifest and every entry, then validates instruction identities, Skill
+frontmatter/directory names, registered Agent IDs, and assignment references.
+All referenced instructions and Skills must exist in the backup. Settings are
+normalized with the same defaults used by runtime reads.
 
-Web export submits a JSON passphrase and receives an octet-stream attachment.
-The export dialog requests passphrase confirmation and provides reveal/hide
-controls. CLI export accepts `--output`, appends `.foundry-backup` when needed,
-and uses a timestamped working-directory filename when output is omitted. An
-existing destination requires `--force`.
+After validation, one storage transaction replaces `instructions/`, `skill/`,
+`agents/`, and settings. Local entries absent from those backed-up trees are
+removed. Source files use their original bytes; settings are normalized. The
+redo journal owns the replacement bytes until completion, including binary
+resources. An interrupted tree replacement is rebuilt from the journal before
+normal reads resume. POSIX directories use `0700` and files use `0600`.
 
-Web import sends the selected file as `application/octet-stream`, with the
-passphrase URI-encoded in `x-foundry-passphrase`. It displays a full-replacement
-warning before submission. CLI import reads the supplied file path. Both CLI
-operations accept `FOUNDRY_PASSPHRASE` or `--passphrase`.
+Import does not proactively write or clean external Agent documents or links.
+An existing Skill link may consequently read newly imported source contents or
+become dangling when its source is removed. This follows the existing link
+mechanism and does not trigger automatic cleanup.
 
-There are no preview sessions, inspect/commit/cancel endpoints, transfer locks,
-expiration times, or application file-size caps. Disk and
-memory availability still bound an operation. Tabs import independently; the last
-successful transaction write wins. One import does not invalidate another tab's
-selected file.
+## Agent confirmation
 
-Export, import, and the Web import upload use private temporary directories under
-the operating system's temporary location. Cleanup runs in `finally` paths.
-Cleanup failures are logged without reporting an already committed import as a
-failed replacement. Temporary plaintext files are not stored under the
-repository or retained as import sessions.
+A successful API import returns `{ status: "imported", agentRevision }`.
+The Web dialog then asks whether to apply imported Agent configuration. It sends
+`POST /api/data-import/agents` with `{ apply, agentRevision }`:
 
-## Completion and refresh
+- `apply: false`: clear instruction assignments, enabled state, and Skill
+  assignments in supported Agent records. Preserve valid record structures and
+  explicit empty Skill namespaces so link discovery cannot restore old state.
+  External documents and links remain untouched.
+- `apply: true`: retain imported assignments and enabled states. Apply enabled
+  instruction blocks, remove Foundry blocks for disabled/unassigned agents, and
+  synchronize Skill links at the current machine's registered locations. Remove
+  only links belonging to this Foundry library; preserve unrelated entries and
+  reject occupied Skill destinations. Existing outside instruction text remains.
 
-An error before the storage transaction commits preserves the current supported
-data. Instruction Markdown writes, agent profile replacement, and settings
-replacement commit through the storage transaction journal. A successful import
-returns `{ "status": "imported" }`. CLI callers can verify settings with
-`foundry settings get` and instructions with `foundry instructions list`.
+Closing the second dialog follows the false branch. A page interruption before
+that request leaves imported Agent records in place without applying external
+changes. There is no automatic external application on startup. A revision
+check rejects a confirmation if the saved Agent records have changed, preventing
+an older dialog from clearing or applying newer configuration. This is not a
+staged import session or a transfer lock; file replacement is already complete.
 
-Imported agent profiles preserve their enabled state and assignment order, but
-the external agent files are independent and are not part of the backup. After
-import, run `foundry agents instructions reapply <agent>` for each enabled agent
-that should rewrite its managed block.
+Apply preflights all Skill conflicts before journaling changes. Batched links
+and instruction writes share the storage recovery journal; a durable Apply can
+be replayed after interruption. Filesystem errors after durable commit may
+require fixing permissions or a concurrent destination conflict before recovery
+can complete. Apply errors are reported separately from successful file import.
 
-After Web import, `location.replace(location.pathname + location.search)` removes
-the hash route and performs a full navigation. Startup fetches data again with a
-fresh query cache. The normal root route then opens Dashboard; Appearance remains
-the default only when visiting Settings. The importing page does not manually
-patch its cached settings. Other connected Web clients receive a Settings change
-notification and refetch through the normal realtime path.
+The CLI defaults to the false branch. `foundry settings import <file>
+--apply-agents` explicitly selects the true branch. Both return
+`{ "status": "imported" }` when replacement and the selected action succeed.
+
+## Archive and compatibility
+
+The `.foundry-backup` AES-256-GCM envelope and scrypt derivation remain unchanged.
+The decrypted ZIP manifest uses format `foundry.data`, archive version `3`, app
+version, creation time, `files` (path, byte length, SHA-256), and `directories`.
+Actual archive entries must exactly match the manifest, including empty folders.
+Paths are restricted to supported roots and local relative paths. Symlink ZIP
+entries, duplicates, misplaced entries, invalid references, and checksum
+mismatches reject the backup before replacement. There is no app-version gate
+or application file-size cap; memory and disk availability bound operations.
+
+Legacy `foundry.data` version-2 archives containing `data/foundry.json` remain
+readable. Their replacement preserves local Skills and assignments as before;
+Agent confirmation still applies afterward. Version-1, `foundry.snapshot`, and
+SQLite archives remain unsupported. The archive version is independent of the
+JSON storage format version.
+
+## Transfer and refresh
+
+Web export posts a passphrase and downloads an octet-stream attachment. Web
+import uploads an octet-stream with the passphrase URI-encoded in
+`x-foundry-passphrase`. CLI operations accept `--passphrase` or
+`FOUNDRY_PASSPHRASE`; export uses `--output` and requires `--force` to overwrite
+an existing destination. Temporary plaintext files use private operating-system
+temporary directories and are removed in `finally`; cleanup failures do not
+turn a committed replacement into a failed import.
+
+After the second choice completes, the Web client navigates without its hash
+route and starts with fresh query state at Dashboard. Settings notifications
+continue through the existing realtime path. Independent imports remain last
+successful write wins; the revision check concerns only subsequent Agent
+confirmation.
 
 ## Source map
 
-- `packages/shared/src/data-export.ts`: payload and manifest contracts
-- `src/features/data-export/`: collection, encryption orchestration, API
-- `src/features/data-import/`: validation, normalization, replacement, API
-- `src/lib/backup/`: archive, crypto, and temporary-directory cleanup
-- `app/web/src/features/data-export/` and `data-import/`: Web dialogs and adapters
-- `src/cli/commands/backups.ts`: CLI file handling and service calls
+- `packages/shared/src/data-export.ts`: version-3 manifest and legacy payload
+- `src/features/data-export/`: source collection and encryption orchestration
+- `src/features/data-import/`: validation, file replacement, Agent confirmation
+- `src/lib/backup/`: ZIP, checksum, crypto, temporary cleanup
+- `src/storage/store.ts`: tree replacement and batched external recovery journal
+- `app/web/src/features/data-import/`: import and Agent-choice dialog
+- `src/cli/commands/backups.ts`: CLI transfer and `--apply-agents`

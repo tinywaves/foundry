@@ -6,15 +6,16 @@ Foundry can export its supported data to an encrypted `.foundry-backup` archive
 and import such an archive as a complete replacement. Import is destructive and
 does not merge records.
 
-The current payload contains normalized settings, instruction records, and agent
-instruction state. It is not a snapshot of all Foundry runtime files.
+Version-3 archives preserve normalized settings, raw Instruction Markdown,
+complete Skill source directories, and Agent JSON configuration. Runtime locks,
+journals, providers, and external Agent files/links are excluded.
 
 | Data | Included in backup |
 | --- | --- |
 | Normalized workspace settings | Yes |
 | Instructions, including Markdown content and timestamps | Yes |
 | Agent instruction assignments, order, and enabled state | Yes |
-| Skill sources and assignments | No; preserved locally during import |
+| Skill source files, binary resources, empty folders, and assignments | Yes |
 | External `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md` files | No |
 | Provider records | No |
 
@@ -30,24 +31,11 @@ Use export/import when the user wants to:
 External agent files and provider records require a separate, explicitly chosen
 backup process.
 
-Import replaces agent instruction state and preserves local Skill state and
-links. It never rewrites external agent
-instruction files. If an imported agent is enabled, run
-`foundry agents instructions reapply <agent>` to write its managed block on the
-current machine.
-
-## Passphrase handling
-
-Export and import require the same non-empty passphrase.
-
-- Preferred: set `FOUNDRY_PASSPHRASE` in the execution environment so the value
-  does not appear in shell history.
-- Alternative: pass `--passphrase <text>`.
-- Never print a passphrase or include it in logs, issue reports, or responses.
-- A lost passphrase cannot be recovered. A wrong passphrase cannot be bypassed.
-
-If neither the environment variable nor the flag is present, the command fails
-with `PASSPHRASE_REQUIRED`.
+Import replaces supported local files first, without proactively modifying
+external Agent files or links. The selected Agent action runs afterward:
+default import clears saved Agent configuration; `--apply-agents` retains and
+applies the imported configuration. Existing external files and links are
+preserved by the default branch.
 
 ## Export
 
@@ -89,9 +77,12 @@ Import:
    instruction records, agent profiles, and instruction references.
 3. Normalizes workspace preferences with Foundry's regular enum defaults and
    omits unsupported fields.
-4. Replaces settings, instructions, and agent instruction state completely;
-   preserves local Skill sources and assignments.
-5. Returns `{ "status": "imported" }`.
+4. Replaces settings, Instructions, Skill trees, and Agent JSON files.
+5. Clears saved Agent instruction/Skill assignments and enabled state by default,
+   preserving existing external Agent files and links. With `--apply-agents`,
+   retains imported configuration and applies managed instruction blocks and
+   Skill links to the current machine instead.
+6. Returns `{ "status": "imported" }`.
 
 There is no preview, merge, or partial apply. The last successful write wins.
 Invalid or missing settings fields are normalized rather than rejected field by
@@ -111,12 +102,22 @@ Confirm the expected theme, language, time zone, and time format. If the import
 was initiated from the Web UI, the page reloads without the hash route and the
 normal root route opens Dashboard.
 
-For every imported agent that should be active, reapply its managed block:
+To retain and apply the backup's Agent configuration, select it explicitly:
 
 ```bash
-foundry agents instructions reapply chatgpt
-foundry agents instructions reapply claude-code
+foundry settings import ./backup.foundry-backup --apply-agents
 ```
+
+The Web UI asks the same question after importing files. Choosing not to apply
+(or closing that second dialog) clears saved Agent configuration and preserves
+external documents and links. Apply updates only Foundry managed instruction
+blocks and links; unrelated contents remain. Destination conflicts fail Apply
+without undoing the completed file import. Existing Skill links may already
+read replaced source files before Apply; importing does not clean those links.
+
+Version-2 backups remain readable and preserve local Skill sources during file
+replacement. The selected Agent action still runs afterward. Earlier formats
+remain unsupported. Symbolic links in source trees are rejected on export.
 
 ## Common scenarios
 
@@ -152,7 +153,9 @@ the archive.
 | `INVALID_PASSPHRASE` | Wrong passphrase or corrupted encrypted content | No |
 | `INVALID_BACKUP` | Invalid manifest, checksum, structure, records, or references | No |
 | `OUTPUT_EXISTS` | Export destination exists and `--force` was not supplied | No |
-| `IMPORT_FAILED` | Unexpected import failure | No verified replacement |
+| `IMPORT_FAILED` | Unexpected import/completion failure | Replacement may already have completed |
+| `AGENT_APPLY_FAILED` | External Agent apply failed | Source data has already been imported; resolve file access or link conflicts |
+| `IMPORT_CHANGED` | Saved Agent records changed before confirmation | This confirmation made no changes |
 | `IO_ERROR` | Export encryption or filesystem read/write failure | No verified replacement |
 
 Successful export does not verify that the archive can be decrypted with a

@@ -12,7 +12,6 @@ import { openFoundryStorage } from '../src/storage/index';
 import { AgentSkillLinks } from '../src/agents/skill-links';
 import { AgentsService } from '../src/features/agents/service';
 import { InstructionsService } from '../src/features/instructions/service';
-import { readExportData } from '../src/features/data-export/repository';
 import { replaceImportedData } from '../src/features/data-import/repository';
 
 async function setup() {
@@ -603,7 +602,7 @@ it('preserves local skill assignments and links when importing instruction backu
   const service = new SkillsService(storage);
   service.create({ name: 'local-only', description: 'Not backed up' });
   service.setAssignment('local-only', 'chatgpt', true);
-  const exported = readExportData(storage);
+  const exported = { settings: storage.readSettings(), instructions: [], agents: storage.all('agents').map(({ id, instructions }) => ({ id, instructions })) };
   expect(exported.agents.every((agent) => !('skills' in agent))).toBe(true);
   replaceImportedData(storage, { ...exported, agents: [] });
   expect(service.assignments().skills).toEqual([{ name: 'local-only', agentIds: ['chatgpt'] }]);

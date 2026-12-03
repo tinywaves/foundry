@@ -44,7 +44,10 @@ export function SkillFileNavigation({ files: entries, selectedPath, onSelect, on
   const overview = (
     <Button
       variant="ghost"
-      className="shrink-0 justify-start"
+      className="
+        shrink-0 justify-start
+        md:gap-1.5 md:pl-6.5
+      "
       aria-haspopup="dialog"
       disabled={overviewDisabled}
       onClick={() => {

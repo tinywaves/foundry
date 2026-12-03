@@ -220,11 +220,13 @@ foundry settings download-skill --target .agents,.claude
 
 Backup passphrases use `FOUNDRY_PASSPHRASE` or `--passphrase`. Export rejects an
 existing destination unless `--force` is supplied. Import normalizes backup data
-and replaces the supported data completely. The backup payload contains
-settings, instructions, and agent assignments. Providers and the external
-`AGENTS.md`/`CLAUDE.md` files are outside this payload; reapply enabled agents
-after import to rewrite their managed blocks. Web import reloads
-the page without the hash route and enters the normal root route. See
+and replaces supported local files completely: settings, raw Instructions,
+complete Skill trees, and Agent JSON configuration. Providers and external
+`AGENTS.md`/`CLAUDE.md` files and Skill links are excluded. Web import asks whether
+to apply the imported Agent configuration after restoring files. Declining
+clears saved Agent configuration and preserves external files and links. CLI
+import defaults to that same behavior; pass `--apply-agents` to retain and apply
+the imported configuration. Web import reloads into Dashboard after the choice. See
 [backup behavior and format](docs/data-export.md).
 
 Download Skill installs Foundry's agent usage manual, which teaches agents how

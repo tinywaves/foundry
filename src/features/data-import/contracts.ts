@@ -2,6 +2,7 @@ import { DATA_BACKUP_ENTRY, DATA_BACKUP_FORMAT, DATA_BACKUP_VERSION } from '@dhz
 import type {
   AgentRecord,
   DataBackupManifest,
+  CompleteDataImportInput,
   DataImportErrorCode,
   FoundryData,
   Instruction,
@@ -25,20 +26,43 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function parseDataBackupManifest(value: unknown): Pick<DataBackupManifest, 'data'> {
-  if (
-    !isRecord(value) || value.format !== DATA_BACKUP_FORMAT
-    || value.archiveVersion !== DATA_BACKUP_VERSION
-    || !isRecord(value.data) || value.data.path !== DATA_BACKUP_ENTRY
-    || typeof value.data.bytes !== 'number' || !Number.isSafeInteger(value.data.bytes)
-    || value.data.bytes <= 0
-    || typeof value.data.sha256 !== 'string' || !(/^[a-f0-9]{64}$/u).test(value.data.sha256)
-  ) {
-    throw new DataImportError('INVALID_BACKUP', 'Unsupported or invalid backup manifest');
+export function parseDataBackupManifest(value: unknown):
+  Pick<DataBackupManifest, 'archiveVersion' | 'files' | 'directories'> | { archiveVersion: 2; data: { path: typeof DATA_BACKUP_ENTRY; bytes: number; sha256: string } } {
+  if (!isRecord(value) || value.format !== DATA_BACKUP_FORMAT) {
+    throw invalidBackup('Unsupported or invalid backup manifest');
   }
-  return {
-    data: { path: DATA_BACKUP_ENTRY, bytes: value.data.bytes, sha256: value.data.sha256 },
-  };
+  if (value.archiveVersion === 2 && isRecord(value.data) && value.data.path === DATA_BACKUP_ENTRY && isChecksum(value.data)) {
+    return { archiveVersion: 2, data: { path: DATA_BACKUP_ENTRY, bytes: value.data.bytes as number, sha256: value.data.sha256 as string } };
+  }
+  if (value.archiveVersion !== DATA_BACKUP_VERSION || !Array.isArray(value.files) || !Array.isArray(value.directories)) {
+    throw invalidBackup('Unsupported or invalid backup manifest');
+  }
+  const files = value.files.map((file) => {
+    if (!isRecord(file) || typeof file.path !== 'string' || !isChecksum(file)) {
+      throw invalidBackup('Invalid backup file checksum');
+    }
+    return { path: file.path, bytes: file.bytes as number, sha256: file.sha256 as string };
+  });
+  const directories = value.directories.map((directory) => {
+    if (typeof directory !== 'string' || !directory.endsWith('/')) {
+      throw invalidBackup('Invalid backup directory');
+    }
+    return directory;
+  });
+  return { archiveVersion: DATA_BACKUP_VERSION, files, directories };
+}
+
+function isChecksum(value: Record<string, unknown>): boolean {
+  return typeof value.bytes === 'number' && Number.isSafeInteger(value.bytes) && value.bytes >= 0
+    && typeof value.sha256 === 'string' && (/^[a-f0-9]{64}$/u).test(value.sha256);
+}
+
+export function parseCompleteImportInput(value: unknown): CompleteDataImportInput {
+  if (!isRecord(value) || typeof value.apply !== 'boolean' || typeof value.agentRevision !== 'string'
+    || !(/^[a-f0-9]{64}$/u).test(value.agentRevision)) {
+    throw invalidBackup('An apply choice and agent revision are required');
+  }
+  return { apply: value.apply, agentRevision: value.agentRevision };
 }
 
 export function parseImportData(value: unknown): FoundryData {
@@ -98,9 +122,10 @@ function parseInstructions(value: unknown[]): Instruction[] {
   });
 }
 
-function parseAgents(
+export function parseAgents(
   value: unknown[],
   instructionIds: Set<string>,
+  skillNames?: Set<string>,
 ): AgentRecord[] {
   const supportedAgentIds = new Set(agentRegistry.list().map(({ id }) => id));
   const ids = new Set<string>();
@@ -148,6 +173,20 @@ function parseAgents(
         updatedAt: readTimestamp(state.updatedAt, index),
       },
     };
+    if (skillNames && entry.skills !== undefined) {
+      const skills = entry.skills;
+      if (!isRecord(skills) || !Array.isArray(skills.skillNames)
+        || skills.skillNames.some((name) => typeof name !== 'string' || !skillNames.has(name))
+        || new Set(skills.skillNames).size !== skills.skillNames.length
+        || !agentRegistry.get(id)?.capabilities.skills) {
+        throw invalidBackup(`Invalid skill assignment for agent ${id}`);
+      }
+      agent.skills = {
+        skillNames: skills.skillNames as string[],
+        createdAt: readTimestamp(skills.createdAt, index),
+        updatedAt: readTimestamp(skills.updatedAt, index),
+      };
+    }
     ids.add(id);
     return agent;
   });

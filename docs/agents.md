@@ -209,9 +209,10 @@ stores only mutable capability state. Legacy hashed filenames migrate to the
 registry ID on the next storage operation, preserving the existing record.
 Instruction state is included in encrypted backup export and replacement import.
 Skill sources and assignment state remain local and survive backup import.
-The external agent instruction files are
-not included, so an imported enabled agent keeps its assignment and switch
-state but requires Reapply to rewrite the managed block on the target machine.
+External Agent instruction files are excluded from backups. After file import,
+the user chooses whether to apply imported configuration. Applying writes the
+managed blocks and Skill links; declining clears saved configuration while
+preserving external files and links. See [data export and import](data-export.md).
 Timestamps are Unix epoch milliseconds, not ISO strings.
 
 The record remains agent-centric because ordering is per agent. Putting the

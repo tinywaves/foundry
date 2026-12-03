@@ -209,7 +209,10 @@ for filesystem behavior and official agent references.
 `manual` is currently the only implemented creation source. Local and URL
 import menu entries are UI placeholders. Creation does not distribute the Skill;
 editing refreshes assigned agent links. Skill sources and assignments are
-outside encrypted backup payloads and remain intact during backup import.
+included in version-3 encrypted backups with complete source files and resources.
+Import replaces source files first; Agent configuration is applied only by the
+subsequent Web choice or CLI `--apply-agents`. Declining clears saved assignments
+and preserves external links. See [Backups](backups.md).
 
 ## Web UI
 

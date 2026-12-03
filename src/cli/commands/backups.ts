@@ -57,12 +57,17 @@ export const importBackup = defineCommand({
     description: 'Replace local Foundry data from an encrypted backup',
   },
   args: {
-    file: {
+    'file': {
       type: 'positional',
       description: 'Path to a .foundry-backup file',
       required: true,
     },
-    passphrase: {
+    'apply-agents': {
+      type: 'boolean',
+      description: 'Apply imported agent instructions and skill links to this machine; otherwise clear imported agent configuration',
+      default: false,
+    },
+    'passphrase': {
       type: 'string',
       description: 'Decryption passphrase; defaults to FOUNDRY_PASSPHRASE',
       valueHint: 'text',
@@ -70,10 +75,11 @@ export const importBackup = defineCommand({
   },
   run({ args }) {
     return runCliAction(async ({ dataImportService }) => {
-      await dataImportService.importData(
+      const imported = await dataImportService.importData(
         path.resolve(args.file),
         resolvePassphrase(args.passphrase),
       );
+      dataImportService.completeImport({ apply: args['apply-agents'], agentRevision: imported.agentRevision });
       return { status: 'imported' };
     });
   },

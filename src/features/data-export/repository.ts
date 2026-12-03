@@ -1,19 +1,47 @@
-import type { FoundryData } from '@dhzh/foundry-shared';
+import { Buffer } from 'node:buffer';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 import type { FoundryStorage } from '../../storage/store';
-import { agentRegistry } from '../../agents/registry';
-import { listInstructions } from '../instructions/repository';
+import { isBackupEntry } from '../../lib/backup/archive';
+import type { BackupEntry } from '../../lib/backup/snapshot';
 
-export function readExportData(storage: FoundryStorage): FoundryData {
+export function readExportFiles(storage: FoundryStorage): BackupEntry[] {
   return storage.transaction(() => {
-    const supportedAgentIds = new Set(agentRegistry.list().map(({ id }) => id));
-    return {
-      settings: storage.readSettings(),
-      instructions: listInstructions(storage),
-      agents: storage.all('agents')
-        .filter(({ id }) => supportedAgentIds.has(id))
-        .map(({ id, instructions }) => ({ id, instructions }))
-        .toSorted((left, right) => left.id.localeCompare(right.id)),
+    const files: BackupEntry[] = [
+      {
+        path: 'settings.json',
+        contents: Buffer.from(`${JSON.stringify(storage.readSettings(), null, 2)}\n`),
+      },
+    ];
+    const visit = (relative: string): void => {
+      const filename = path.join(storage.path, relative);
+      let entry;
+      try {
+        entry = lstatSync(filename);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT' && ['instructions', 'skill', 'agents'].includes(relative)) {
+          files.push({ path: `${relative}/`, contents: null });
+          return;
+        }
+        throw error;
+      }
+      const entryPath = `${relative}${entry.isDirectory() ? '/' : ''}`;
+      if ((!entry.isDirectory() && !entry.isFile()) || entry.isSymbolicLink() || !isBackupEntry(entryPath)) {
+        throw new Error('Backup sources must contain supported local files and directories');
+      }
+      files.push({ path: entryPath, contents: entry.isDirectory() ? null : readFileSync(filename) });
+      if (!entry.isDirectory()) {
+        return;
+      }
+      const names = readdirSync(filename).toSorted((a, b) => a.localeCompare(b));
+      for (const name of names) {
+        visit(`${relative}/${name}`);
+      }
     };
+    for (const directory of ['instructions', 'skill', 'agents']) {
+      visit(directory);
+    }
+    return files;
   });
 }

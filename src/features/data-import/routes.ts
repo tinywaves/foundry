@@ -7,7 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { Hono } from 'hono';
 import { removeBackupDirectory } from '../../lib/backup/temporary';
 
-import { DataImportError } from './contracts';
+import { DataImportError, parseCompleteImportInput } from './contracts';
 import type { DataImportService } from './service';
 
 export function createDataImportRoutes(service: DataImportService, onImported: () => void): Hono {
@@ -30,13 +30,13 @@ export function createDataImportRoutes(service: DataImportService, onImported: (
       directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-upload-'));
       const filePath = path.join(directory, 'backup.foundry-backup');
       await pipeline(Readable.fromWeb(c.req.raw.body), createWriteStream(filePath, { mode: 0o600 }));
-      await service.importData(filePath, passphrase);
+      const result = await service.importData(filePath, passphrase);
       try {
         onImported();
       } catch {
         console.error('Data was imported, but notifying settings consumers failed');
       }
-      return c.json({ status: 'imported' });
+      return c.json(result);
     } catch (error) {
       if (error instanceof DataImportError) {
         return c.json({ error: { code: error.code, message: error.message } }, error.code === 'IMPORT_FAILED' ? 500 : 400);
@@ -46,6 +46,26 @@ export function createDataImportRoutes(service: DataImportService, onImported: (
       if (directory) {
         await removeBackupDirectory(directory);
       }
+    }
+  });
+  app.post('/agents', async (c) => {
+    try {
+      let input: unknown;
+      try {
+        input = await c.req.json();
+      } catch {
+        throw new DataImportError('INVALID_BACKUP', 'A JSON apply choice is required');
+      }
+      service.completeImport(parseCompleteImportInput(input));
+      return c.json({ status: 'completed' });
+    } catch (error) {
+      if (error instanceof DataImportError) {
+        const status = error.code === 'IMPORT_CHANGED'
+          ? 409
+          : (error.code === 'AGENT_APPLY_FAILED' || error.code === 'IMPORT_FAILED' ? 500 : 400);
+        return c.json({ error: { code: error.code, message: error.message } }, status);
+      }
+      return c.json({ error: { code: 'IMPORT_FAILED', message: 'Unable to complete import' } }, 500);
     }
   });
   return app;

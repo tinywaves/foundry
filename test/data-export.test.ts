@@ -10,7 +10,7 @@ import { decryptExportFile } from '../src/lib/backup/crypto';
 import { AgentsService } from '../src/features/agents/service';
 import { InstructionsService } from '../src/features/instructions/service';
 import { ProviderRepository } from '../src/features/providers/repository';
-import { DATA_BACKUP_ENTRY, DATA_BACKUP_FORMAT, DATA_BACKUP_VERSION } from '@dhzh/foundry-shared';
+import { DATA_BACKUP_FORMAT, DATA_BACKUP_VERSION } from '@dhzh/foundry-shared';
 import { normalizeSettings } from '../src/features/settings/contracts';
 import { updateSettings } from '../src/features/settings/repository';
 import { createApiApp } from '../src/server/api';
@@ -61,27 +61,30 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
     await expect(decryptExportFile(backupPath, zipPath, 'wrong password')).rejects.toMatchObject({ code: 'INVALID_PASSPHRASE' });
     await decryptExportFile(backupPath, zipPath, ' 密码 with spaces ');
     const files = await readZip(await readFile(zipPath));
-    expect(Object.keys(files).toSorted((a, b) => a.localeCompare(b))).toEqual([DATA_BACKUP_ENTRY, 'manifest.json']);
-    const dataFile = files[DATA_BACKUP_ENTRY];
-    expect(JSON.parse(dataFile.toString('utf8'))).toEqual({
-      settings: expectedSettings,
-      instructions: expectedInstructions,
-      agents: expectedAgents,
-    });
-    expect(dataFile.includes(Buffer.from('excluded-provider-secret'))).toBe(false);
-    expect(dataFile.toString()).toContain('Include this Markdown in the backup.');
-    expect(dataFile.toString()).not.toContain('configFolder');
-    expect(JSON.parse(files['manifest.json'].toString('utf8'))).toMatchObject({
+    const expectedPaths = [
+      'agents/chatgpt.json',
+      `instructions/${instruction.id}.md`,
+      'manifest.json',
+      'settings.json',
+    ];
+    expect(Object.keys(files).toSorted((left, right) => left.localeCompare(right)))
+      .toEqual(expectedPaths.toSorted((left, right) => left.localeCompare(right)));
+    expect(JSON.parse(files['settings.json'].toString('utf8'))).toEqual(expectedSettings);
+    expect(JSON.parse(files['agents/chatgpt.json'].toString('utf8'))).toEqual(expectedAgents[0]);
+    expect(files[`instructions/${instruction.id}.md`].toString('utf8')).toContain('Include this Markdown in the backup.');
+    const manifest = JSON.parse(files['manifest.json'].toString('utf8'));
+    expect(manifest).toMatchObject({
       format: DATA_BACKUP_FORMAT,
       archiveVersion: DATA_BACKUP_VERSION,
       appVersion: expect.any(String),
       createdAt: expect.any(String),
-      data: {
-        path: DATA_BACKUP_ENTRY,
-        bytes: dataFile.byteLength,
-        sha256: createHash('sha256').update(dataFile).digest('hex'),
-      },
+      directories: ['instructions/', 'skill/', 'agents/'],
     });
+    for (const file of manifest.files) {
+      expect(files[file.path].byteLength).toBe(file.bytes);
+      expect(createHash('sha256').update(files[file.path]).digest('hex')).toBe(file.sha256);
+    }
+    expect(Buffer.concat(Object.values(files)).includes(Buffer.from('excluded-provider-secret'))).toBe(false);
     expect(storage.readSettings()).toEqual(expectedSettings);
     expect(instructions.list()).toEqual(expectedInstructions);
     expect(storage.all('agents')).toEqual(expectedAgents);
@@ -133,6 +136,10 @@ function readZip(bytes: Buffer): Promise<Record<string, Buffer>> {
       zip.on('error', reject);
       zip.on('end', () => resolve(files));
       zip.on('entry', (entry) => {
+        if (entry.fileName.endsWith('/')) {
+          zip.readEntry();
+          return;
+        }
         zip.openReadStream(entry, (streamError, stream) => {
           if (streamError) {
             reject(streamError);
@@ -179,13 +186,8 @@ it('exports settings according to the same normalization rules as import and run
     await writeFile(backupPath, Buffer.from(await response.arrayBuffer()));
     await decryptExportFile(backupPath, zipPath, 'roundtrip password');
     const files = await readZip(await readFile(zipPath));
-    const exported = files[DATA_BACKUP_ENTRY].toString('utf8');
-    expect(Object.keys(JSON.parse(exported).settings)).toEqual(['workspace']);
-    expect(JSON.parse(exported)).toEqual({
-      settings: normalizeSettings(settings),
-      instructions: [],
-      agents: [],
-    });
+    expect(JSON.parse(files['settings.json'].toString('utf8'))).toEqual(normalizeSettings(settings));
+    expect(Object.keys(files).toSorted((left, right) => left.localeCompare(right))).toEqual(['manifest.json', 'settings.json']);
     expect(storage.readSettings()).toEqual(normalizeSettings(settings));
   } finally {
     storage.close();

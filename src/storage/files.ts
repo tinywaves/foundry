@@ -24,6 +24,9 @@ export function writeJsonAtomic(filename: string, value: unknown): void {
   writeTextAtomic(filename, `${JSON.stringify(value, null, 2)}\n`);
 }
 export function writeTextAtomic(filename: string, contents: string): void {
+  writeBytesAtomic(filename, contents);
+}
+export function writeBytesAtomic(filename: string, contents: string | Uint8Array): void {
   privateDirectory(path.dirname(filename));
   const temporary = `${filename}.${randomUUID()}.tmp`;
   try {

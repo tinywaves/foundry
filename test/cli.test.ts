@@ -749,6 +749,15 @@ it('exports and imports a backup through the CLI', async () => {
   try {
     await runJsonCommand(['settings', 'set', 'color-theme', 'dark']);
     await runJsonCommand(['settings', 'set', 'language', 'zh-CN']);
+    const instruction = await runJsonCommand(['instructions', 'new', '--name', 'Backup instruction', '--content', '# CLI backup']) as { id: string };
+    await runJsonCommand(['agents', 'instructions', 'assign', 'chatgpt', '--instructions', instruction.id]);
+    await runJsonCommand(['agents', 'instructions', 'enable', 'chatgpt']);
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'backup-skill', '--description', 'CLI backup skill']);
+    await runJsonCommand(['agents', 'skills', 'assign', 'chatgpt', '--skill', 'backup-skill']);
+    const agentFile = join(directory, '.codex', 'AGENTS.md');
+    const originalDocument = await readFile(agentFile, 'utf8');
+    const skillLink = join(directory, '.agents', 'skills', 'backup-skill');
+    const originalLink = await lstat(skillLink);
     const backupPath = join(directory, 'backup.foundry-backup');
     const exported = await runJsonCommand([
       'settings',
@@ -772,6 +781,20 @@ it('exports and imports a backup through the CLI', async () => {
       'color-theme': 'dark',
       'language': 'zh-CN',
     });
+    expect(await readFile(agentFile, 'utf8')).toBe(originalDocument);
+    const importedLink = await lstat(skillLink);
+    expect(importedLink.ino).toBe(originalLink.ino);
+    const agentRecord = await readFile(join(directory, '.foundry', 'agents', 'chatgpt.json'), 'utf8');
+    expect(JSON.parse(agentRecord)).toMatchObject({
+      instructions: { enabled: false, instructionIds: [] },
+      skills: { skillNames: [] },
+    });
+    await writeFile(agentFile, 'New outside text\n');
+    await unlink(skillLink);
+    expect(await runJsonCommand(['settings', 'import', backupPath, '--apply-agents'])).toEqual({ status: 'imported' });
+    expect(await readFile(agentFile, 'utf8')).toContain('New outside text\n');
+    expect(await readFile(agentFile, 'utf8')).toContain('# CLI backup');
+    expect(await readlink(skillLink)).toBe(join(directory, '.foundry', 'skill', 'backup-skill'));
   } finally {
     vi.unstubAllEnvs();
     await rm(directory, { recursive: true, force: true });

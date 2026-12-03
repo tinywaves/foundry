@@ -173,6 +173,20 @@ export class AgentsService {
     });
   }
 
+  applyConfiguration(): void {
+    this.storage.transaction(() => {
+      const records = new Map(listAgentRecords(this.storage).map((record) => [record.id, record]));
+      this.storage.syncAgentInstructions(this.definitions.map((definition) => {
+        const state = (records.get(definition.id) ?? defaultAgentRecord(definition.id)).instructions;
+        return {
+          agentId: definition.id,
+          enabled: state.enabled,
+          contents: state.enabled ? this.readAssignedInstructions(state.instructionIds).map(({ content }) => content) : [],
+        };
+      }));
+    });
+  }
+
   openInstructionFile(agentId: string): { path: string } {
     const definition = this.requireDefinition(agentId);
     if (!existsSync(definition.filePath)) {

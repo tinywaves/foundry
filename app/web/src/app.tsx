@@ -84,7 +84,7 @@ function AppContent() {
     <>
       <RouterProvider router={router} />
       <SkillStatusBar />
-      <Toaster theme={theme} />
+      <Toaster theme={theme} position="top-center" />
     </>
   );
 }

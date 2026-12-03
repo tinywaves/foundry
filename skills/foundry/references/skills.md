@@ -113,6 +113,34 @@ Markdown body starts empty. The name matches the directory. Writes use Foundry
 storage transactions and interrupted writes are recovered. POSIX directories
 and files use `0700` and `0600` permissions.
 
+## Import from a local path
+
+```bash
+foundry skills create local ./my-skill
+foundry skills create local ./collection.zip
+foundry skills create local ./example.skill
+```
+
+Pass one source path, absolute or relative to the current directory. The CLI
+reads it directly without opening a picker or starting the Web server. The
+same service and validation as Web import apply:
+
+- A folder must contain `SKILL.md` directly at its root; its whole tree is one Skill.
+- An archive with root `SKILL.md` is one Skill. Otherwise, only its immediate
+  child folders are candidates; each must have its own root `SKILL.md`.
+- Metadata `name` determines the destination under `~/.foundry/skill`.
+  Existing destinations are never overwritten. Standalone `.md` files are rejected.
+- In archive collection mode, invalid or conflicting candidates are skipped;
+  other candidates continue. The CLI does not search deeper for Skills.
+
+Success prints `{ "imported": [...], "skipped": [...] }`. Imported items are
+Skills with `name`, `description`, and Markdown `content`; skipped items have
+`source`, `code`, and `message`. Partial or all-skipped collection results exit
+with code 0; callers must inspect both arrays. An invalid single source or
+unreadable/corrupt archive prints the JSON error envelope on stderr and exits
+with code 1. Original files, resources, extra metadata, and empty directories
+are preserved. Import does not assign Skills to agents.
+
 ## Edit metadata
 
 ```bash
@@ -206,8 +234,8 @@ for filesystem behavior and official agent references.
   indicate an invalid `--file` path. Operation errors use the JSON error
   envelope on stderr and exit with code 1.
 
-`manual` is currently the only implemented creation source. Local and URL
-import menu entries are UI placeholders. Creation does not distribute the Skill;
+CLI creation supports `manual` and `local`. The Web UI also supports local
+import; URL import remains a placeholder. Creation does not distribute the Skill;
 editing refreshes assigned agent links. Skill sources and assignments are
 included in version-3 encrypted backups with complete source files and resources.
 Import replaces source files first; Agent configuration is applied only by the
@@ -215,6 +243,48 @@ subsequent Web choice or CLI `--apply-agents`. Declining clears saved assignment
 and preserves external links. See [Backups](backups.md).
 
 ## Web UI
+
+Use **New skill → Import from local** to open
+a native picker on the computer running Foundry. Select
+one folder or one `.skill` / `.zip` archive. Standalone Markdown files and
+multiple selection are not supported.
+
+- A selected folder must contain `SKILL.md` directly at its root. The complete
+  folder is one Skill; its children are resources, not additional candidates.
+- An archive with root `SKILL.md` is one Skill. Its frontmatter `name` determines
+  the destination directory, independent of the archive filename.
+- An archive without root `SKILL.md` checks each immediate child folder as a
+  separate candidate. Each must contain its own root `SKILL.md`. Invalid or
+  conflicting candidates are skipped and processing continues. Discovery never
+  descends to grandchildren; root files are ignored in this mode.
+
+Each accepted candidate is copied into `<home>/.foundry/skill/<name>`, using the
+same name/description rules as manual creation. Original Markdown, extra
+metadata, binary resources, and empty directories are preserved. Node reads
+the source directly; file contents never pass through the browser.
+
+Import validates each candidate before writing it. Invalid UTF-8/frontmatter,
+unsafe or duplicate paths, and symbolic links are rejected. Archive corruption,
+unsafe archive paths, or archive-wide limits abort the request before any import.
+Sources support at most 5,000 entries and 32 MiB of expanded file contents;
+Skill paths support 32 levels and `SKILL.md` is limited to 2 MiB. An occupied
+destination is never overwritten. Each accepted Skill uses its own recovery
+transaction; rejected candidates do not undo other successful imports. Import
+does not assign Skills to agents.
+
+`POST /api/skills/import/local` accepts JSON `{ "path": "/absolute/source/path" }`.
+It returns `{ imported: Skill[], skipped: [{ source, code, message }] }` with
+HTTP 201 when any Skill was imported, or HTTP 200 when every candidate was
+skipped. A source with no candidates is invalid. Missing/unreadable sources use
+`SKILL_IMPORT_READ_FAILED` (400). Single-Skill validation errors use
+`INVALID_SKILL_IMPORT` (400), size errors use `SKILL_IMPORT_TOO_LARGE` (413), and
+occupied names use `SKILL_NAME_CONFLICT` (409). In archive collection mode,
+candidate validation and conflict errors appear in `skipped` instead.
+
+The Web UI shows imported/skipped counts and skipped folder names. One successful
+Skill with no skipped items opens its detail page; collections and partial
+results stay in the refreshed library list. Cancelling the picker sends no
+business request.
 
 At `#/library/skills`, select **New skill → Create manually**, enter the same
 metadata, and submit. Success opens `#/library/skills/<name>`. The detail page

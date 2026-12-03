@@ -45,6 +45,7 @@ interface Change {
   createDirectory?: true;
   removeEntry?: true;
   tree?: StorageTreeEntry[];
+  bytes?: string;
 }
 interface Journal {
   changes: Change[];
@@ -326,6 +327,15 @@ export class FoundryStorage {
       }
       const filename = path.resolve(this.path, change.file);
       const relative = path.relative(this.path, filename);
+      if (change.bytes !== undefined) {
+        if (!isSkillEntryFilename(relative) || typeof change.bytes !== 'string'
+          || Object.keys(change).some((key) => !['file', 'bytes'].includes(key))) {
+          throw new Error('Invalid skill file journal');
+        }
+        this.assertLocalSkillPath(filename);
+        writeBytesAtomic(filename, Buffer.from(change.bytes, 'base64'));
+        continue;
+      }
       if (change.createDirectory || change.removeEntry) {
         if (!isSkillEntryFilename(relative) || change.value !== undefined || change.text !== undefined
           || change.moveTo !== undefined || change.removeDirectory || (change.createDirectory && change.removeEntry)) {
@@ -608,6 +618,14 @@ export class FoundryStorage {
     }
     this.assertLocalSkillPath(filename);
     this.directoryChanges.push({ file: path.relative(this.path, filename), createDirectory: true });
+  }
+
+  putSkillFile(filename: string, contents: string): void {
+    if (!this.directoryChanges) {
+      throw new Error('Storage writes require a transaction');
+    }
+    this.assertLocalSkillPath(filename);
+    this.directoryChanges.push({ file: path.relative(this.path, filename), bytes: contents });
   }
 
   removeSkillEntry(filename: string): void {

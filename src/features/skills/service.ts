@@ -1,11 +1,12 @@
-import type { AgentRecord, CreateSkillInput, Skill, SkillAssignment, SkillAssignments, SkillFileNode, SkillDetail } from '@dhzh/foundry-shared';
+import type { AgentRecord, CreateSkillInput, ImportSkillsResult, Skill, SkillAssignment, SkillAssignments, SkillFileNode, SkillDetail } from '@dhzh/foundry-shared';
 
 import type { FoundryStorage } from '../../storage/store';
 import { defaultAgentRecord } from '../agents/repository';
 import { SkillAgentNotFoundError } from '../../agents/skill-links';
-import { parseCreateSkillInput, parseSaveSkillFilesInput, SkillInputError, SkillNotFoundError } from './contracts';
+import { invalidSkillImport, parseCreateSkillInput, parseImportSkillInput, parseSaveSkillFilesInput, validateLocalSkill, SkillFileError, SkillNameConflictError, SkillInputError, SkillNotFoundError } from './contracts';
 import { SkillsRepository } from './repository';
 import { SkillFiles } from './files';
+import { readLocalSkills } from './local-import';
 
 export class SkillsService {
   private readonly repository: SkillsRepository;
@@ -76,6 +77,30 @@ export class SkillsService {
 
   create(input: CreateSkillInput): Skill {
     return this.repository.create(parseCreateSkillInput(input));
+  }
+
+  async importLocal(input: unknown): Promise<ImportSkillsResult> {
+    const source = parseImportSkillInput(input);
+    const { isBatch, candidates } = await readLocalSkills(source.path);
+    if (candidates.length === 0) {
+      invalidSkillImport('The archive contains no skill folders at the first level');
+    }
+    const result: ImportSkillsResult = { imported: [], skipped: [] };
+    for (const candidate of candidates) {
+      try {
+        if (candidate.hasUnsupportedEntries) {
+          invalidSkillImport('The skill contains symbolic links or unsupported entries');
+        }
+        const { skill, entries } = validateLocalSkill({ entries: candidate.entries });
+        result.imported.push(this.repository.import(skill, entries));
+      } catch (error) {
+        if (!isBatch || !(error instanceof SkillFileError || error instanceof SkillInputError || error instanceof SkillNameConflictError)) {
+          throw error;
+        }
+        result.skipped.push({ source: candidate.source, code: error.code, message: error.message });
+      }
+    }
+    return result;
   }
 
   get(name: string): Skill {

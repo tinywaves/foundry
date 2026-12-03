@@ -11,6 +11,7 @@ import { watchSettings } from '../features/settings/watch';
 import { FoundryEventHub } from '../events/hub';
 import type { FoundryStorage } from '../storage/index';
 import type { ApiAppOptions } from './api';
+import { FilePickerService } from '../features/file-picker/service';
 
 export interface FoundryFeatureServices {
   agentsService: AgentsService;
@@ -21,6 +22,7 @@ export interface FoundryFeatureServices {
   settingsService: SettingsService;
   settingsSkillCopyService: BundledSkillCopyService;
   skillsService: SkillsService;
+  filePickerService: FilePickerService;
 }
 
 export interface ServerRuntime {
@@ -40,6 +42,7 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
   const settingsService = new SettingsService(storage);
   const settingsSkillCopyService = new BundledSkillCopyService();
   const skillsService = new SkillsService(storage);
+  const filePickerService = new FilePickerService();
   const services: FoundryFeatureServices = {
     agentsService,
     dataExportService,
@@ -49,6 +52,7 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
     settingsService,
     settingsSkillCopyService,
     skillsService,
+    filePickerService,
   };
 
   let stopWatching: (() => void) | undefined;
@@ -63,6 +67,7 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
       settingsService,
       settingsSkillCopyService,
       skillsService,
+      filePickerService,
       eventHub,
     },
     start() {

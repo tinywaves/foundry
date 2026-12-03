@@ -6,3 +6,4 @@ export * from './events';
 export type * from './instructions';
 export * from './skill-copy';
 export * from './skills';
+export type * from './file-picker';

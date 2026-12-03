@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { SkillAgentNotFoundError, SkillLinkConflictError } from '../../agents/skill-links';
 
 import {
@@ -15,6 +16,17 @@ import type { SkillsService } from './service';
 
 export function createSkillRoutes(service: SkillsService): Hono {
   const app = new Hono();
+  app.post('/import/local', bodyLimit({
+    maxSize: 16 * 1024,
+    onError: (c) => c.json({ error: { code: 'INVALID_SKILL_IMPORT', message: 'Import requires a local source path' } }, 400),
+  }), async (c) => {
+    try {
+      const result = await service.importLocal(await readInput(c));
+      return c.json(result, result.imported.length > 0 ? 201 : 200);
+    } catch (error) {
+      return skillError(c, error);
+    }
+  });
   app.get('/agents/assignments', (c) => c.json(service.assignments()));
   app.put('/:name/agents/:id', async (c) => {
     try {

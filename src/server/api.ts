@@ -20,6 +20,8 @@ import { DataExportService } from '../features/data-export/service';
 import { createDataExportRoutes } from '../features/data-export/routes';
 import { DataImportService } from '../features/data-import/service';
 import { createDataImportRoutes } from '../features/data-import/routes';
+import { FilePickerService } from '../features/file-picker/service';
+import { createFilePickerRoutes } from '../features/file-picker/routes';
 
 export interface ApiAppOptions {
   agentsService?: AgentsService;
@@ -31,6 +33,7 @@ export interface ApiAppOptions {
   settingsSkillCopyService?: BundledSkillCopyService;
   skillsService?: SkillsService;
   eventHub?: FoundryEventHub;
+  filePickerService?: FilePickerService;
 }
 
 export function isApiPath(path: string): boolean {
@@ -62,6 +65,7 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
   if (options.eventHub) {
     app.route('/api/events', createEventRoutes(options.eventHub));
   }
+  app.route('/api/file-picker', createFilePickerRoutes(options.filePickerService ?? new FilePickerService()));
   app.route(
     '/api/data-import',
     createDataImportRoutes(options.dataImportService ?? new DataImportService(storage), () => {

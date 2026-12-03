@@ -46,6 +46,17 @@ export interface UpdateSkillAssignmentInput {
 }
 
 export const SKILL_FILE_MAX_BYTES = 2 * 1024 * 1024;
+export const SKILL_IMPORT_MAX_BYTES = 32 * 1024 * 1024;
+export const SKILL_IMPORT_MAX_ENTRIES = 5000;
+
+export interface ImportSkillInput {
+  path: string;
+}
+
+export interface ImportSkillsResult {
+  imported: Skill[];
+  skipped: Array<{ source: string; code: string; message: string }>;
+}
 
 export function isSkillEntryPath(value: string): boolean {
   return value.length > 0 && value.length <= 1024 && value.split('/').every((segment) =>

@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { lstat, mkdtemp, readFile, readdir, readlink, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import { Buffer } from 'node:buffer';
+import { lstat, mkdir, mkdtemp, readFile, readdir, readlink, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -13,6 +14,33 @@ import {
 } from '../src/features/agents/document';
 
 const { join } = path;
+it('imports a local skill folder through the CLI using a path resolved from cwd', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-local-skill-'));
+  stubHome(directory);
+  try {
+    const source = join(directory, 'source');
+    await mkdir(join(source, 'empty'), { recursive: true });
+    const markdown = '---\nname: local-cli\ndescription: Local CLI import\nlicense: MIT\n---\n# Body\n';
+    await writeFile(join(source, 'SKILL.md'), markdown);
+    await writeFile(join(source, 'asset.bin'), new Uint8Array([0, 255, 1]));
+    const relativeSource = path.relative(process.cwd(), source);
+    expect(await runJsonCommand(['skills', 'create', 'local', relativeSource])).toEqual({
+      imported: [{ name: 'local-cli', description: 'Local CLI import', content: '# Body\n' }],
+      skipped: [],
+    });
+    const destination = join(directory, '.foundry/skill/local-cli');
+    expect(await readFile(join(destination, 'SKILL.md'), 'utf8')).toBe(markdown);
+    expect(await readFile(join(destination, 'asset.bin'))).toEqual(Buffer.from([0, 255, 1]));
+    const empty = await lstat(join(destination, 'empty'));
+    expect(empty.isDirectory()).toBe(true);
+    expect(existsSync(join(directory, '.agents'))).toBe(false);
+    expect(existsSync(join(directory, '.claude'))).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 it('prints root help without initializing storage', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-help-'));
   stubHome(directory);

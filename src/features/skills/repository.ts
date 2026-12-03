@@ -4,7 +4,7 @@ import { parse, parseDocument, stringify } from 'yaml';
 import type { CreateSkillInput, Skill } from '@dhzh/foundry-shared';
 import { normalizeSkillName } from '@dhzh/foundry-shared';
 
-import type { FoundryStorage } from '../../storage/store';
+import type { FoundryStorage, StorageTreeEntry } from '../../storage/store';
 import {
   isSkillName,
   parseCreateSkillInput,
@@ -60,6 +60,21 @@ export class SkillsRepository {
         `---\n${stringify(input).trimEnd()}\n---\n`,
       );
       return { ...input, content: '' };
+    });
+  }
+
+  import(skill: Skill, entries: StorageTreeEntry[]): Skill {
+    return this.storage.transaction(() => {
+      this.assertAvailable(skill.name);
+      for (const entry of entries) {
+        const filename = path.join(this.directory(skill.name), ...entry.path.split('/'));
+        if (entry.contents === null) {
+          this.storage.createSkillFolder(filename);
+        } else {
+          this.storage.putSkillFile(filename, entry.contents);
+        }
+      }
+      return skill;
     });
   }
 

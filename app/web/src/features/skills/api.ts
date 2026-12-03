@@ -1,4 +1,4 @@
-import type { CreateSkillInput, Skill, SkillAssignment, SkillAssignments, SkillDetail, SkillFileNode } from '@dhzh/foundry-shared';
+import type { CreateSkillInput, ImportSkillInput, ImportSkillsResult, Skill, SkillAssignment, SkillAssignments, SkillDetail, SkillFileNode } from '@dhzh/foundry-shared';
 
 export class SkillApiError extends Error {
   constructor(readonly code: string, message: string) {
@@ -31,6 +31,14 @@ export function getSkill(name: string, signal?: AbortSignal): Promise<SkillDetai
 
 export function createSkill(input: CreateSkillInput): Promise<Skill> {
   return requestSkillJson('/api/skills', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
+export function importLocalSkill(input: ImportSkillInput): Promise<ImportSkillsResult> {
+  return requestSkillJson('/api/skills/import/local', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(input),

@@ -19,7 +19,7 @@ root route opens Dashboard; opening Settings without a category shows Appearance
 Skills supports manual creation, metadata editing, and deletion from the list,
 with file navigation and a Monaco editor for Skill files on its detail page. The creation CLI action is
 `foundry skills create manual --name hello --description "Use when greeting users."`.
-Each skill lives at `<home>/.foundry/skill/<name>/SKILL.md`. See the
+Each skill lives at `<home>/.foundry/skills/<name>/SKILL.md`. See the
 [Skills reference](skills/foundry/references/skills.md) for metadata rules and scope.
 Use `foundry skills edit <skill> --name ... --description ...` to update metadata
 and `foundry skills delete <skill>` to remove the entire source folder. Edits create or refresh symlinks only in assigned agents’ Skill directories;

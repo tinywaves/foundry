@@ -6,14 +6,14 @@ Settings > Advanced hosts Export and Import. The API uses `POST /api/data-export
 and `POST /api/data-import`; the CLI uses `foundry settings export` and
 `foundry settings import <file>`. Both compose the same feature services.
 
-Version-3 backups contain the supported local files:
+Version-4 backups contain the supported local files:
 
 ```text
 manifest.json
 settings.json
 instructions/<id>.md
-skill/<name>/SKILL.md
-skill/<name>/...resources
+skills/<name>/SKILL.md
+skills/<name>/...resources
 agents/<agent-id>.json
 ```
 
@@ -33,7 +33,7 @@ frontmatter/directory names, registered Agent IDs, and assignment references.
 All referenced instructions and Skills must exist in the backup. Settings are
 normalized with the same defaults used by runtime reads.
 
-After validation, one storage transaction replaces `instructions/`, `skill/`,
+After validation, one storage transaction replaces `instructions/`, `skills/`,
 `agents/`, and settings. Local entries absent from those backed-up trees are
 removed. Source files use their original bytes; settings are normalized. The
 redo journal owns the replacement bytes until completion, including binary
@@ -81,7 +81,7 @@ The CLI defaults to the false branch. `foundry settings import <file>
 ## Archive and compatibility
 
 The `.foundry-backup` AES-256-GCM envelope and scrypt derivation remain unchanged.
-The decrypted ZIP manifest uses format `foundry.data`, archive version `3`, app
+The decrypted ZIP manifest uses format `foundry.data`, archive version `4`, app
 version, creation time, `files` (path, byte length, SHA-256), and `directories`.
 Actual archive entries must exactly match the manifest, including empty folders.
 Paths are restricted to supported roots and local relative paths. Symlink ZIP
@@ -113,7 +113,7 @@ confirmation.
 
 ## Source map
 
-- `packages/shared/src/data-export.ts`: version-3 manifest and legacy payload
+- `packages/shared/src/data-export.ts`: version-4 manifest and legacy payload
 - `src/features/data-export/`: source collection and encryption orchestration
 - `src/features/data-import/`: validation, file replacement, Agent confirmation
 - `src/lib/backup/`: ZIP, checksum, crypto, temporary cleanup

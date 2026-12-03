@@ -133,22 +133,39 @@ export function parseCreateSkillInput(value: unknown): CreateSkillInput {
   return { name, description };
 }
 
-export function invalidSkillImport(message: string): never {
-  throw new SkillFileError('INVALID_SKILL_IMPORT', message, 400);
+export type SkillImportErrorCode
+  = | 'SKILL_IMPORT_INVALID_SOURCE'
+    | 'SKILL_IMPORT_SYMLINK_SOURCE'
+    | 'SKILL_IMPORT_MISSING_SKILL_MD'
+    | 'SKILL_IMPORT_INVALID_METADATA'
+    | 'SKILL_IMPORT_INVALID_PATH'
+    | 'SKILL_IMPORT_DUPLICATE_PATH'
+    | 'SKILL_IMPORT_INVALID_ENCODING'
+    | 'SKILL_IMPORT_UNSUPPORTED_ENTRIES'
+    | 'SKILL_IMPORT_TOO_MANY_ENTRIES'
+    | 'SKILL_IMPORT_SKILL_MD_TOO_LARGE'
+    | 'SKILL_IMPORT_INVALID_ARCHIVE'
+    | 'SKILL_IMPORT_NO_SKILLS';
+
+export function invalidSkillImport(code: SkillImportErrorCode, message: string): never {
+  throw new SkillFileError(code, message, 400);
 }
 
 export function parseImportSkillInput(value: unknown): ImportSkillInput {
   if (!value || typeof value !== 'object' || !('path' in value) || typeof value.path !== 'string'
     || !path.isAbsolute(value.path) || value.path.includes('\0')) {
-    invalidSkillImport('path must be an absolute local filesystem path');
+    invalidSkillImport('SKILL_IMPORT_INVALID_SOURCE', 'path must be an absolute local filesystem path');
   }
   return { path: value.path };
 }
 
 export function validateLocalSkill(value: unknown): { skill: Skill; entries: StorageTreeEntry[] } {
   if (!value || typeof value !== 'object' || !('entries' in value) || !Array.isArray(value.entries)
-    || value.entries.length === 0 || value.entries.length > SKILL_IMPORT_MAX_ENTRIES) {
-    invalidSkillImport('Select one skill containing SKILL.md');
+    || value.entries.length === 0) {
+    invalidSkillImport('SKILL_IMPORT_MISSING_SKILL_MD', 'Select one skill containing SKILL.md');
+  }
+  if (value.entries.length > SKILL_IMPORT_MAX_ENTRIES) {
+    invalidSkillImport('SKILL_IMPORT_TOO_MANY_ENTRIES', 'The skill contains too many entries');
   }
   const paths = new Map<string, string | null>();
   const foldedPaths = new Set<string>();
@@ -157,17 +174,17 @@ export function validateLocalSkill(value: unknown): { skill: Skill; entries: Sto
     if (!entry || typeof entry !== 'object' || !('path' in entry) || typeof entry.path !== 'string'
       || !isSkillEntryPath(entry.path) || entry.path.split('/').length > 32
       || !('contents' in entry) || (entry.contents !== null && typeof entry.contents !== 'string')) {
-      invalidSkillImport('The skill contains an invalid path or file');
+      invalidSkillImport('SKILL_IMPORT_INVALID_PATH', 'The skill contains an invalid path or file');
     }
     const folded = entry.path.normalize('NFKC').toLowerCase();
     if (foldedPaths.has(folded)) {
-      invalidSkillImport('The skill contains duplicate paths');
+      invalidSkillImport('SKILL_IMPORT_DUPLICATE_PATH', 'The skill contains duplicate paths');
     }
     foldedPaths.add(folded);
     if (entry.contents !== null) {
       if (entry.contents.length > Math.ceil(SKILL_IMPORT_MAX_BYTES / 3) * 4
         || Buffer.from(entry.contents, 'base64').toString('base64') !== entry.contents) {
-        invalidSkillImport('Invalid file encoding');
+        invalidSkillImport('SKILL_IMPORT_INVALID_ENCODING', 'Invalid file encoding');
       }
       size += Buffer.from(entry.contents, 'base64').length;
       if (size > SKILL_IMPORT_MAX_BYTES) {
@@ -182,27 +199,27 @@ export function validateLocalSkill(value: unknown): { skill: Skill; entries: Sto
     for (let length = 1; length < segments.length; length++) {
       const parent = segments.slice(0, length).join('/');
       if (paths.has(parent) && paths.get(parent) !== null) {
-        invalidSkillImport('A file occupies a parent directory');
+        invalidSkillImport('SKILL_IMPORT_INVALID_PATH', 'A file occupies a parent directory');
       }
     }
   }
   const primary = entries.find((entry) => entry.path === 'SKILL.md');
   if (primary?.contents == null) {
-    invalidSkillImport('The skill root must contain SKILL.md');
+    invalidSkillImport('SKILL_IMPORT_MISSING_SKILL_MD', 'The skill root must contain SKILL.md');
   }
   const bytes = Buffer.from(primary.contents, 'base64');
   if (bytes.length > SKILL_FILE_MAX_BYTES) {
-    invalidSkillImport('SKILL.md must be at most 2 MiB');
+    throw new SkillFileError('SKILL_IMPORT_SKILL_MD_TOO_LARGE', 'SKILL.md must be at most 2 MiB', 413);
   }
   try {
     const markdown = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
     const match = (/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u).exec(markdown);
     if (!match || markdown.includes('\0')) {
-      invalidSkillImport('SKILL.md must contain valid YAML frontmatter');
+      invalidSkillImport('SKILL_IMPORT_INVALID_METADATA', 'SKILL.md must contain valid YAML frontmatter');
     }
     const metadata = parseCreateSkillInput(parse(match[1]));
     return { skill: { ...metadata, content: markdown.slice(match[0].length) }, entries };
   } catch {
-    invalidSkillImport('SKILL.md must be UTF-8 Markdown with a valid name and description in YAML frontmatter');
+    invalidSkillImport('SKILL_IMPORT_INVALID_METADATA', 'SKILL.md must be UTF-8 Markdown with a valid name and description in YAML frontmatter');
   }
 }

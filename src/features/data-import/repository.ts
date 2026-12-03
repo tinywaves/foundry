@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { AgentRecord, FoundryData } from '@dhzh/foundry-shared';
 
 import type { FoundryStorage } from '../../storage/store';
+import { STORAGE_DIRECTORIES, STORAGE_TREE_DIRECTORIES } from '../../storage/directories';
 import { defaultAgentRecord } from '../agents/repository';
 import {
   listInstructions,
@@ -50,19 +51,19 @@ export function replaceImportedData(storage: FoundryStorage, data: FoundryData):
 }
 
 function instructionPath(id: string): string {
-  return path.join('instructions', `${id}.md`);
+  return path.join(STORAGE_DIRECTORIES.instructions, `${id}.md`);
 }
 
 export function replaceImportedFiles(storage: FoundryStorage, data: ImportedFiles): string {
   return storage.transaction(() => {
-    for (const root of ['instructions', 'skill', 'agents'] as const) {
+    for (const root of STORAGE_TREE_DIRECTORIES) {
       storage.replaceTree(root, data.entries.filter((entry) => entry.path.startsWith(`${root}/`) && entry.path !== `${root}/`).map((entry) => ({
         path: entry.path.slice(root.length + 1).replace(/\/$/u, ''),
         contents: entry.contents?.toString('base64') ?? null,
       })));
     }
     storage.setSettings(data.settings);
-    const records = data.entries.filter((entry) => entry.path.startsWith('agents/') && entry.contents !== null)
+    const records = data.entries.filter((entry) => entry.path.startsWith(`${STORAGE_DIRECTORIES.agents}/`) && entry.contents !== null)
       .map((entry) => JSON.parse(entry.contents!.toString('utf8')) as AgentRecord);
     return revisionOfRecords(records);
   });

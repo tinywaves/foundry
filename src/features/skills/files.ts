@@ -4,6 +4,7 @@ import { isSkillEntryPath, SKILL_FILE_MAX_BYTES } from '@dhzh/foundry-shared';
 import type { SkillFileNode } from '@dhzh/foundry-shared';
 
 import type { FoundryStorage } from '../../storage/store';
+import { STORAGE_DIRECTORIES } from '../../storage/directories';
 import { SkillFileError, SkillNotFoundError } from './contracts';
 import type { SkillsRepository } from './repository';
 
@@ -18,7 +19,7 @@ export class SkillFiles {
     if (!this.skills.get(name)) {
       throw new SkillNotFoundError(name);
     }
-    const root = path.join(this.storage.path, 'skill', name);
+    const root = path.join(this.storage.path, STORAGE_DIRECTORIES.skills, name);
     if (!lstatSync(root).isDirectory() || lstatSync(root).isSymbolicLink()
       || lstatSync(path.dirname(root)).isSymbolicLink()) {
       throw new SkillFileError('INVALID_SKILL_FILE_PATH', 'Skill source must be a local directory', 400);

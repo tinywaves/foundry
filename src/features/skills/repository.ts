@@ -5,6 +5,7 @@ import type { CreateSkillInput, Skill } from '@dhzh/foundry-shared';
 import { normalizeSkillName } from '@dhzh/foundry-shared';
 
 import type { FoundryStorage, StorageTreeEntry } from '../../storage/store';
+import { STORAGE_DIRECTORIES } from '../../storage/directories';
 import {
   isSkillName,
   parseCreateSkillInput,
@@ -22,7 +23,7 @@ export class SkillsRepository {
     if (!isSkillName(name)) {
       throw new Error('Invalid skill directory name');
     }
-    return path.join(this.storage.path, 'skill', name);
+    return path.join(this.storage.path, STORAGE_DIRECTORIES.skills, name);
   }
 
   private assertSourceDirectory(name: string): void {
@@ -170,7 +171,7 @@ export class SkillsRepository {
     return this.storage.transaction(() => {
       let names: string[];
       try {
-        names = readdirSync(path.join(this.storage.path, 'skill'), { withFileTypes: true })
+        names = readdirSync(path.join(this.storage.path, STORAGE_DIRECTORIES.skills), { withFileTypes: true })
           .filter((entry) => entry.isDirectory() && isSkillName(entry.name))
           .map((entry) => entry.name);
       } catch (error) {

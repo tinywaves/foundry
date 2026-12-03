@@ -187,7 +187,7 @@ foundry settings set language zh-CN
 | --- | --- |
 | `<home>/.foundry/settings.json` | Normalized application settings |
 | `<home>/.foundry/instructions/<id>.md` | One Markdown instruction per file |
-| `<home>/.foundry/skill/<name>/SKILL.md` | One skill directory with YAML metadata and a Markdown body |
+| `<home>/.foundry/skills/<name>/SKILL.md` | One skill directory with YAML metadata and a Markdown body |
 | `<home>/.foundry/agents/<agent-id>.json` | Assignment order and enabled state per agent |
 | `~/.codex/AGENTS.md` | ChatGPT instruction file managed by Foundry |
 | `~/.claude/CLAUDE.md` | Claude Code instruction file managed by Foundry |

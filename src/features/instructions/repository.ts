@@ -5,12 +5,12 @@ import { parse, stringify } from 'yaml';
 import type { CreateInstructionInput, Instruction } from '@dhzh/foundry-shared';
 
 import type { FoundryStorage } from '../../storage/store';
+import { STORAGE_DIRECTORIES } from '../../storage/directories';
 import {
   INSTRUCTION_ID_PATTERN,
   INSTRUCTION_NAME_MAX_LENGTH,
 } from './contracts';
 
-const INSTRUCTIONS_DIRECTORY = 'instructions';
 const INSTRUCTION_FILE_SUFFIX = '.md';
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
 
@@ -209,7 +209,7 @@ function readTimestamp(value: unknown): number {
 }
 
 function instructionsDirectory(storage: FoundryStorage): string {
-  return path.join(storage.path, INSTRUCTIONS_DIRECTORY);
+  return path.join(storage.path, STORAGE_DIRECTORIES.instructions);
 }
 
 function instructionPath(storage: FoundryStorage, id: string): string {

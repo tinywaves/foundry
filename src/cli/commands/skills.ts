@@ -4,6 +4,7 @@ import process from 'node:process';
 import { defineCommand } from 'citty';
 
 import { parseSaveSkillFilesInput, SkillInputError } from '../../features/skills/contracts';
+import { STORAGE_DIRECTORIES } from '../../storage/directories';
 import { runCliAction } from '../shared';
 
 const skillArgument = {
@@ -15,7 +16,7 @@ const skillArgument = {
 const manual = defineCommand({
   meta: {
     name: 'manual',
-    description: 'Create skill metadata with an empty Markdown body in ~/.foundry/skill/<name>/SKILL.md',
+    description: `Create skill metadata with an empty Markdown body in ~/.foundry/${STORAGE_DIRECTORIES.skills}/<name>/SKILL.md`,
   },
   args: {
     name: {

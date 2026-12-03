@@ -47,7 +47,7 @@ it('returns only the selected absolute path; a separate business request imports
     body: JSON.stringify({ path: source }),
   });
   expect(imported.status).toBe(201);
-  expect(await readFile(path.join(storage.path, 'skill/selected/SKILL.md'), 'utf8')).toBe(markdown);
+  expect(await readFile(path.join(storage.path, 'skills/selected/SKILL.md'), 'utf8')).toBe(markdown);
 });
 
 it('treats cancelling as a successful empty selection', async () => {

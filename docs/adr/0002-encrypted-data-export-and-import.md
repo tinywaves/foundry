@@ -8,7 +8,7 @@ and staged import previews. Those services and routes have been removed. Their
 behavior is historical, not a compatibility promise for the current import flow.
 
 Current export and import use separate data-export and data-import features,
-`foundry.data` version 3 (with version-2 import compatibility), direct transactional replacement, and shared archive
+`foundry.data` version 4 (with version-2 import compatibility), direct transactional replacement, and shared archive
 and encryption utilities. The AES-256-GCM envelope is preserved. CLI entry points
 are `foundry settings export` and `foundry settings import`; there is no root
 `data-transfer` command group.

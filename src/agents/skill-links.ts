@@ -5,6 +5,7 @@ import { isValidSkillName } from '@dhzh/foundry-shared';
 import type { SkillAgent } from '@dhzh/foundry-shared';
 
 import { syncDirectory } from '../storage/files';
+import { STORAGE_DIRECTORIES } from '../storage/directories';
 import { agentRegistry, displayHomePath, resolveHomePath } from './registry';
 import type { AgentRegistry } from './registry';
 
@@ -44,7 +45,7 @@ export class AgentSkillLinks {
     if (name !== name.trim() || !isValidSkillName(name)) {
       throw new Error('Invalid agent skill link name');
     }
-    return path.resolve(this.libraryRoot, 'skill', name);
+    return path.resolve(this.libraryRoot, STORAGE_DIRECTORIES.skills, name);
   }
 
   private destinations(change: SkillLinkChange) {

@@ -46,11 +46,11 @@ async function setup() {
   skills.create({ name: 'second', description: 'Second skill' });
   skills.setAssignment('first', 'chatgpt', true);
   skills.setAssignment('second', 'claude-code', true);
-  const skillFile = path.join(source.path, 'skill', 'first', 'SKILL.md');
+  const skillFile = path.join(source.path, 'skills', 'first', 'SKILL.md');
   await writeFile(skillFile, '---\nname: first\ndescription: First skill\nmetadata:\n  preserved: true\n---\n\n# Exact body\r\n');
-  await mkdir(path.join(source.path, 'skill', 'first', 'empty'), { recursive: true });
+  await mkdir(path.join(source.path, 'skills', 'first', 'empty'), { recursive: true });
   const binary = Buffer.alloc(2 * 1024 * 1024 + 1, 0x82);
-  await writeFile(path.join(source.path, 'skill', 'first', 'image.bin'), binary);
+  await writeFile(path.join(source.path, 'skills', 'first', 'image.bin'), binary);
   const exported = await new DataExportService(source).createExport('backup-password');
   const backup = path.join(directory, 'backup.foundry-backup');
   await writeFile(backup, exported.contents);
@@ -97,13 +97,13 @@ it('restores raw files, binary resources and empty folders without writing exter
   expect(await readFile(agentFile, 'utf8')).toBe(beforeDocument);
   const importedLink = await lstat(firstLink);
   expect(importedLink.ino).toBe(beforeLink.ino);
-  expect(await readlink(oldLink)).toBe(path.join(target.path, 'skill', 'old'));
-  expect(existsSync(path.join(target.path, 'skill', 'old'))).toBe(false);
-  expect(await readFile(path.join(target.path, 'skill', 'first', 'SKILL.md'))).toEqual(await readFile(context.skillFile));
+  expect(await readlink(oldLink)).toBe(path.join(target.path, 'skills', 'old'));
+  expect(existsSync(path.join(target.path, 'skills', 'old'))).toBe(false);
+  expect(await readFile(path.join(target.path, 'skills', 'first', 'SKILL.md'))).toEqual(await readFile(context.skillFile));
   const importedInstructionFile = path.join(target.path, 'instructions', path.basename(context.instructionFile));
   expect(await readFile(importedInstructionFile)).toEqual(await readFile(context.instructionFile));
-  expect(await readFile(path.join(target.path, 'skill', 'first', 'image.bin'))).toEqual(context.binary);
-  const emptyFolder = await lstat(path.join(target.path, 'skill', 'first', 'empty'));
+  expect(await readFile(path.join(target.path, 'skills', 'first', 'image.bin'))).toEqual(context.binary);
+  const emptyFolder = await lstat(path.join(target.path, 'skills', 'first', 'empty'));
   expect(emptyFolder.isDirectory()).toBe(true);
   expect(target.all('agents')).toEqual(source.all('agents'));
   const completion = await complete(imported, false);
@@ -121,7 +121,7 @@ it('restores raw files, binary resources and empty folders without writing exter
   if (process.platform === 'win32') {
     return;
   }
-  const binaryFile = await lstat(path.join(target.path, 'skill', 'first', 'image.bin'));
+  const binaryFile = await lstat(path.join(target.path, 'skills', 'first', 'image.bin'));
   expect(binaryFile.mode & 0o777).toBe(0o600);
   expect(emptyFolder.mode & 0o777).toBe(0o700);
 });
@@ -148,8 +148,8 @@ it('applies imported configuration only after confirmation, preflights conflicts
   expect(document).toContain('User text before');
   expect(document).toContain('User text after');
   expect(document.match(/<!-- foundry:instructions:start -->/gu)).toHaveLength(1);
-  expect(await readlink(firstLink)).toBe(path.join(target.path, 'skill', 'first'));
-  expect(await readlink(occupied)).toBe(path.join(target.path, 'skill', 'second'));
+  expect(await readlink(firstLink)).toBe(path.join(target.path, 'skills', 'first'));
+  expect(await readlink(occupied)).toBe(path.join(target.path, 'skills', 'second'));
   await expect(lstat(oldLink)).rejects.toMatchObject({ code: 'ENOENT' });
   expect(await readFile(unrelated, 'utf8')).toBe('Keep user file');
 });
@@ -186,7 +186,7 @@ it('replays an interrupted raw-file replacement including binary data and preser
     spy.mockRestore();
   }
   expect(hasFailed).toBe(true);
-  expect(await readFile(path.join(target.path, 'skill', 'first', 'image.bin'))).toEqual(binary);
+  expect(await readFile(path.join(target.path, 'skills', 'first', 'image.bin'))).toEqual(binary);
   expect(existsSync(path.join(target.path, '.transaction.json'))).toBe(false);
   expect(await readFile(agentFile, 'utf8')).toBe(beforeDocument);
 });
@@ -214,7 +214,7 @@ it('recovers interrupted Apply without duplicating managed blocks or losing assi
   const document = await readFile(agentFile, 'utf8');
   expect(document).toContain('# Imported instruction');
   expect(document.match(/<!-- foundry:instructions:start -->/gu)).toHaveLength(1);
-  expect(await readlink(firstLink)).toBe(path.join(target.path, 'skill', 'first'));
+  expect(await readlink(firstLink)).toBe(path.join(target.path, 'skills', 'first'));
   expect(target.get('agents', 'chatgpt')?.skills?.skillNames).toEqual(['first']);
   expect(existsSync(path.join(target.path, '.transaction.json'))).toBe(false);
 });
@@ -223,24 +223,24 @@ it('rejects source symlinks instead of exporting a backup with missing resources
   const { source, directory } = await setup();
   const outside = path.join(directory, 'outside');
   await writeFile(outside, 'Outside resource');
-  await symlink(outside, path.join(source.path, 'skill', 'first', 'linked'));
+  await symlink(outside, path.join(source.path, 'skills', 'first', 'linked'));
   await expect(new DataExportService(source).createExport('password')).rejects.toThrow('supported local files');
 });
 
-it('rejects invalid version-3 paths, manifest entries, frontmatter and assignment references before replacing local files', async () => {
+it('rejects invalid version-4 paths, manifest entries, frontmatter and assignment references before replacing local files', async () => {
   const { directory, source, target, service, agentFile, beforeDocument } = await setup();
   const original = readExportFiles(source);
   const previousSettings = target.readSettings();
   const previousAgents = target.all('agents');
   const changes: Array<(entries: BackupEntry[]) => void> = [
     (entries) => {
-      entries.push({ path: 'skill/first/../escaped', contents: Buffer.from('invalid') });
+      entries.push({ path: 'skills/first/../escaped', contents: Buffer.from('invalid') });
     },
     (entries) => {
-      entries.push({ path: 'skill/first/image.bin', contents: Buffer.from('duplicate') });
+      entries.push({ path: 'skills/first/image.bin', contents: Buffer.from('duplicate') });
     },
     (entries) => {
-      entries.find((entry) => entry.path === 'skill/first/SKILL.md')!.contents = Buffer.from('---\nname: different\ndescription: invalid\n---\n');
+      entries.find((entry) => entry.path === 'skills/first/SKILL.md')!.contents = Buffer.from('---\nname: different\ndescription: invalid\n---\n');
     },
     (entries) => {
       const entry = entries.find((entry) => entry.path === 'agents/chatgpt.json')!;
@@ -252,7 +252,7 @@ it('rejects invalid version-3 paths, manifest entries, frontmatter and assignmen
       entries.splice(entries.findIndex((entry) => entry.path === 'settings.json'), 1);
     },
     (entries) => {
-      entries.splice(entries.findIndex((entry) => entry.path === 'skill/first/'), 1);
+      entries.splice(entries.findIndex((entry) => entry.path === 'skills/first/'), 1);
     },
   ];
   for (const [index, change] of changes.entries()) {
@@ -271,7 +271,7 @@ it('rejects invalid version-3 paths, manifest entries, frontmatter and assignmen
     }
     const manifest = {
       format: 'foundry.data',
-      archiveVersion: 3,
+      archiveVersion: 4,
       files: entries.filter((entry) => entry.contents !== null).map((entry) => ({ path: entry.path, bytes: entry.contents!.byteLength, sha256: backupChecksum(entry.contents!) })),
       directories: entries.filter((entry) => entry.contents === null).map((entry) => entry.path),
     };

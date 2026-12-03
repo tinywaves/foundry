@@ -171,7 +171,7 @@ Foundry explicitly updates or removes matching links in registered agent
 directories with the source change. It preserves unrelated entries and does not
 search arbitrary locations or aliases. Description edits also refresh each
 assigned agent’s link even though the source path stays unchanged. The current
-source location is `.foundry/skill/<name>`.
+source location is `.foundry/skills/<name>`.
 
 ## Assignment storage
 

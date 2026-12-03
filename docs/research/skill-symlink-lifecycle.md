@@ -135,7 +135,7 @@ distribute supporting files.
 
 ## Foundry integration after the research
 
-Sources live at `<home>/.foundry/skill/<name>`. The later implementation follows
+Sources live at `<home>/.foundry/skills/<name>`. The later implementation follows
 the user's requested registry-based policy:
 
 - Creation remains local. Agent records persist `skills.skillNames`; existing

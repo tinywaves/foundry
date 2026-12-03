@@ -19,14 +19,14 @@ export async function readLocalSkills(source: string): Promise<{ isBatch: boolea
   try {
     const info = await lstat(source);
     if (info.isSymbolicLink()) {
-      invalidSkillImport('Select a skill source, not a symbolic link');
+      invalidSkillImport('SKILL_IMPORT_SYMLINK_SOURCE', 'Select a skill source, not a symbolic link');
     }
     if (info.isFile() && (/\.(?:skill|zip)$/iu).test(source)) {
       assertImportSize(info.size);
       const { entries, unsupported } = await readSkillArchive(source);
       if (entries.some((entry) => entry.path === 'SKILL.md')) {
         if (unsupported.length > 0) {
-          invalidSkillImport('The skill contains symbolic links or unsupported entries');
+          invalidSkillImport('SKILL_IMPORT_UNSUPPORTED_ENTRIES', 'The skill contains symbolic links or unsupported entries');
         }
         return { isBatch: false, candidates: [{ source: path.basename(source), entries }] };
       }
@@ -44,17 +44,20 @@ export async function readLocalSkills(source: string): Promise<{ isBatch: boolea
       };
     }
     if (!info.isDirectory()) {
-      invalidSkillImport('Select a skill folder or a .skill / .zip archive');
+      invalidSkillImport('SKILL_IMPORT_INVALID_SOURCE', 'Select a skill folder or a .skill / .zip archive');
     }
     const entries: StorageTreeEntry[] = [];
     let size = 0;
     const visit = async (filename: string, relative: string): Promise<void> => {
-      if (!isSkillEntryPath(relative) || relative.split('/').length > 32 || entries.length >= SKILL_IMPORT_MAX_ENTRIES) {
-        invalidSkillImport('The skill contains invalid paths or too many entries');
+      if (!isSkillEntryPath(relative) || relative.split('/').length > 32) {
+        invalidSkillImport('SKILL_IMPORT_INVALID_PATH', 'The skill contains an invalid path');
+      }
+      if (entries.length >= SKILL_IMPORT_MAX_ENTRIES) {
+        invalidSkillImport('SKILL_IMPORT_TOO_MANY_ENTRIES', 'The skill contains too many entries');
       }
       const entry = await lstat(filename);
       if (entry.isSymbolicLink() || (!entry.isFile() && !entry.isDirectory())) {
-        invalidSkillImport('Skills must contain only regular files and directories');
+        invalidSkillImport('SKILL_IMPORT_UNSUPPORTED_ENTRIES', 'Skills must contain only regular files and directories');
       }
       if (entry.isDirectory()) {
         entries.push({ path: relative, contents: null });
@@ -69,7 +72,7 @@ export async function readLocalSkills(source: string): Promise<{ isBatch: boolea
         try {
           const current = await file.stat();
           if (!current.isFile()) {
-            invalidSkillImport('Select a regular skill file');
+            invalidSkillImport('SKILL_IMPORT_UNSUPPORTED_ENTRIES', 'Select a regular skill file');
           }
           assertImportSize(size + current.size);
           const chunks: Buffer[] = [];
@@ -91,7 +94,7 @@ export async function readLocalSkills(source: string): Promise<{ isBatch: boolea
     };
     const children = await readdir(source);
     if (!children.includes('SKILL.md')) {
-      invalidSkillImport('The selected folder must contain SKILL.md at its root');
+      invalidSkillImport('SKILL_IMPORT_MISSING_SKILL_MD', 'The selected folder must contain SKILL.md at its root');
     }
     for (const child of children) {
       await visit(path.join(source, child), child);
@@ -124,7 +127,7 @@ async function readSkillArchive(filename: string): Promise<{ entries: StorageTre
       });
     });
   } catch {
-    invalidSkillImport('Select a valid .skill or .zip archive');
+    invalidSkillImport('SKILL_IMPORT_INVALID_ARCHIVE', 'Select a valid .skill or .zip archive');
   }
   const entries: StorageTreeEntry[] = [];
   const unsupported: string[] = [];
@@ -139,7 +142,7 @@ async function readSkillArchive(filename: string): Promise<{ entries: StorageTre
           const file = isDirectory ? entry.fileName.slice(0, -1) : entry.fileName;
           const kind = (entry.externalFileAttributes >>> 16) & 0o17_0000;
           if (entries.length >= SKILL_IMPORT_MAX_ENTRIES) {
-            invalidSkillImport('The archive contains too many files');
+            invalidSkillImport('SKILL_IMPORT_TOO_MANY_ENTRIES', 'The archive contains too many files');
           }
           if (!isSkillEntryPath(file) || ![0, 0o10_0000, 0o04_0000].includes(kind)
             || (kind === 0o04_0000 && !isDirectory) || (kind === 0o10_0000 && isDirectory)) {
@@ -163,7 +166,7 @@ async function readSkillArchive(filename: string): Promise<{ entries: StorageTre
               const buffer = Buffer.from(chunk);
               read += buffer.length;
               if (read > entry.uncompressedSize || read > SKILL_IMPORT_MAX_BYTES) {
-                invalidSkillImport('Invalid archive size');
+                invalidSkillImport('SKILL_IMPORT_INVALID_ARCHIVE', 'Invalid archive size');
               }
               chunks.push(buffer);
             }
@@ -179,7 +182,7 @@ async function readSkillArchive(filename: string): Promise<{ entries: StorageTre
     if (error instanceof SkillFileError) {
       throw error;
     }
-    invalidSkillImport('Unable to read the skill archive');
+    invalidSkillImport('SKILL_IMPORT_INVALID_ARCHIVE', 'Unable to read the skill archive');
   } finally {
     zip.close();
   }

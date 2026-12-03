@@ -21,10 +21,14 @@ import {
 } from './files';
 import { STORAGE_FORMAT_VERSION } from './models';
 import type { Collections } from './models';
+import { isStorageDirectory, STORAGE_DIRECTORIES } from './directories';
+import type { StorageDirectory } from './directories';
 import { getAgentDefinitions } from '../features/agents/definitions';
 import { validateAgentInstructionDocument, writeAgentInstructionDocument } from '../features/agents/external-file';
 
 const COLLECTIONS = ['agents', 'providers'] as const;
+const SKILL_DIRECTORY_PATTERN = new RegExp(String.raw`^${STORAGE_DIRECTORIES.skills}[/\\]([^/\\]+)$`, 'u');
+const INSTRUCTION_FILE_PATTERN = new RegExp(String.raw`^${STORAGE_DIRECTORIES.instructions}[/\\][^/\\]+\.md$`, 'u');
 type Collection = keyof Collections;
 export interface StorageTreeEntry {
   path: string;
@@ -53,15 +57,15 @@ interface Journal {
   agentInstructions?: AgentInstructionChange[];
 }
 function isSkillDirectory(relative: string): boolean {
-  const match = (/^skill[/\\]([^/\\]+)$/u).exec(relative);
+  const match = SKILL_DIRECTORY_PATTERN.exec(relative);
   return Boolean(match && match[1] === match[1].trim() && isValidSkillName(match[1]));
 }
 function isTextFilePath(relative: string): boolean {
-  return (/^instructions[/\\][^/\\]+\.md$/u).test(relative) || isSkillEntryFilename(relative);
+  return INSTRUCTION_FILE_PATTERN.test(relative) || isSkillEntryFilename(relative);
 }
 function isSkillEntryFilename(relative: string): boolean {
   const segments = relative.split(path.sep);
-  return segments[0] === 'skill' && segments.length > 2
+  return segments[0] === STORAGE_DIRECTORIES.skills && segments.length > 2
     && segments[1] === segments[1].trim() && isValidSkillName(segments[1])
     && isSkillEntryPath(segments.slice(2).join('/'));
 }
@@ -107,7 +111,7 @@ export class FoundryStorage {
   }
 
   private collectionPath(collection: Collection): string {
-    return path.join(this.path, collection);
+    return path.join(this.path, collection === 'agents' ? STORAGE_DIRECTORIES.agents : collection);
   }
 
   private recordPath(collection: Collection, id: string): string {
@@ -118,7 +122,7 @@ export class FoundryStorage {
       if (!(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u).test(id)) {
         throw new Error('Invalid agent record ID');
       }
-      return path.join('agents', `${id}.json`);
+      return path.join(STORAGE_DIRECTORIES.agents, `${id}.json`);
     }
     return path.relative(this.path, path.join(this.collectionPath(collection), `${createHash('sha256').update(id).digest('hex')}.json`));
   }
@@ -252,7 +256,7 @@ export class FoundryStorage {
       if (!entry.isFile() || !(/^[a-f0-9]{64}\.json$/u).test(entry.name)) {
         continue;
       }
-      const legacy = path.join('agents', entry.name);
+      const legacy = path.join(STORAGE_DIRECTORIES.agents, entry.name);
       const record = JSON.parse(readFileSync(path.join(this.path, legacy), 'utf8')) as Collections['agents'];
       const destination = this.recordPath('agents', record.id);
       if (entry.name !== `${createHash('sha256').update(record.id).digest('hex')}.json`) {
@@ -399,7 +403,7 @@ export class FoundryStorage {
   }
 
   private validateTree(directory: string, entries: StorageTreeEntry[]): void {
-    if (!['instructions', 'skill', 'agents'].includes(directory) || !Array.isArray(entries)) {
+    if (!isStorageDirectory(directory) || !Array.isArray(entries)) {
       throw new Error('Invalid storage replacement tree');
     }
     const paths = new Map<string, string | null>();
@@ -501,7 +505,7 @@ export class FoundryStorage {
     return structuredClone(row);
   }
 
-  replaceTree(directory: 'instructions' | 'skill' | 'agents', entries: StorageTreeEntry[]): void {
+  replaceTree(directory: StorageDirectory, entries: StorageTreeEntry[]): void {
     if (!this.directoryChanges) {
       throw new Error('Storage writes require a transaction');
     }

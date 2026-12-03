@@ -38,6 +38,25 @@ const options = [
   },
 ] as const;
 
+const importErrorKeys: Record<string, string> = {
+  SKILL_NAME_CONFLICT: 'skills.importNameConflict',
+  SKILL_IMPORT_TOO_LARGE: 'skills.importTooLarge',
+  SKILL_IMPORT_READ_FAILED: 'skills.importReadError',
+  SKILL_IMPORT_INVALID_SOURCE: 'skills.importInvalidSource',
+  SKILL_IMPORT_SYMLINK_SOURCE: 'skills.importSymlinkSource',
+  SKILL_IMPORT_MISSING_SKILL_MD: 'skills.importMissingSkillMd',
+  SKILL_IMPORT_INVALID_METADATA: 'skills.importInvalidMetadata',
+  SKILL_IMPORT_INVALID_PATH: 'skills.importInvalidPath',
+  SKILL_IMPORT_DUPLICATE_PATH: 'skills.importDuplicatePath',
+  SKILL_IMPORT_INVALID_ENCODING: 'skills.importInvalidEncoding',
+  SKILL_IMPORT_UNSUPPORTED_ENTRIES: 'skills.importUnsupportedEntries',
+  SKILL_IMPORT_TOO_MANY_ENTRIES: 'skills.importTooManyEntries',
+  SKILL_IMPORT_SKILL_MD_TOO_LARGE: 'skills.importSkillMdTooLarge',
+  SKILL_IMPORT_INVALID_ARCHIVE: 'skills.importInvalidArchive',
+  SKILL_IMPORT_NO_SKILLS: 'skills.importNoSkills',
+  INVALID_SKILL_INPUT: 'skills.importInvalid',
+};
+
 export function NewSkillMenu({ onCreateManually }: { onCreateManually: () => void }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -55,7 +74,9 @@ export function NewSkillMenu({ onCreateManually }: { onCreateManually: () => voi
                 <li key={item.source} className="wrap-break-word">
                   {item.source}
                   :
-                  {t(item.code === 'SKILL_NAME_CONFLICT' ? 'skills.importSkippedConflict' : 'skills.importSkippedInvalid')}
+                  {t(item.code === 'SKILL_NAME_CONFLICT'
+                    ? 'skills.importSkippedConflict'
+                    : importErrorKeys[item.code] ?? 'skills.importSkippedInvalid')}
                 </li>
               ))}
             </ul>
@@ -69,32 +90,8 @@ export function NewSkillMenu({ onCreateManually }: { onCreateManually: () => voi
       }
     },
     onError: (error) => {
-      const code = error instanceof SkillApiError ? error.code : '';
-      let message = 'skills.importError';
-      switch (code) {
-        case 'SKILL_NAME_CONFLICT': {
-          message = 'skills.nameConflict';
-
-          break;
-        }
-        case 'SKILL_IMPORT_TOO_LARGE': {
-          message = 'skills.importTooLarge';
-
-          break;
-        }
-        case 'INVALID_SKILL_IMPORT':
-        case 'INVALID_SKILL_INPUT': {
-          message = 'skills.importInvalid';
-
-          break;
-        }
-        case 'SKILL_IMPORT_READ_FAILED': {
-          message = 'skills.importReadError';
-          break;
-        }
-      // No default
-      }
-      toast.error(t(message));
+      const message = error instanceof SkillApiError ? importErrorKeys[error.code] : undefined;
+      toast.error(t(message ?? 'skills.importError'));
     },
   });
 

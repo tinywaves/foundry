@@ -16,7 +16,7 @@ async function setup() {
   const service = new SkillsService(storage);
   service.create({ name: 'snapshot', description: 'Whole skill' });
   const app = createApiApp(storage);
-  const root = path.join(storage.path, 'skill', 'snapshot');
+  const root = path.join(storage.path, 'skills', 'snapshot');
   onTestFinished(async () => {
     storage.close();
     await rm(home, { recursive: true, force: true });
@@ -118,9 +118,9 @@ it('recovers a whole-skill journal with folders, changed source and deleted entr
   await writeFile(path.join(root, 'deleted.txt'), 'Old');
   storage.close();
   await writeFile(path.join(storage.path, '.transaction.json'), JSON.stringify({ changes: [
-    { file: 'skill/snapshot/deleted.txt', removeEntry: true },
-    { file: 'skill/snapshot/scripts', createDirectory: true },
-    { file: 'skill/snapshot/scripts/foo.ts', text: 'export const value = 1;\n' },
+    { file: 'skills/snapshot/deleted.txt', removeEntry: true },
+    { file: 'skills/snapshot/scripts', createDirectory: true },
+    { file: 'skills/snapshot/scripts/foo.ts', text: 'export const value = 1;\n' },
   ] }));
   const reopened = openFoundryStorage(storage.path, home);
   onTestFinished(() => reopened.close());

@@ -85,6 +85,7 @@ src/
     |-- index.ts           Default JSON storage initialization
     |-- store.ts           JSON records, process locking and redo recovery
     |-- models.ts          JSON record contracts and format version
+    |-- directories.ts     Storage tree directory registry
     |-- files.ts           Atomic private file writes
     `-- paths.ts           User-home Foundry paths and POSIX permissions
 
@@ -125,7 +126,7 @@ Keep CLI and server responsibilities separate:
   `<home>/.foundry/instructions/<id>.md`. Keep its identity, name, and timestamps
   in YAML frontmatter and its Markdown body unchanged. The filename must match
   the frontmatter ID; do not add a separate instruction index or database.
-- Store each skill in `<home>/.foundry/skill/<name>/SKILL.md`, with `name` and
+- Store each skill in `<home>/.foundry/skills/<name>/SKILL.md`, with `name` and
   `description` in YAML frontmatter and the Markdown body unchanged. Manual
   creation starts with an empty body. The directory name matches the validated
   skill name; an existing directory is a conflict and must not be overwritten.

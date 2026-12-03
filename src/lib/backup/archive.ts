@@ -6,14 +6,20 @@ import yauzl from 'yauzl';
 import type { Entry } from 'yauzl';
 import yazl from 'yazl';
 import { DATA_BACKUP_ENTRY, isSkillEntryPath, isValidSkillName } from '@dhzh/foundry-shared';
+import { STORAGE_DIRECTORIES, STORAGE_TREE_DIRECTORIES } from '../../storage/directories';
 
 const MANIFEST_ENTRY_PATH = 'manifest.json';
+const STORAGE_ENTRY_ROOTS = STORAGE_TREE_DIRECTORIES.map((directory) => `${directory}/`);
+const INSTRUCTION_ENTRY_PATTERN = new RegExp(String.raw`^${STORAGE_DIRECTORIES.instructions}/[a-f0-9-]+\.md$`, 'u');
+const AGENT_ENTRY_PATTERN = new RegExp(String.raw`^${STORAGE_DIRECTORIES.agents}/[a-z0-9-]+\.json$`, 'u');
 export function isBackupEntry(filename: string): boolean {
-  if ([MANIFEST_ENTRY_PATH, DATA_BACKUP_ENTRY, 'settings.json', 'instructions/', 'skill/', 'agents/'].includes(filename) || (/^instructions\/[a-f0-9-]+\.md$/u).test(filename) || (/^agents\/[a-z0-9-]+\.json$/u).test(filename)) {
+  if ([MANIFEST_ENTRY_PATH, DATA_BACKUP_ENTRY, 'settings.json', ...STORAGE_ENTRY_ROOTS].includes(filename)
+    || INSTRUCTION_ENTRY_PATTERN.test(filename)
+    || AGENT_ENTRY_PATTERN.test(filename)) {
     return true;
   }
   const [root, name, ...parts] = filename.replace(/\/$/u, '').split('/');
-  return root === 'skill' && Boolean(name) && name === name.trim() && isValidSkillName(name)
+  return root === STORAGE_DIRECTORIES.skills && Boolean(name) && name === name.trim() && isValidSkillName(name)
     && (parts.length === 0 ? filename.endsWith('/') : isSkillEntryPath(parts.join('/')));
 }
 

@@ -5,6 +5,7 @@ import type { AgentRecord, FoundrySettings } from '@dhzh/foundry-shared';
 
 import type { BackupEntry } from '../../lib/backup/snapshot';
 import { isBackupEntry } from '../../lib/backup/archive';
+import { STORAGE_DIRECTORIES, STORAGE_TREE_DIRECTORIES } from '../../storage/directories';
 import { parseInstructionMarkdown } from '../instructions/repository';
 import { parseCreateSkillInput } from '../skills/contracts';
 import { normalizeSettings } from '../settings/contracts';
@@ -15,6 +16,11 @@ export interface ImportedFiles {
   settings: FoundrySettings;
   agents: AgentRecord[];
 }
+
+const SKILL_ROOT = `${STORAGE_DIRECTORIES.skills}/`;
+const INSTRUCTIONS_ROOT = `${STORAGE_DIRECTORIES.instructions}/`;
+const AGENTS_ROOT = `${STORAGE_DIRECTORIES.agents}/`;
+const SKILL_DIRECTORY_PATTERN = new RegExp(`^${STORAGE_DIRECTORIES.skills}/[^/]+/$`, 'u');
 
 export function parseImportFiles(entries: BackupEntry[]): ImportedFiles {
   const paths = new Set<string>();
@@ -27,13 +33,14 @@ export function parseImportFiles(entries: BackupEntry[]): ImportedFiles {
     paths.add(canonical);
   }
   const settingsFile = entries.find((entry) => entry.path === 'settings.json')?.contents;
-  if (!settingsFile || ['instructions/', 'skill/', 'agents/'].some((root) => entries.every((entry) => entry.path !== root))) {
+  if (!settingsFile || STORAGE_TREE_DIRECTORIES.some((directory) =>
+    entries.every((entry) => entry.path !== `${directory}/`))) {
     throw new DataImportError('INVALID_BACKUP', 'Backup is missing required files or directories');
   }
-  const instructions = entries.filter((entry) => entry.path.startsWith('instructions/') && entry.contents !== null)
+  const instructions = entries.filter((entry) => entry.path.startsWith(INSTRUCTIONS_ROOT) && entry.contents !== null)
     .map((entry) => parseInstructionMarkdown(decodeText(entry.contents!), path.posix.basename(entry.path)));
   const skillNames = new Set<string>();
-  const skillDirectories = entries.filter((entry) => (/^skill\/[^/]+\/$/u).test(entry.path));
+  const skillDirectories = entries.filter((entry) => SKILL_DIRECTORY_PATTERN.test(entry.path));
   for (const directory of skillDirectories) {
     const name = directory.path.split('/', 2)[1];
     const markdown = entries.find((entry) => entry.path === `${directory.path}SKILL.md`)?.contents;
@@ -44,7 +51,7 @@ export function parseImportFiles(entries: BackupEntry[]): ImportedFiles {
     skillNames.add(name);
   }
   for (const entry of entries) {
-    if (entry.path.startsWith('skill/') && entry.path !== 'skill/' && !skillNames.has(entry.path.split('/', 2)[1])) {
+    if (entry.path.startsWith(SKILL_ROOT) && entry.path !== SKILL_ROOT && !skillNames.has(entry.path.split('/', 2)[1])) {
       throw new DataImportError('INVALID_BACKUP', 'Skill source is missing SKILL.md');
     }
     const parts = entry.path.replace(/\/$/u, '').split('/');
@@ -55,7 +62,7 @@ export function parseImportFiles(entries: BackupEntry[]): ImportedFiles {
       }
     }
   }
-  const agents = entries.filter((entry) => entry.path.startsWith('agents/') && entry.contents !== null).map((entry) => {
+  const agents = entries.filter((entry) => entry.path.startsWith(AGENTS_ROOT) && entry.contents !== null).map((entry) => {
     const agent: unknown = JSON.parse(decodeText(entry.contents!));
     if (!agent || typeof agent !== 'object' || !('id' in agent) || `${String(agent.id)}.json` !== path.posix.basename(entry.path)) {
       throw new DataImportError('INVALID_BACKUP', 'Agent ID must match its filename');

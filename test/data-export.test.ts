@@ -78,7 +78,7 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
       archiveVersion: DATA_BACKUP_VERSION,
       appVersion: expect.any(String),
       createdAt: expect.any(String),
-      directories: ['instructions/', 'skill/', 'agents/'],
+      directories: ['instructions/', 'skills/', 'agents/'],
     });
     for (const file of manifest.files) {
       expect(files[file.path].byteLength).toBe(file.bytes);

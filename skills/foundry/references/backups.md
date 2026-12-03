@@ -6,7 +6,7 @@ Foundry can export its supported data to an encrypted `.foundry-backup` archive
 and import such an archive as a complete replacement. Import is destructive and
 does not merge records.
 
-Version-3 archives preserve normalized settings, raw Instruction Markdown,
+Version-4 archives preserve normalized settings, raw Instruction Markdown,
 complete Skill source directories, and Agent JSON configuration. Runtime locks,
 journals, providers, and external Agent files/links are excluded.
 

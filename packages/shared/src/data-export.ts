@@ -3,7 +3,7 @@ import type { Instruction } from './instructions';
 import type { FoundrySettings } from './settings';
 
 export const DATA_BACKUP_FORMAT = 'foundry.data';
-export const DATA_BACKUP_VERSION = 3;
+export const DATA_BACKUP_VERSION = 4;
 export const DATA_BACKUP_ENTRY = 'data/foundry.json';
 
 export interface DataExportInput {

@@ -24,7 +24,7 @@ async function setup() {
   return { home, storage };
 }
 
-it('creates metadata in skill/<name>/SKILL.md and reloads it through the API', async () => {
+it('creates metadata in skills/<name>/SKILL.md and reloads it through the API', async () => {
   const { storage, home } = await setup();
   const app = createApiApp(storage);
   const emptyResponse = await app.request('/api/skills');
@@ -38,7 +38,7 @@ it('creates metadata in skill/<name>/SKILL.md and reloads it through the API', a
   expect(response.status).toBe(201);
   const skill = { name: 'hello', description, content: '' };
   expect(await response.json()).toEqual(skill);
-  const filename = path.join(storage.path, 'skill', 'hello', 'SKILL.md');
+  const filename = path.join(storage.path, 'skills', 'hello', 'SKILL.md');
   const markdown = await readFile(filename, 'utf8');
   const metadata = markdown.slice(4, markdown.lastIndexOf('\n---'));
   expect(parse(metadata)).toEqual({
@@ -46,8 +46,8 @@ it('creates metadata in skill/<name>/SKILL.md and reloads it through the API', a
     description,
   });
   expect(markdown.endsWith('\n---\n')).toBe(true);
-  expect(existsSync(path.join(storage.path, 'skill', 'SKILL.md'))).toBe(false);
-  for (const directory of [path.join(storage.path, 'skill'), path.dirname(filename)]) {
+  expect(existsSync(path.join(storage.path, 'skills', 'SKILL.md'))).toBe(false);
+  for (const directory of [path.join(storage.path, 'skills'), path.dirname(filename)]) {
     const directoryStat = await stat(directory);
     expect(directoryStat.mode & 0o777).toBe(0o700);
   }
@@ -91,7 +91,7 @@ it.each([
   const detail = await app.request(`/api/skills/${encodeURIComponent(expected)}`);
   expect(detail.status).toBe(200);
   expect(await detail.json()).toMatchObject({ name: expected });
-  const markdown = await readFile(path.join(storage.path, 'skill', expected, 'SKILL.md'), 'utf8');
+  const markdown = await readFile(path.join(storage.path, 'skills', expected, 'SKILL.md'), 'utf8');
   expect(markdown).toContain(`name: ${expected}`);
 });
 
@@ -120,7 +120,7 @@ it.each([
   });
   expect(response.status).toBe(400);
   expect(await response.json()).toMatchObject({ error: { code: 'INVALID_SKILL_INPUT' } });
-  expect(existsSync(path.join(storage.path, 'skill'))).toBe(false);
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
 });
 
 it('preserves existing skills and partially populated directories on a name conflict', async () => {
@@ -128,8 +128,8 @@ it('preserves existing skills and partially populated directories on a name conf
   const app = createApiApp(storage);
   const service = new SkillsService(storage);
   service.create({ name: 'hello', description: 'Original' });
-  await mkdir(path.join(storage.path, 'skill', 'partial'));
-  await writeFile(path.join(storage.path, 'skill', 'partial', 'keep.txt'), 'Keep me');
+  await mkdir(path.join(storage.path, 'skills', 'partial'));
+  await writeFile(path.join(storage.path, 'skills', 'partial', 'keep.txt'), 'Keep me');
   for (const name of ['hello', 'partial']) {
     const response = await app.request('/api/skills', {
       method: 'POST',
@@ -140,7 +140,7 @@ it('preserves existing skills and partially populated directories on a name conf
     expect(await response.json()).toMatchObject({ error: { code: 'SKILL_NAME_CONFLICT' } });
   }
   expect(service.get('hello').description).toBe('Original');
-  expect(await readFile(path.join(storage.path, 'skill', 'partial', 'keep.txt'), 'utf8')).toBe('Keep me');
+  expect(await readFile(path.join(storage.path, 'skills', 'partial', 'keep.txt'), 'utf8')).toBe('Keep me');
   expect(service.list()).toHaveLength(1);
 });
 
@@ -161,14 +161,14 @@ it('returns deliberate errors for malformed JSON and missing skills', async () =
 
 it('rolls back uncommitted skills and replays interrupted skill writes', async () => {
   const { storage } = await setup();
-  const filename = path.join('skill', 'hello', 'SKILL.md');
+  const filename = path.join('skills', 'hello', 'SKILL.md');
   const markdown = '---\nname: hello\ndescription: Recovered\n---\n';
   expect(() => storage.transaction(() => {
     storage.putTextFile(filename, markdown);
     throw new Error('Abort');
   })).toThrow('Abort');
   expect(existsSync(path.join(storage.path, filename))).toBe(false);
-  expect(() => storage.transaction(() => storage.putTextFile('skill/hello/../outside.md', markdown)))
+  expect(() => storage.transaction(() => storage.putTextFile('skills/hello/../outside.md', markdown)))
     .toThrow('Invalid storage text filename');
   await writeFile(path.join(storage.path, '.transaction.json'), JSON.stringify({
     changes: [{ file: filename, text: markdown }],
@@ -185,7 +185,7 @@ it('edits and renames through the API while preserving body, extra metadata and 
   const { storage, home } = await setup();
   const service = new SkillsService(storage);
   service.create({ name: 'test', description: 'Original' });
-  const source = path.join(storage.path, 'skill', 'test');
+  const source = path.join(storage.path, 'skills', 'test');
   const body = '\r\n# Body\r\n\r\n---\r\nKeep exact bytes.\r\n';
   await writeFile(path.join(source, 'SKILL.md'), `---\nname: test\ndescription: Original\nlicense: MIT\nmetadata:\n  author: User\n---\n${body}`);
   await mkdir(path.join(source, 'scripts'));
@@ -208,7 +208,7 @@ it('edits and renames through the API while preserving body, extra metadata and 
   });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ name: 'renamed', description: 'Renamed description', content: body });
-  const destination = path.join(storage.path, 'skill', 'renamed');
+  const destination = path.join(storage.path, 'skills', 'renamed');
   expect(existsSync(source)).toBe(false);
   const markdown = await readFile(path.join(destination, 'SKILL.md'), 'utf8');
   expect(markdown).toContain('license: MIT');
@@ -236,7 +236,7 @@ it('rejects conflicting, malformed and missing edits without changing existing f
   const service = new SkillsService(storage);
   service.create({ name: 'test', description: 'Original' });
   service.create({ name: 'existing', description: 'Keep' });
-  const occupied = path.join(storage.path, 'skill', 'broken-link');
+  const occupied = path.join(storage.path, 'skills', 'broken-link');
   await symlink(path.join(home, 'missing'), occupied, 'dir');
   const app = createApiApp(storage);
   for (const name of ['existing', 'broken-link']) {
@@ -272,8 +272,8 @@ it.each([false, true])('rolls back directory changes and recovers rename/deletio
   const { storage } = await setup();
   const service = new SkillsService(storage);
   service.create({ name: 'test', description: 'Original' });
-  const source = path.join(storage.path, 'skill', 'test');
-  const destination = path.join(storage.path, 'skill', 'renamed');
+  const source = path.join(storage.path, 'skills', 'test');
+  const destination = path.join(storage.path, 'skills', 'renamed');
   await writeFile(path.join(source, 'asset.txt'), 'Keep');
   expect(() => storage.transaction(() => {
     service.update('test', { name: 'renamed', description: 'Updated' });
@@ -287,8 +287,8 @@ it.each([false, true])('rolls back directory changes and recovers rename/deletio
   })).toThrow('Abort');
   expect(service.get('test').description).toBe('Original');
   const changes = [
-    { file: 'skill/test', moveTo: 'skill/renamed' },
-    { file: 'skill/renamed/SKILL.md', text: '---\nname: renamed\ndescription: Recovered\n---\n# Body\n' },
+    { file: 'skills/test', moveTo: 'skills/renamed' },
+    { file: 'skills/renamed/SKILL.md', text: '---\nname: renamed\ndescription: Recovered\n---\n# Body\n' },
   ];
   const journal = path.join(storage.path, '.transaction.json');
   await writeFile(journal, JSON.stringify({ changes }));
@@ -298,12 +298,12 @@ it.each([false, true])('rolls back directory changes and recovers rename/deletio
   }
   expect(service.get('renamed')).toEqual({ name: 'renamed', description: 'Recovered', content: '# Body\n' });
   expect(await readFile(path.join(destination, 'asset.txt'), 'utf8')).toBe('Keep');
-  await writeFile(journal, JSON.stringify({ changes: [{ file: 'skill/renamed', removeDirectory: true }] }));
+  await writeFile(journal, JSON.stringify({ changes: [{ file: 'skills/renamed', removeDirectory: true }] }));
   expect(service.list()).toEqual([]);
   expect(existsSync(destination)).toBe(false);
   expect(existsSync(journal)).toBe(false);
   // Replaying an already-applied deletion is harmless.
-  await writeFile(journal, JSON.stringify({ changes: [{ file: 'skill/renamed', removeDirectory: true }] }));
+  await writeFile(journal, JSON.stringify({ changes: [{ file: 'skills/renamed', removeDirectory: true }] }));
   expect(service.list()).toEqual([]);
 });
 
@@ -313,8 +313,8 @@ it('never edits or deletes another source through a symlink in the library', asy
   await mkdir(outside);
   const original = '---\nname: linked\ndescription: External\n---\nKeep\n';
   await writeFile(path.join(outside, 'SKILL.md'), original);
-  await mkdir(path.join(storage.path, 'skill'));
-  await symlink(outside, path.join(storage.path, 'skill', 'linked'), 'dir');
+  await mkdir(path.join(storage.path, 'skills'));
+  await symlink(outside, path.join(storage.path, 'skills', 'linked'), 'dir');
   const service = new SkillsService(storage);
   expect(() => service.update('linked', { name: 'changed', description: 'New' })).toThrow('Skill source must be a directory');
   expect(() => service.delete('linked')).toThrow('Skill source must be a directory');
@@ -325,7 +325,7 @@ it('imports existing links once, refreshes only assigned agents, renames records
   const { storage, home } = await setup();
   const service = new SkillsService(storage);
   service.create({ name: 'test', description: 'Original' });
-  const source = path.join(storage.path, 'skill', 'test');
+  const source = path.join(storage.path, 'skills', 'test');
   const parents = ['.agents', '.claude'].map((directory) => path.join(home, directory, 'skills'));
   await mkdir(parents[0], { recursive: true });
   // Relative links and missing agent directories are both supported.
@@ -338,7 +338,7 @@ it('imports existing links once, refreshes only assigned agents, renames records
     expect(await readFile(path.join(parent, 'test', 'SKILL.md'), 'utf8')).toContain('description: Edited');
   }
   service.update('test', { name: 'renamed', description: 'Renamed' });
-  const renamed = path.join(storage.path, 'skill', 'renamed');
+  const renamed = path.join(storage.path, 'skills', 'renamed');
   for (const parent of parents) {
     await expect(lstat(path.join(parent, 'test'))).rejects.toMatchObject({ code: 'ENOENT' });
     expect(await readlink(path.join(parent, 'renamed'))).toBe(renamed);
@@ -374,7 +374,7 @@ it.each(['directory', 'file', 'link'])('rejects an unrelated agent destination b
   expect(await response.json()).toMatchObject({ error: { code: 'SKILL_LINK_CONFLICT' } });
   expect(service.get('test').description).toBe('Original');
   expect(storage.get('agents', 'claude-code')?.skills?.skillNames).toEqual(['test']);
-  expect(existsSync(path.join(storage.path, 'skill', 'renamed'))).toBe(false);
+  expect(existsSync(path.join(storage.path, 'skills', 'renamed'))).toBe(false);
   expect(existsSync(path.join(home, '.agents', 'skills', 'renamed'))).toBe(false);
   expect(existsSync(path.join(storage.path, '.transaction.json'))).toBe(false);
   if (kind === 'directory') {
@@ -435,7 +435,7 @@ it('recovers link synchronization after source metadata and directory changes co
   expect(reopened.get('agents', 'claude-code')?.skills?.skillNames).toEqual(['renamed']);
   for (const directory of ['.agents', '.claude']) {
     const parent = path.join(home, directory, 'skills');
-    expect(await readlink(path.join(parent, 'renamed'))).toBe(path.join(storage.path, 'skill', 'renamed'));
+    expect(await readlink(path.join(parent, 'renamed'))).toBe(path.join(storage.path, 'skills', 'renamed'));
     await expect(lstat(path.join(parent, 'test'))).rejects.toMatchObject({ code: 'ENOENT' });
   }
   expect(existsSync(path.join(storage.path, '.transaction.json'))).toBe(false);
@@ -449,10 +449,10 @@ it('recognizes source paths through a home-directory alias after renaming and de
   service.create({ name: 'test', description: 'Original' });
   const parent = path.join(home, '.agents', 'skills');
   await mkdir(parent, { recursive: true });
-  await symlink(path.join(alias, '.foundry', 'skill', 'test'), path.join(parent, 'test'), 'dir');
+  await symlink(path.join(alias, '.foundry', 'skills', 'test'), path.join(parent, 'test'), 'dir');
   service.update('test', { name: 'renamed', description: 'Updated' });
   await expect(lstat(path.join(parent, 'test'))).rejects.toMatchObject({ code: 'ENOENT' });
-  expect(await readlink(path.join(parent, 'renamed'))).toBe(path.join(storage.path, 'skill', 'renamed'));
+  expect(await readlink(path.join(parent, 'renamed'))).toBe(path.join(storage.path, 'skills', 'renamed'));
   service.delete('renamed');
   await expect(lstat(path.join(parent, 'renamed'))).rejects.toMatchObject({ code: 'ENOENT' });
 });
@@ -461,7 +461,7 @@ it('persists individual assignments independently of external link removal', asy
   const { home, storage } = await setup();
   const app = createApiApp(storage);
   new SkillsService(storage).create({ name: 'assigned', description: 'Assignment test' });
-  const source = path.join(storage.path, 'skill', 'assigned');
+  const source = path.join(storage.path, 'skills', 'assigned');
   const codex = path.join(home, '.agents', 'skills', 'assigned');
   const claude = path.join(home, '.claude', 'skills', 'assigned');
   const list = async () => {
@@ -532,7 +532,7 @@ it('recovers a single-agent assignment after interrupted link creation', async (
     apply.mockRestore();
   }
   expect(service.assignments().skills).toEqual([{ name: 'recover-assignment', agentIds: ['claude-code'] }]);
-  expect(await readlink(path.join(home, '.claude', 'skills', 'recover-assignment'))).toBe(path.join(storage.path, 'skill', 'recover-assignment'));
+  expect(await readlink(path.join(home, '.claude', 'skills', 'recover-assignment'))).toBe(path.join(storage.path, 'skills', 'recover-assignment'));
   expect(existsSync(path.join(home, '.agents', 'skills', 'recover-assignment'))).toBe(false);
 });
 
@@ -549,7 +549,7 @@ it('migrates hashed agent records and existing links while preserving instructio
   await writeFile(legacy, JSON.stringify(record));
   const link = path.join(home, '.agents', 'skills', 'legacy');
   await mkdir(path.dirname(link), { recursive: true });
-  await symlink(path.join(storage.path, 'skill', 'legacy'), link, 'dir');
+  await symlink(path.join(storage.path, 'skills', 'legacy'), link, 'dir');
   const reopened = openFoundryStorage(storage.path, home);
   onTestFinished(() => reopened.close());
   const service = new SkillsService(reopened);
@@ -567,7 +567,7 @@ it('migrates hashed agent records and existing links while preserving instructio
   await rm(link);
   expect(service.assignments().skills).toEqual([{ name: 'legacy', agentIds: ['chatgpt'] }]);
   service.update('legacy', { name: 'renamed', description: 'Restore link' });
-  expect(await readlink(path.join(home, '.agents', 'skills', 'renamed'))).toBe(path.join(storage.path, 'skill', 'renamed'));
+  expect(await readlink(path.join(home, '.agents', 'skills', 'renamed'))).toBe(path.join(storage.path, 'skills', 'renamed'));
   expect(reopened.get('agents', 'chatgpt')?.skills?.skillNames).toEqual(['renamed']);
   expect(existsSync(path.join(home, '.claude', 'skills', 'renamed'))).toBe(false);
 });
@@ -608,7 +608,7 @@ it('preserves local skill assignments and links when importing instruction backu
   expect(service.assignments().skills).toEqual([{ name: 'local-only', agentIds: ['chatgpt'] }]);
   replaceImportedData(storage, exported);
   expect(service.assignments().skills).toEqual([{ name: 'local-only', agentIds: ['chatgpt'] }]);
-  expect(await readlink(path.join(home, '.agents', 'skills', 'local-only'))).toBe(path.join(storage.path, 'skill', 'local-only'));
+  expect(await readlink(path.join(home, '.agents', 'skills', 'local-only'))).toBe(path.join(storage.path, 'skills', 'local-only'));
 });
 
 it('recovers an interrupted migration to agent ID filenames', async () => {

@@ -116,12 +116,12 @@ it('connects a registered agent to CLI, API, instruction cleanup and backups', a
       body: '{"assigned":true}',
     });
     expect(await assigned.json()).toEqual({ name: 'adapter-skill', agentIds: ['test-agent'] });
-    expect(await readlink(path.join(home, '.test-agent', 'skills', 'adapter-skill'))).toBe(path.join(home, '.foundry', 'skill', 'adapter-skill'));
+    expect(await readlink(path.join(home, '.test-agent', 'skills', 'adapter-skill'))).toBe(path.join(home, '.foundry', 'skills', 'adapter-skill'));
     const editArgs = ['skills', 'edit', 'adapter-skill', '--name', 'renamed-skill', '--description', 'Updated'];
     await cli(editArgs);
     for (const directory of ['.test-agent']) {
       const link = path.join(home, directory, 'skills', 'renamed-skill');
-      expect(await readlink(link)).toBe(path.join(home, '.foundry', 'skill', 'renamed-skill'));
+      expect(await readlink(link)).toBe(path.join(home, '.foundry', 'skills', 'renamed-skill'));
     }
     await cli(['skills', 'delete', 'renamed-skill']);
     for (const directory of ['.test-agent']) {

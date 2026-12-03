@@ -83,13 +83,13 @@ export class SkillsService {
     const source = parseImportSkillInput(input);
     const { isBatch, candidates } = await readLocalSkills(source.path);
     if (candidates.length === 0) {
-      invalidSkillImport('The archive contains no skill folders at the first level');
+      invalidSkillImport('SKILL_IMPORT_NO_SKILLS', 'The archive contains no skill folders at the first level');
     }
     const result: ImportSkillsResult = { imported: [], skipped: [] };
     for (const candidate of candidates) {
       try {
         if (candidate.hasUnsupportedEntries) {
-          invalidSkillImport('The skill contains symbolic links or unsupported entries');
+          invalidSkillImport('SKILL_IMPORT_UNSUPPORTED_ENTRIES', 'The skill contains symbolic links or unsupported entries');
         }
         const { skill, entries } = validateLocalSkill({ entries: candidate.entries });
         result.imported.push(this.repository.import(skill, entries));

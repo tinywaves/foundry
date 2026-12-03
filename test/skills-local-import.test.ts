@@ -10,7 +10,7 @@ import { openFoundryStorage } from '../src/storage/index';
 import { createApiApp } from '../src/server/api';
 import { SkillsService } from '../src/features/skills/service';
 import { validateLocalSkill } from '../src/features/skills/contracts';
-import { SKILL_IMPORT_MAX_BYTES, SKILL_IMPORT_MAX_ENTRIES } from '../packages/shared/src/skills';
+import { SKILL_FILE_MAX_BYTES, SKILL_IMPORT_MAX_BYTES, SKILL_IMPORT_MAX_ENTRIES } from '../packages/shared/src/skills';
 
 const markdown = '---\nname: local-skill\ndescription: Imported skill\nlicense: MIT\nmetadata:\n  author: Test\n---\n# Original body\r\n';
 const entry = (file: string, contents: string | Buffer | null = '') => ({
@@ -71,7 +71,7 @@ it('imports a complete tree preserving frontmatter, binary assets, empty folders
   const response = await upload([entry('SKILL.md', markdown), entry('assets/logo.bin', binary), entry('empty', null)]);
   expect(response.status).toBe(201);
   expect(await response.json()).toEqual({ imported: [{ name: 'local-skill', description: 'Imported skill', content: '# Original body\r\n' }], skipped: [] });
-  const root = path.join(storage.path, 'skill', 'local-skill');
+  const root = path.join(storage.path, 'skills', 'local-skill');
   expect(await readFile(path.join(root, 'SKILL.md'), 'utf8')).toBe(markdown);
   expect(await readFile(path.join(root, 'assets/logo.bin'))).toEqual(binary);
   const emptyDirectory = await lstat(path.join(root, 'empty'));
@@ -90,7 +90,7 @@ it('imports a complete tree preserving frontmatter, binary assets, empty folders
 
 it.each(['directory', 'file', 'symlink'])('refuses an occupied destination (%s)', async (kind) => {
   const { storage, home, upload } = await setup();
-  const root = path.join(storage.path, 'skill', 'local-skill');
+  const root = path.join(storage.path, 'skills', 'local-skill');
   await mkdir(path.dirname(root));
   switch (kind) {
     case 'directory': {
@@ -140,7 +140,7 @@ it.each([undefined, '', 'relative/SKILL.md', 123, '/missing-source', '/source\0'
   const { storage, importPath } = await setup();
   const response = await importPath(source);
   expect(response.status).toBe(400);
-  expect(existsSync(path.join(storage.path, 'skill'))).toBe(false);
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
 });
 
 it('rejects a standalone SKILL.md and preserves the source', async () => {
@@ -151,7 +151,7 @@ it('rejects a standalone SKILL.md and preserves the source', async () => {
   const response = await importPath(source);
   expect(response.status).toBe(400);
   expect(await readFile(source, 'utf8')).toBe(markdown);
-  expect(existsSync(path.join(storage.path, 'skill/local-skill/private.txt'))).toBe(false);
+  expect(existsSync(path.join(storage.path, 'skills/local-skill/private.txt'))).toBe(false);
 });
 
 it('rejects directory symlinks and child symlinks without writing a partial skill', async () => {
@@ -166,7 +166,8 @@ it('rejects directory symlinks and child symlinks without writing a partial skil
   await symlink(source, alias, 'dir');
   const aliasResponse = await importPath(alias);
   expect(aliasResponse.status).toBe(400);
-  expect(existsSync(path.join(storage.path, 'skill'))).toBe(false);
+  expect(await aliasResponse.json()).toMatchObject({ error: { code: 'SKILL_IMPORT_SYMLINK_SOURCE' } });
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
 });
 
 it.each(['', 'wrapper/'])('imports zip archives with a direct or wrapped entry (%s)', async (prefix) => {
@@ -180,8 +181,8 @@ it.each(['', 'wrapper/'])('imports zip archives with a direct or wrapped entry (
   await writeFile(archivePath, bytes);
   const response = await importPath(archivePath);
   expect(response.status).toBe(201);
-  expect(await readFile(path.join(storage.path, 'skill/local-skill/SKILL.md'), 'utf8')).toBe(markdown);
-  const emptyDirectory = await lstat(path.join(storage.path, 'skill/local-skill/empty'));
+  expect(await readFile(path.join(storage.path, 'skills/local-skill/SKILL.md'), 'utf8')).toBe(markdown);
+  const emptyDirectory = await lstat(path.join(storage.path, 'skills/local-skill/empty'));
   expect(emptyDirectory.isDirectory()).toBe(true);
 });
 
@@ -193,7 +194,7 @@ it('rejects malformed archives and symbolic links', async () => {
     const response = await importPath(archivePath);
     expect(response.status).toBe(400);
   }
-  expect(existsSync(path.join(storage.path, 'skill'))).toBe(false);
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
 });
 
 it('limits expanded archive bytes and entry counts before committing', async () => {
@@ -204,12 +205,19 @@ it('limits expanded archive bytes and entry counts before committing', async () 
   const response = await importPath(archivePath);
   expect(response.status).toBe(413);
   expect(() => validateLocalSkill({ entries: Array.from({ length: SKILL_IMPORT_MAX_ENTRIES + 1 }, (_, index) => entry(`file${index}`)) })).toThrow();
-  expect(existsSync(path.join(storage.path, 'skill'))).toBe(false);
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
+});
+
+it('uses a dedicated error when SKILL.md exceeds the editable text limit', () => {
+  const oversized = `${markdown}${'x'.repeat(SKILL_FILE_MAX_BYTES)}`;
+  expect(() => validateLocalSkill({ entries: [entry('SKILL.md', oversized)] })).toThrow(
+    expect.objectContaining({ code: 'SKILL_IMPORT_SKILL_MD_TOO_LARGE', status: 413 }),
+  );
 });
 
 it('replays imported binary files after an interrupted transaction', async () => {
   const { storage } = await setup();
-  const root = 'skill/local-skill';
+  const root = 'skills/local-skill';
   const changes = [
     { file: `${root}/SKILL.md`, bytes: Buffer.from(markdown).toString('base64') },
     { file: `${root}/asset.bin`, bytes: Buffer.from([0, 255, 1]).toString('base64') },
@@ -225,7 +233,7 @@ it('requires SKILL.md directly inside the selected directory without discovering
   const { source, storage, upload } = await setup();
   const response = await upload([entry('nested/SKILL.md', markdown)]);
   expect(response.status).toBe(400);
-  expect(existsSync(path.join(storage.path, 'skill'))).toBe(false);
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
   expect(await readFile(path.join(source, 'nested/SKILL.md'), 'utf8')).toBe(markdown);
 });
 
@@ -239,8 +247,8 @@ it('imports an archive root as one skill using its metadata name, preserving nes
   const response = await importPath(archivePath);
   expect(response.status).toBe(201);
   expect(await response.json()).toMatchObject({ imported: [{ name: 'local-skill' }], skipped: [] });
-  expect(existsSync(path.join(storage.path, 'skill/nested-skill'))).toBe(false);
-  expect(await readFile(path.join(storage.path, 'skill/local-skill/nested/SKILL.md'), 'utf8')).toContain('nested-skill');
+  expect(existsSync(path.join(storage.path, 'skills/nested-skill'))).toBe(false);
+  expect(await readFile(path.join(storage.path, 'skills/local-skill/nested/SKILL.md'), 'utf8')).toContain('nested-skill');
 });
 
 it('checks only first-level archive folders, skipping invalid, conflicting and deeper candidates while continuing later imports', async () => {
@@ -268,19 +276,19 @@ it('checks only first-level archive folders, skipping invalid, conflicting and d
   expect(await response.json()).toMatchObject({
     imported: [{ name: 'alpha' }, { name: 'omega' }],
     skipped: [
-      { source: 'invalid', code: 'INVALID_SKILL_IMPORT' },
-      { source: 'missing', code: 'INVALID_SKILL_IMPORT' },
-      { source: 'wrapper', code: 'INVALID_SKILL_IMPORT' },
+      { source: 'invalid', code: 'SKILL_IMPORT_INVALID_METADATA' },
+      { source: 'missing', code: 'SKILL_IMPORT_MISSING_SKILL_MD' },
+      { source: 'wrapper', code: 'SKILL_IMPORT_MISSING_SKILL_MD' },
       { source: 'conflict', code: 'SKILL_NAME_CONFLICT' },
       { source: 'duplicate', code: 'SKILL_NAME_CONFLICT' },
-      { source: 'linked', code: 'INVALID_SKILL_IMPORT' },
-      { source: 'bad-path', code: 'INVALID_SKILL_IMPORT' },
-      { source: 'empty', code: 'INVALID_SKILL_IMPORT' },
+      { source: 'linked', code: 'SKILL_IMPORT_UNSUPPORTED_ENTRIES' },
+      { source: 'bad-path', code: 'SKILL_IMPORT_UNSUPPORTED_ENTRIES' },
+      { source: 'empty', code: 'SKILL_IMPORT_MISSING_SKILL_MD' },
     ],
   });
   expect(new SkillsService(storage).list().map((skill) => skill.name)).toEqual(['alpha', 'existing', 'omega']);
   expect(new SkillsService(storage).get('existing').description).toBe('Keep existing');
-  expect(await readFile(path.join(storage.path, 'skill/alpha/asset.bin'))).toEqual(Buffer.from([0, 255, 1]));
+  expect(await readFile(path.join(storage.path, 'skills/alpha/asset.bin'))).toEqual(Buffer.from([0, 255, 1]));
 });
 
 it('does not fall back to child discovery when the archive root SKILL.md is invalid', async () => {
@@ -292,7 +300,7 @@ it('does not fall back to child discovery when the archive root SKILL.md is inva
   ]));
   const response = await importPath(archivePath);
   expect(response.status).toBe(400);
-  expect(existsSync(path.join(storage.path, 'skill'))).toBe(false);
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
 });
 
 it('returns skipped results when no first-level folder qualifies', async () => {
@@ -305,5 +313,5 @@ it('returns skipped results when no first-level folder qualifies', async () => {
   const response = await importPath(archivePath);
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({ imported: [], skipped: [{ source: 'only' }, { source: 'empty' }] });
-  expect(existsSync(path.join(storage.path, 'skill'))).toBe(false);
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
 });

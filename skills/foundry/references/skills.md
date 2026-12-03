@@ -99,7 +99,7 @@ Success prints JSON:
 {"name":"hello","description":"Use when greeting users.","content":""}
 ```
 
-The file is `<home>/.foundry/skill/hello/SKILL.md`:
+The file is `<home>/.foundry/skills/hello/SKILL.md`:
 
 ```markdown
 ---
@@ -128,7 +128,7 @@ same service and validation as Web import apply:
 - A folder must contain `SKILL.md` directly at its root; its whole tree is one Skill.
 - An archive with root `SKILL.md` is one Skill. Otherwise, only its immediate
   child folders are candidates; each must have its own root `SKILL.md`.
-- Metadata `name` determines the destination under `~/.foundry/skill`.
+- Metadata `name` determines the destination under `~/.foundry/skills`.
   Existing destinations are never overwritten. Standalone `.md` files are rejected.
 - In archive collection mode, invalid or conflicting candidates are skipped;
   other candidates continue. The CLI does not search deeper for Skills.
@@ -223,8 +223,9 @@ for filesystem behavior and official agent references.
 ## Errors and scope
 
 - `INVALID_SKILL_INPUT`: fix the name or description and retry.
-- `SKILL_NAME_CONFLICT`: choose another name. Existing directories, including
-  incomplete skill directories, are preserved.
+- `SKILL_NAME_CONFLICT`: the destination already exists. Create/edit flows require
+  another name; import leaves the existing directory, including an incomplete
+  skill directory, untouched.
 - `SKILL_LINK_CONFLICT`: an unrelated entry occupies a registered agent
   destination. Preserve that entry and resolve the conflict before retrying.
 - `SKILL_AGENT_NOT_FOUND`: the agent is not registered with Skills support.
@@ -237,7 +238,7 @@ for filesystem behavior and official agent references.
 CLI creation supports `manual` and `local`. The Web UI also supports local
 import; URL import remains a placeholder. Creation does not distribute the Skill;
 editing refreshes assigned agent links. Skill sources and assignments are
-included in version-3 encrypted backups with complete source files and resources.
+included in version-4 encrypted backups with complete source files and resources.
 Import replaces source files first; Agent configuration is applied only by the
 subsequent Web choice or CLI `--apply-agents`. Declining clears saved assignments
 and preserves external links. See [Backups](backups.md).
@@ -258,7 +259,7 @@ multiple selection are not supported.
   conflicting candidates are skipped and processing continues. Discovery never
   descends to grandchildren; root files are ignored in this mode.
 
-Each accepted candidate is copied into `<home>/.foundry/skill/<name>`, using the
+Each accepted candidate is copied into `<home>/.foundry/skills/<name>`, using the
 same name/description rules as manual creation. Original Markdown, extra
 metadata, binary resources, and empty directories are preserved. Node reads
 the source directly; file contents never pass through the browser.
@@ -276,8 +277,9 @@ does not assign Skills to agents.
 It returns `{ imported: Skill[], skipped: [{ source, code, message }] }` with
 HTTP 201 when any Skill was imported, or HTTP 200 when every candidate was
 skipped. A source with no candidates is invalid. Missing/unreadable sources use
-`SKILL_IMPORT_READ_FAILED` (400). Single-Skill validation errors use
-`INVALID_SKILL_IMPORT` (400), size errors use `SKILL_IMPORT_TOO_LARGE` (413), and
+`SKILL_IMPORT_READ_FAILED` (400). Single-Skill validation errors use specific
+`SKILL_IMPORT_*` codes (400), total-size errors use `SKILL_IMPORT_TOO_LARGE`
+(413), `SKILL.md` over 2 MiB uses `SKILL_IMPORT_SKILL_MD_TOO_LARGE` (413), and
 occupied names use `SKILL_NAME_CONFLICT` (409). In archive collection mode,
 candidate validation and conflict errors appear in `skipped` instead.
 

@@ -3,6 +3,7 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import type { FoundryStorage } from '../../storage/store';
+import { isStorageDirectory, STORAGE_TREE_DIRECTORIES } from '../../storage/directories';
 import { isBackupEntry } from '../../lib/backup/archive';
 import type { BackupEntry } from '../../lib/backup/snapshot';
 
@@ -20,7 +21,7 @@ export function readExportFiles(storage: FoundryStorage): BackupEntry[] {
       try {
         entry = lstatSync(filename);
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT' && ['instructions', 'skill', 'agents'].includes(relative)) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT' && isStorageDirectory(relative)) {
           files.push({ path: `${relative}/`, contents: null });
           return;
         }
@@ -39,7 +40,7 @@ export function readExportFiles(storage: FoundryStorage): BackupEntry[] {
         visit(`${relative}/${name}`);
       }
     };
-    for (const directory of ['instructions', 'skill', 'agents']) {
+    for (const directory of STORAGE_TREE_DIRECTORIES) {
       visit(directory);
     }
     return files;

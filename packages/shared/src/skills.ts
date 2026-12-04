@@ -53,6 +53,10 @@ export interface ImportSkillInput {
   path: string;
 }
 
+export interface ImportSkillUrlInput {
+  url: string;
+}
+
 export interface ImportSkillsResult {
   imported: Skill[];
   skipped: Array<{ source: string; code: string; message: string }>;

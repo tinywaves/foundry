@@ -43,17 +43,31 @@ const manual = defineCommand({
 const local = defineCommand({
   meta: {
     name: 'local',
-    description: 'Import one local skill folder or .skill/.zip archive; discover skills only at the archive root or its immediate child folders',
+    description: 'Import one local skill folder or .skill/.zip archive; discover skills only at the source root or its immediate child folders',
   },
   args: {
     path: {
       type: 'positional',
-      description: 'One folder containing root SKILL.md, or one .skill/.zip file. Relative paths resolve from the current directory. Metadata name determines the destination; existing names are never overwritten. Prints { imported, skipped } as JSON.',
+      description: 'One folder or .skill/.zip file. Root SKILL.md takes priority; otherwise only immediate child folders are checked. Relative paths resolve from the current directory. Metadata name determines the destination; existing names are never overwritten. Prints { imported, skipped } as JSON.',
       required: true,
     },
   },
   run({ args }) {
     return runCliAction(({ skillsService }) => skillsService.importLocal({ path: path.resolve(args.path) }));
+  },
+});
+
+const url = defineCommand({
+  meta: { name: 'url', description: 'Download and import a .skill/.zip archive or a raw SKILL.md over HTTP(S)' },
+  args: {
+    url: {
+      type: 'positional',
+      description: 'Direct HTTP(S) file URL. SKILL.md imports only that file; archives follow local import rules. Metadata name determines the destination; existing names are never overwritten. Prints { imported, skipped } as JSON.',
+      required: true,
+    },
+  },
+  run({ args }) {
+    return runCliAction(({ skillsService }) => skillsService.importUrl({ url: args.url }));
   },
 });
 
@@ -126,7 +140,7 @@ export const skillsCommand = defineCommand({
     }),
     create: defineCommand({
       meta: { name: 'create', description: 'Create a skill using the selected source' },
-      subCommands: { manual, local },
+      subCommands: { manual, local, url },
     }),
   },
 });

@@ -10,7 +10,15 @@ import {
   SKILL_IMPORT_MAX_ENTRIES,
 } from '@dhzh/foundry-shared';
 import { parse } from 'yaml';
-import type { ImportSkillInput, Skill, CreateSkillInput, SaveSkillFilesInput, SkillFileNode, UpdateSkillAssignmentInput } from '@dhzh/foundry-shared';
+import type {
+  ImportSkillInput,
+  ImportSkillUrlInput,
+  Skill,
+  CreateSkillInput,
+  SaveSkillFilesInput,
+  SkillFileNode,
+  UpdateSkillAssignmentInput,
+} from '@dhzh/foundry-shared';
 import type { StorageTreeEntry } from '../../storage/store';
 
 export class SkillInputError extends Error {
@@ -157,6 +165,25 @@ export function parseImportSkillInput(value: unknown): ImportSkillInput {
     invalidSkillImport('SKILL_IMPORT_INVALID_SOURCE', 'path must be an absolute local filesystem path');
   }
   return { path: value.path };
+}
+
+export function parseImportSkillUrlInput(value: unknown): ImportSkillUrlInput {
+  if (!value || typeof value !== 'object' || !('url' in value) || typeof value.url !== 'string') {
+    throw new SkillFileError('SKILL_IMPORT_INVALID_URL', 'Enter an HTTP or HTTPS file URL', 400);
+  }
+  return { url: parseSkillUrl(value.url).href };
+}
+
+export function parseSkillUrl(value: string, base?: URL): URL {
+  try {
+    const url = new URL(value.trim(), base);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+      throw new Error('Invalid URL');
+    }
+    return url;
+  } catch {
+    throw new SkillFileError('SKILL_IMPORT_INVALID_URL', 'Use an HTTP or HTTPS file URL without embedded credentials', 400);
+  }
 }
 
 export function validateLocalSkill(value: unknown): { skill: Skill; entries: StorageTreeEntry[] } {

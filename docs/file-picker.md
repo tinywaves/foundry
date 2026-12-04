@@ -53,6 +53,6 @@ Linux needs one of those desktop dialog tools installed and a graphical session.
 Skills is the first consumer: its local-import menu directly opens the combined
 file-or-directory picker. Pick a path, then send `{ path }` to
 `POST /api/skills/import/local`. Skills accepts one folder or `.skill` / `.zip` file. Its import handler owns
-format validation, recursive resource reading, first-level archive Skill
-discovery, conflict detection, and journaled writes. Other
+format validation, recursive resource reading, root-first and direct-child Skill
+discovery for folders and archives, conflict detection, and journaled writes. Other
 features can reuse the picker while keeping their own path and file rules.

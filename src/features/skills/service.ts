@@ -3,10 +3,12 @@ import type { AgentRecord, CreateSkillInput, ImportSkillsResult, Skill, SkillAss
 import type { FoundryStorage } from '../../storage/store';
 import { defaultAgentRecord } from '../agents/repository';
 import { SkillAgentNotFoundError } from '../../agents/skill-links';
-import { invalidSkillImport, parseCreateSkillInput, parseImportSkillInput, parseSaveSkillFilesInput, validateLocalSkill, SkillFileError, SkillNameConflictError, SkillInputError, SkillNotFoundError } from './contracts';
+import { invalidSkillImport, parseCreateSkillInput, parseImportSkillInput, parseImportSkillUrlInput, parseSaveSkillFilesInput, validateLocalSkill, SkillFileError, SkillNameConflictError, SkillInputError, SkillNotFoundError } from './contracts';
 import { SkillsRepository } from './repository';
 import { SkillFiles } from './files';
 import { readLocalSkills } from './local-import';
+import type { SkillImportSource } from './local-import';
+import { readUrlSkills } from './url-import';
 
 export class SkillsService {
   private readonly repository: SkillsRepository;
@@ -41,6 +43,31 @@ export class SkillsService {
   private assignedIds(name: string, records: AgentRecord[]): string[] {
     return this.storage.listSkillAgents().filter(({ id }) => records.some((record) =>
       record.id === id && record.skills?.skillNames.includes(name))).map(({ id }) => id);
+  }
+
+  private importSource({ isBatch, candidates }: SkillImportSource): ImportSkillsResult {
+    if (candidates.length === 0) {
+      invalidSkillImport('SKILL_IMPORT_NO_SKILLS', 'The source contains no skill folders at the first level');
+    }
+    const result: ImportSkillsResult = { imported: [], skipped: [] };
+    for (const candidate of candidates) {
+      try {
+        if (candidate.readError) {
+          throw candidate.readError;
+        }
+        if (candidate.hasUnsupportedEntries) {
+          invalidSkillImport('SKILL_IMPORT_UNSUPPORTED_ENTRIES', 'The skill contains symbolic links or unsupported entries');
+        }
+        const { skill, entries } = validateLocalSkill({ entries: candidate.entries });
+        result.imported.push(this.repository.import(skill, entries));
+      } catch (error) {
+        if (!isBatch || !(error instanceof SkillFileError || error instanceof SkillInputError || error instanceof SkillNameConflictError)) {
+          throw error;
+        }
+        result.skipped.push({ source: candidate.source, code: error.code, message: error.message });
+      }
+    }
+    return result;
   }
 
   applyAssignments(): void {
@@ -81,26 +108,12 @@ export class SkillsService {
 
   async importLocal(input: unknown): Promise<ImportSkillsResult> {
     const source = parseImportSkillInput(input);
-    const { isBatch, candidates } = await readLocalSkills(source.path);
-    if (candidates.length === 0) {
-      invalidSkillImport('SKILL_IMPORT_NO_SKILLS', 'The archive contains no skill folders at the first level');
-    }
-    const result: ImportSkillsResult = { imported: [], skipped: [] };
-    for (const candidate of candidates) {
-      try {
-        if (candidate.hasUnsupportedEntries) {
-          invalidSkillImport('SKILL_IMPORT_UNSUPPORTED_ENTRIES', 'The skill contains symbolic links or unsupported entries');
-        }
-        const { skill, entries } = validateLocalSkill({ entries: candidate.entries });
-        result.imported.push(this.repository.import(skill, entries));
-      } catch (error) {
-        if (!isBatch || !(error instanceof SkillFileError || error instanceof SkillInputError || error instanceof SkillNameConflictError)) {
-          throw error;
-        }
-        result.skipped.push({ source: candidate.source, code: error.code, message: error.message });
-      }
-    }
-    return result;
+    return this.importSource(await readLocalSkills(source.path));
+  }
+
+  async importUrl(input: unknown): Promise<ImportSkillsResult> {
+    const source = parseImportSkillUrlInput(input);
+    return this.importSource(await readUrlSkills(source.url));
   }
 
   get(name: string): Skill {

@@ -9,6 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useState } from 'react';
+import type { ImportSkillInput, ImportSkillUrlInput } from '@dhzh/foundry-shared';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -18,7 +20,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { pickLocalPath, FilePickerApiError } from '@/lib/file-picker';
-import { importLocalSkill, SkillApiError, skillsQueryKey } from '../api';
+import { importLocalSkill, importUrlSkill, SkillApiError, skillsQueryKey } from '../api';
+import { ImportSkillUrlDialog } from './import-skill-url-dialog';
 
 const options = [
   {
@@ -39,6 +42,10 @@ const options = [
 ] as const;
 
 const importErrorKeys: Record<string, string> = {
+  SKILL_IMPORT_INVALID_URL: 'skills.importInvalidUrl',
+  SKILL_IMPORT_UNSUPPORTED_URL_FILE: 'skills.importUnsupportedUrlFile',
+  SKILL_IMPORT_DOWNLOAD_FAILED: 'skills.importDownloadFailed',
+  SKILL_IMPORT_DOWNLOAD_TIMEOUT: 'skills.importDownloadTimeout',
   SKILL_NAME_CONFLICT: 'skills.importNameConflict',
   SKILL_IMPORT_TOO_LARGE: 'skills.importTooLarge',
   SKILL_IMPORT_READ_FAILED: 'skills.importReadError',
@@ -61,9 +68,11 @@ export function NewSkillMenu({ onCreateManually }: { onCreateManually: () => voi
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [isUrlOpen, setIsUrlOpen] = useState(false);
   const mutation = useMutation({
-    mutationFn: (path: string) => importLocalSkill({ path }),
+    mutationFn: (input: ImportSkillInput | ImportSkillUrlInput) => ('url' in input ? importUrlSkill(input) : importLocalSkill(input)),
     onSuccess: (result) => {
+      setIsUrlOpen(false);
       void queryClient.invalidateQueries({ queryKey: skillsQueryKey });
       const message = t('skills.importSummary', { imported: result.imported.length, skipped: result.skipped.length });
       if (result.skipped.length > 0) {
@@ -103,7 +112,7 @@ export function NewSkillMenu({ onCreateManually }: { onCreateManually: () => voi
     }),
     onSuccess: (path) => {
       if (path !== null) {
-        mutation.mutate(path);
+        mutation.mutate({ path });
       }
     },
     onError: (error) => {
@@ -125,40 +134,51 @@ export function NewSkillMenu({ onCreateManually }: { onCreateManually: () => voi
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button type="button" disabled={isPending} />}>
-        {isPending ? <LoaderCircleIcon className="animate-spin" /> : <PlusIcon />}
-        <span>{t(label)}</span>
-        <ChevronDownIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="w-max max-w-[min(20rem,calc(100vw-2rem))]"
-      >
-        {options.map(({ titleKey, descriptionKey, icon: Icon }) => (
-          <DropdownMenuItem
-            key={titleKey}
-            className="items-start gap-2 p-2"
-            onClick={() => {
-              if (titleKey === 'skills.createManually') {
-                onCreateManually();
-              } else if (titleKey === 'skills.importLocal') {
-                picker.mutate();
-              }
-            }}
-          >
-            <Icon aria-hidden="true" className="mt-0.5 size-4" />
-            <div
-              className="flex min-w-0 flex-col gap-0.5 whitespace-normal"
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button type="button" disabled={isPending} />}>
+          {isPending ? <LoaderCircleIcon className="animate-spin" /> : <PlusIcon />}
+          <span>{t(label)}</span>
+          <ChevronDownIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="w-max max-w-[min(20rem,calc(100vw-2rem))]"
+        >
+          {options.map(({ titleKey, descriptionKey, icon: Icon }) => (
+            <DropdownMenuItem
+              key={titleKey}
+              className="items-start gap-2 p-2"
+              onClick={() => {
+                if (titleKey === 'skills.createManually') {
+                  onCreateManually();
+                } else if (titleKey === 'skills.importLocal') {
+                  picker.mutate();
+                } else {
+                  setIsUrlOpen(true);
+                }
+              }}
             >
-              <span className="text-sm">{t(titleKey)}</span>
-              <span className="text-xs text-muted-foreground">
-                {t(descriptionKey)}
-              </span>
-            </div>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+              <Icon aria-hidden="true" className="mt-0.5 size-4" />
+              <div
+                className="flex min-w-0 flex-col gap-0.5 whitespace-normal"
+              >
+                <span className="text-sm">{t(titleKey)}</span>
+                <span className="text-xs text-muted-foreground">
+                  {t(descriptionKey)}
+                </span>
+              </div>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {isUrlOpen && (
+        <ImportSkillUrlDialog
+          isPending={mutation.isPending}
+          onClose={() => setIsUrlOpen(false)}
+          onImport={(url) => mutation.mutate({ url })}
+        />
+      )}
+    </>
   );
 }

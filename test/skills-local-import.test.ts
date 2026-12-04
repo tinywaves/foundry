@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { existsSync } from 'node:fs';
-import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, rm, symlink, truncate, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
@@ -32,7 +32,7 @@ async function setup() {
     body: JSON.stringify({ path: source }),
   });
   const source = path.join(home, 'source');
-  const upload = async (entries: Array<{ path: string; contents: string | null }>) => {
+  const writeSource = async (entries: Array<{ path: string; contents: string | null }>) => {
     await mkdir(source, { recursive: true });
     for (const entry of entries) {
       const filename = path.join(source, entry.path);
@@ -43,9 +43,12 @@ async function setup() {
         await writeFile(filename, Buffer.from(entry.contents, 'base64'));
       }
     }
+  };
+  const upload = async (entries: Array<{ path: string; contents: string | null }>) => {
+    await writeSource(entries);
     return importPath(source);
   };
-  return { home, storage, app, upload, importPath, source };
+  return { home, storage, app, upload, writeSource, importPath, source };
 }
 
 async function archive(files: Array<{ path: string; contents: string | Buffer | null; isSymlink?: boolean }>, isSymlinkEntry = false) {
@@ -229,12 +232,102 @@ it('replays imported binary files after an interrupted transaction', async () =>
   expect(existsSync(path.join(storage.path, '.transaction.json'))).toBe(false);
 });
 
-it('requires SKILL.md directly inside the selected directory without discovering child skills', async () => {
+it('imports a direct child skill when the selected folder has no root SKILL.md, preserving complete resources', async () => {
   const { source, storage, upload } = await setup();
-  const response = await upload([entry('nested/SKILL.md', markdown)]);
-  expect(response.status).toBe(400);
-  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
+  const response = await upload([
+    entry('README.md', 'Ignored collection file'),
+    entry('nested/SKILL.md', markdown),
+    entry('nested/assets/deep/file.bin', Buffer.from([0, 255, 1])),
+    entry('nested/empty', null),
+  ]);
+  expect(response.status).toBe(201);
+  expect(await response.json()).toMatchObject({ imported: [{ name: 'local-skill' }], skipped: [] });
   expect(await readFile(path.join(source, 'nested/SKILL.md'), 'utf8')).toBe(markdown);
+  expect(await readFile(path.join(storage.path, 'skills/local-skill/assets/deep/file.bin'))).toEqual(Buffer.from([0, 255, 1]));
+  const empty = await lstat(path.join(storage.path, 'skills/local-skill/empty'));
+  expect(empty.isDirectory()).toBe(true);
+  expect(existsSync(path.join(storage.path, 'skills/local-skill/README.md'))).toBe(false);
+});
+
+it('gives the selected folder root priority and copies nested Skills as resources', async () => {
+  const { storage, upload } = await setup();
+  const response = await upload([
+    entry('SKILL.md', markdown),
+    entry('nested/SKILL.md', markdown.replace('local-skill', 'nested-skill')),
+  ]);
+  expect(await response.json()).toMatchObject({ imported: [{ name: 'local-skill' }], skipped: [] });
+  expect(existsSync(path.join(storage.path, 'skills/nested-skill'))).toBe(false);
+  expect(await readFile(path.join(storage.path, 'skills/local-skill/nested/SKILL.md'), 'utf8')).toContain('nested-skill');
+});
+
+it('does not fall back to child folders when the selected root SKILL.md has invalid metadata', async () => {
+  const { storage, upload } = await setup();
+  const response = await upload([entry('SKILL.md', '# Invalid'), entry('valid/SKILL.md', markdown)]);
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ error: { code: 'SKILL_IMPORT_INVALID_METADATA' } });
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
+});
+
+it('checks only direct child folders, skipping invalid and conflicting candidates while continuing imports', async () => {
+  const { source, home, storage, writeSource, importPath } = await setup();
+  new SkillsService(storage).create({ name: 'existing', description: 'Keep existing' });
+  await writeSource([
+    entry('a-conflict/SKILL.md', markdown.replace('local-skill', 'existing')),
+    entry('b-invalid/SKILL.md', '# Invalid'),
+    entry('c-deeper/nested/SKILL.md', markdown.replace('local-skill', 'too-deep')),
+    entry('d-missing/README.md', '# Missing'),
+    entry('e-linked/SKILL.md', markdown.replace('local-skill', 'linked')),
+    entry('f-valid/SKILL.md', markdown.replace('local-skill', 'first-valid')),
+    entry('g-valid/SKILL.md', markdown.replace('local-skill', 'last-valid')),
+  ]);
+  await writeFile(path.join(home, 'outside'), 'Keep outside');
+  await symlink(path.join(home, 'outside'), path.join(source, 'e-linked/link'));
+  await symlink(path.join(source, 'f-valid'), path.join(source, 'h-alias'), 'dir');
+  const response = await importPath(source);
+  expect(response.status).toBe(201);
+  expect(await response.json()).toMatchObject({
+    imported: [{ name: 'first-valid' }, { name: 'last-valid' }],
+    skipped: [
+      { source: 'a-conflict', code: 'SKILL_NAME_CONFLICT' },
+      { source: 'b-invalid', code: 'SKILL_IMPORT_INVALID_METADATA' },
+      { source: 'c-deeper', code: 'SKILL_IMPORT_MISSING_SKILL_MD' },
+      { source: 'd-missing', code: 'SKILL_IMPORT_MISSING_SKILL_MD' },
+      { source: 'e-linked', code: 'SKILL_IMPORT_UNSUPPORTED_ENTRIES' },
+      { source: 'h-alias', code: 'SKILL_IMPORT_UNSUPPORTED_ENTRIES' },
+    ],
+  });
+  expect(new SkillsService(storage).list().map(({ name }) => name)).toEqual(['existing', 'first-valid', 'last-valid']);
+  expect(new SkillsService(storage).get('existing').description).toBe('Keep existing');
+  expect(await readFile(path.join(home, 'outside'), 'utf8')).toBe('Keep outside');
+});
+
+it('returns skipped results for child folders without discovering grandchildren', async () => {
+  const { storage, upload } = await setup();
+  const response = await upload([entry('deeper/nested/SKILL.md', markdown), entry('empty', null)]);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ imported: [], skipped: [{ source: 'deeper' }, { source: 'empty' }] });
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
+});
+
+it('rejects a selected folder without child folder candidates', async () => {
+  const { storage, upload } = await setup();
+  const response = await upload([entry('README.md', '# No Skills')]);
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ error: { code: 'SKILL_IMPORT_NO_SKILLS' } });
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
+});
+
+it('bounds aggregate child folder bytes before committing any candidates', async () => {
+  const { source, storage, writeSource, importPath } = await setup();
+  await writeSource([entry('first/SKILL.md', '# Invalid'), entry('first/large', ''), entry('second/SKILL.md', '# Invalid'), entry('second/large', '')]);
+  await writeFile(path.join(source, 'first/SKILL.md'), markdown.replace('local-skill', 'first'));
+  await writeFile(path.join(source, 'second/SKILL.md'), markdown.replace('local-skill', 'second'));
+  await truncate(path.join(source, 'first/large'), 17 * 1024 * 1024);
+  await truncate(path.join(source, 'second/large'), 17 * 1024 * 1024);
+  const response = await importPath(source);
+  expect(response.status).toBe(413);
+  expect(await response.json()).toMatchObject({ error: { code: 'SKILL_IMPORT_TOO_LARGE' } });
+  expect(existsSync(path.join(storage.path, 'skills'))).toBe(false);
 });
 
 it('imports an archive root as one skill using its metadata name, preserving nested resources as part of that skill', async () => {

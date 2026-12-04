@@ -16,6 +16,17 @@ import type { SkillsService } from './service';
 
 export function createSkillRoutes(service: SkillsService): Hono {
   const app = new Hono();
+  app.post('/import/url', bodyLimit({
+    maxSize: 16 * 1024,
+    onError: (c) => c.json({ error: { code: 'SKILL_IMPORT_INVALID_URL', message: 'Import requires a file URL' } }, 400),
+  }), async (c) => {
+    try {
+      const result = await service.importUrl(await readInput(c));
+      return c.json(result, result.imported.length > 0 ? 201 : 200);
+    } catch (error) {
+      return skillError(c, error);
+    }
+  });
   app.post('/import/local', bodyLimit({
     maxSize: 16 * 1024,
     onError: (c) => c.json({ error: { code: 'SKILL_IMPORT_INVALID_SOURCE', message: 'Import requires a local source path' } }, 400),

@@ -38,9 +38,10 @@ also turns the switch off and removes the block. Reapply is available only while
 the switch is on and rewrites the current block to recover from manual or
 malformed edits.
 
-Editing an instruction updates the stored instruction only. Enabled agent files
-keep the content from their previous write until the affected agent is
-reapplied or re-enabled.
+Editing an instruction updates the stored instruction and immediately rewrites
+the managed block for every enabled agent that uses it. Disabled agents remain
+unchanged. Reapply is still available to repair manual or malformed changes to
+a managed block.
 
 Deleting an instruction removes its ID from every agent assignment. Enabled
 agents are rewritten immediately with their remaining instructions; when the

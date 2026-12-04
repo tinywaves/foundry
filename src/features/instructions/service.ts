@@ -1,7 +1,10 @@
 import os from 'node:os';
 import type { CreateInstructionInput, Instruction } from '@dhzh/foundry-shared';
 
-import { detachInstructionFromAgents } from '../agents/detach';
+import {
+  detachInstructionFromAgents,
+  syncInstructionToAgents,
+} from '../agents/detach';
 import type { FoundryStorage } from '../../storage/store';
 import { InstructionNotFoundError } from './contracts';
 import {
@@ -35,11 +38,14 @@ export class InstructionsService {
   }
 
   update(id: string, input: CreateInstructionInput): Instruction {
-    const instruction = updateInstruction(id, input, this.storage);
-    if (!instruction) {
-      throw new InstructionNotFoundError(id);
-    }
-    return instruction;
+    return this.storage.transaction(() => {
+      const instruction = updateInstruction(id, input, this.storage);
+      if (!instruction) {
+        throw new InstructionNotFoundError(id);
+      }
+      syncInstructionToAgents(this.storage, instruction, this.homeDirectory);
+      return instruction;
+    });
   }
 
   delete(id: string): Instruction {

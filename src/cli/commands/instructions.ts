@@ -65,7 +65,7 @@ const get = defineCommand({
 const edit = defineCommand({
   meta: {
     name: 'edit',
-    description: 'Replace an instruction name and Markdown content',
+    description: 'Replace an instruction and synchronize enabled agents',
   },
   args: {
     id: {

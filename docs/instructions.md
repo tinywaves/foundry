@@ -60,9 +60,11 @@ limited to 200 characters. Content must contain a non-whitespace character and
 is limited to 1,000,000 characters. Missing IDs, including malformed IDs, return
 `404 INSTRUCTION_NOT_FOUND`.
 
-Updating writes the instruction Markdown file atomically. It does not rewrite
-enabled agent instruction files; those files keep the previous composed block
-until the affected agent is reapplied or re-enabled.
+Updating writes the instruction Markdown file atomically. It also rewrites the
+managed block for every enabled agent that uses the instruction, so those files
+immediately contain the new content. Disabled agents are unchanged. The
+instruction update and affected Agent files are handled in one storage
+transaction.
 
 Deleting removes the instruction Markdown file and removes its ID from every
 agent assignment. Enabled agents are rewritten immediately with their remaining

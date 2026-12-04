@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it } from 'vitest';
@@ -238,6 +238,62 @@ it('gets and updates one instruction through the service and API', async () => {
     expect(await invalidResponse.json()).toMatchObject({
       error: { code: 'INVALID_INSTRUCTION_INPUT' },
     });
+  } finally {
+    storage.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('rewrites enabled agents when an assigned instruction is edited', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-instruction-sync-'));
+  const storage = openFoundryStorage(directory);
+  const service = new InstructionsService(storage, directory);
+  const agentsService = new AgentsService(storage, service, directory);
+  const app = createApiApp(storage, {
+    agentsService,
+    instructionsService: service,
+  });
+
+  try {
+    const codexFile = join(directory, '.codex', 'AGENTS.md');
+    await mkdir(path.dirname(codexFile), { recursive: true });
+    await writeFile(codexFile, '# User rules\n\nKeep this content.\n');
+    const claudeFile = join(directory, '.claude', 'CLAUDE.md');
+    await mkdir(path.dirname(claudeFile), { recursive: true });
+    await writeFile(claudeFile, '# Claude user rules\n\nKeep this content.\n');
+
+    const first = service.create({
+      name: 'First',
+      content: '# First\n\nOld content.',
+    });
+    const second = service.create({
+      name: 'Second',
+      content: '# Second\n\nSecond content.',
+    });
+    agentsService.updateInstructions('chatgpt', [first.id, second.id]);
+    agentsService.updateInstructions('claude-code', [first.id]);
+    agentsService.setEnabled('chatgpt', true);
+
+    const updateResponse = await app.request(`/api/instructions/${first.id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'First',
+        content: '# First\n\nNew content.',
+      }),
+    });
+    expect(updateResponse.status).toBe(200);
+
+    const codexMarkdown = await readFile(codexFile, 'utf8');
+    expect(codexMarkdown).toContain('# User rules\n\nKeep this content.\n');
+    expect(codexMarkdown).toContain('New content.');
+    expect(codexMarkdown).toContain('Second content.');
+    expect(codexMarkdown).not.toContain('Old content.');
+    expect(codexMarkdown.indexOf('New content.'))
+      .toBeLessThan(codexMarkdown.indexOf('Second content.'));
+    expect(await readFile(claudeFile, 'utf8')).toBe(
+      '# Claude user rules\n\nKeep this content.\n',
+    );
   } finally {
     storage.close();
     await rm(directory, { recursive: true, force: true });

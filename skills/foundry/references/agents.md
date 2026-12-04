@@ -148,8 +148,8 @@ Semantics:
   preserving all other file content.
 - Enabling an agent whose file does not exist creates the file with only the
   managed block. Disabling a missing file does not create it.
-- Editing an instruction does not rewrite enabled agent files. Reapply each
-  agent that uses the edited instruction to write the new content.
+- Editing an instruction rewrites every enabled agent that uses it. Disabled
+  agents and their external files remain unchanged.
 
 ## Open the file
 

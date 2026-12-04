@@ -119,13 +119,8 @@ foundry instructions edit <instruction-id> \
 - Verify the changelog"
 ```
 
-Editing changes the stored instruction only. Reapply each enabled agent that
-uses it:
-
-```bash
-foundry agents instructions reapply chatgpt
-foundry agents instructions reapply claude-code
-```
+Editing synchronizes the managed block of every enabled agent that uses the
+instruction. Disabled agents are unchanged.
 
 ### Inspect what each agent currently receives
 

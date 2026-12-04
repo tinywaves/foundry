@@ -136,18 +136,9 @@ foundry instructions edit <id> \
 
 Both `--name` and `--content` are required. Edit replaces both fields, uses the
 same validation rules as creation, keeps the instruction ID and `createdAt`,
-and advances `updatedAt`. It prints the updated record as JSON.
-
-Editing changes the stored instruction only. Enabled agent files keep the
-content from their previous write until the affected agent is reapplied:
-
-```bash
-foundry agents instructions reapply chatgpt
-```
-
-Read the current assignment first with
-`foundry agents instructions list <agent>` when it is unclear which agents use
-the instruction.
+and advances `updatedAt`. It prints the updated record as JSON. Every enabled
+agent that uses the instruction has its managed block rewritten immediately;
+disabled agents and their external files are unchanged.
 
 ## Delete an instruction
 
@@ -224,7 +215,7 @@ foundry agents instructions enable claude-code
    - Verify the changelog"
    ```
 
-3. Reapply each enabled agent that uses the instruction.
+3. Enabled agents that use the instruction are synchronized automatically.
 
 Agent assignments reference the stable ID, so editing does not require
 reassigning the instruction. To remove the record instead, clear all
@@ -297,7 +288,7 @@ updatedAt: 1795801802798
 | CLI reports a missing required option | `--name` or `--content` omitted | Add both flags |
 | `Invalid instruction file: ...` | A stored Markdown file is malformed or its ID/filename mismatch | Inspect that file in `<home>/.foundry/instructions`; do not guess which record is broken |
 | Created instruction is not active in an agent | Creation does not assign or enable it | Use `agents instructions assign` and `enable` |
-| Edited content is missing from an agent file | Editing does not rewrite external files | Run `agents instructions reapply` for that agent |
+| Edited content is missing from an enabled agent file | The managed block was changed outside Foundry or the agent file changed later | Run `agents instructions reapply` for that agent |
 
 ## Backup boundary
 

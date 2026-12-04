@@ -1,3 +1,5 @@
+import type { Instruction } from '@dhzh/foundry-shared';
+
 import type { FoundryStorage } from '../../storage/store';
 import { listInstructions } from '../instructions/repository';
 import { getAgentDefinitions } from './definitions';
@@ -55,5 +57,39 @@ export function detachInstructionFromAgents(
         updatedAt,
       },
     });
+  }
+}
+
+export function syncInstructionToAgents(
+  storage: FoundryStorage,
+  instruction: Instruction,
+  homeDirectory: string,
+): void {
+  const records = listAgentRecords(storage).filter(({ instructions }) =>
+    instructions.enabled && instructions.instructionIds.includes(instruction.id));
+  if (records.length === 0) {
+    return;
+  }
+
+  const definitions = new Map(
+    getAgentDefinitions(homeDirectory).map((definition) => [
+      definition.id,
+      definition,
+    ]),
+  );
+  const instructionContents = new Map(
+    listInstructions(storage).map((item) => [item.id, item.content]),
+  );
+  instructionContents.set(instruction.id, instruction.content);
+
+  for (const record of records) {
+    const definition = definitions.get(record.id);
+    if (!definition) {
+      continue;
+    }
+    const contents = record.instructions.instructionIds
+      .map((id) => instructionContents.get(id))
+      .filter((content): content is string => content !== undefined);
+    writeAgentInstructionDocument(definition, contents, false);
   }
 }

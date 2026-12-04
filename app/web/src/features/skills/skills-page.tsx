@@ -29,36 +29,37 @@ export function SkillsPage() {
     queryFn: ({ signal }) => listSkills(signal),
   });
   const selectedSkills = query.isSuccess ? query.data.filter((skill) => selectedNames.includes(skill.name)) : [];
+  const isAllSelected = query.isSuccess && query.data.length > 0 && selectedSkills.length === query.data.length;
+  const selectAllLabel = t(isAllSelected ? 'skills.deselectAll' : 'skills.selectAll');
 
   return (
     <>
       <PageHeaderActions>
+        <Button
+          type="button"
+          variant="outline"
+          className="max-sm:size-7 max-sm:p-0"
+          title={selectAllLabel}
+          aria-pressed={isAllSelected}
+          disabled={isBatchAssigning || !query.isSuccess || query.data.length === 0}
+          onClick={() => {
+            if (query.isSuccess) {
+              setSelectedNames(isAllSelected ? [] : query.data.map((skill) => skill.name));
+            }
+          }}
+        >
+          <ListChecksIcon />
+          <span
+            className="
+              sr-only
+              sm:not-sr-only
+            "
+          >
+            {selectAllLabel}
+          </span>
+        </Button>
         {selectedSkills.length > 0 && (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              className="max-sm:size-7 max-sm:p-0"
-              title={t('skills.selectAll')}
-              disabled={isBatchAssigning || selectedSkills.length === query.data?.length}
-              onClick={() => {
-                if (query.isSuccess) {
-                  setSelectedNames(query.data.map((skill) => skill.name));
-                }
-              }}
-            >
-              <ListChecksIcon />
-              <span
-                className="
-                  sr-only
-                  sm:not-sr-only
-                "
-              >
-                {t('skills.selectAll')}
-              </span>
-            </Button>
-            <BatchAssignSkillsPopover names={selectedSkills.map((skill) => skill.name)} onAssigned={() => setSelectedNames([])} />
-          </>
+          <BatchAssignSkillsPopover names={selectedSkills.map((skill) => skill.name)} onAssigned={() => setSelectedNames([])} />
         )}
         <NewSkillMenu
           onCreateManually={() => {

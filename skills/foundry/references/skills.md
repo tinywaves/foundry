@@ -14,21 +14,22 @@ foundry skills get hello
 `list` returns a JSON array of `{ name, description }` summaries, or `[]` for
 an empty library. `get` returns one complete Skill with `name`, `description`,
 `content`, and nested `files`. Each file has a full skill-relative `path` and
-`content`; each folder has `path` and `children`. The top-level `content` and
-`SKILL.md` entry contain the Markdown body without YAML frontmatter.
+`content`; each folder has `path` and `children`. File content is the complete
+source text, including YAML frontmatter in `SKILL.md`. The top-level `content`
+contains only the Markdown body. Edit the file entry to save source changes.
 
 ## Save file changes
 
 Prefer stdin for agent workflows: read the detail into memory, change its
 `files`, and submit the JSON through `--file -`. Foundry reads this input in
 memory and does not create an intermediate JSON file. For example, update only
-the primary body while retaining every other entry:
+the primary file while retaining every other entry:
 
 ```bash
 node <<'JS'
 const { execFileSync } = require('node:child_process');
 const skill = JSON.parse(execFileSync('foundry', ['skills', 'get', 'hello'], { encoding: 'utf8' }));
-skill.files.find((file) => file.path === 'SKILL.md').content = '# Updated\n';
+skill.files.find((file) => file.path === 'SKILL.md').content += '\n# Updated\n';
 const saved = execFileSync('foundry', ['skills', 'save', 'hello', '--file', '-'], {
   input: JSON.stringify({ files: skill.files }),
   encoding: 'utf8',
@@ -44,12 +45,12 @@ project or home directory when stdin can carry the input.
 
 Input is `{ "files": [...] }`, or the complete `get` output. Only `files` is
 applied; top-level `name`, `description`, and `content` are ignored. Use `edit`
-for metadata changes. Example file tree:
+to rename the Skill. Other metadata can be changed in `SKILL.md`. Example file tree:
 
 ```json
 {
   "files": [
-    { "path": "SKILL.md", "content": "# Hello\n" },
+    { "path": "SKILL.md", "content": "---\nname: hello\ndescription: Use when greeting users.\n---\n# Hello\n" },
     {
       "path": "scripts",
       "children": [
@@ -64,7 +65,9 @@ for metadata changes. Example file tree:
 Saving replaces the complete editable tree: new paths are created, included
 text is replaced, and omitted entries are deleted. Include every entry you
 want to retain. An empty folder uses `children: []`. `SKILL.md` is required;
-its `content` replaces only the body and preserves frontmatter. Binary or
+its `content` replaces the complete file verbatim, including frontmatter.
+Frontmatter must contain a valid name matching the directory and a valid
+description. Invalid metadata rejects the entire save. Binary or
 oversized existing files are returned with `content: null`; retain that entry
 unchanged to preserve it, or omit it to delete it. Null cannot create a file.
 Child symlinks are hidden from the tree, preserved, and never followed.
@@ -347,8 +350,9 @@ has file navigation on the left and a Monaco source editor on the right,
 including for an empty `SKILL.md` body. Save with the toolbar button or Cmd/Ctrl+S.
 `GET /api/skills/:name` returns metadata and the complete nested `files` tree.
 Files contain `path` and `content`; folders contain `path` and `children`.
-The `SKILL.md` content is its Markdown body; frontmatter remains managed through
-Overview. Other editable files contain their full source text. Binary and large
+All editable files contain their full source text, including `SKILL.md` YAML
+frontmatter, comments, and whitespace. Save writes that text verbatim after
+validating metadata; use Overview to rename the Skill. Binary and large
 files use `content: null` and remain unchanged unless deleted from the draft.
 File additions, edits, and deletions stay local until Save sends `{ files }` to
 `PUT /api/skills/:name`. One transaction applies the complete tree. Existing agent

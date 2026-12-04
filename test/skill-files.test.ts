@@ -37,12 +37,12 @@ it('reads the complete nested skill and commits additions, edits and deletions i
   expect(await read.json()).toMatchObject({
     name: 'snapshot',
     files: expect.arrayContaining([
-      { path: 'SKILL.md', content: 'Original\n' },
+      { path: 'SKILL.md', content: `${metadata}Original\n` },
       { path: 'scripts', children: [{ path: 'scripts/old.js', content: 'old\n' }] },
     ]),
   });
   const draft: SkillFileNode[] = [
-    { path: 'SKILL.md', content: '\n# Updated\r\n' },
+    { path: 'SKILL.md', content: `${metadata.replace('Whole skill', 'Edited metadata')}\n# Updated\r\n` },
     { path: 'scripts', children: [{ path: 'scripts/foo.js', content: '\u{FEFF}const value = "你好";\r\n' }] },
     { path: 'empty', children: [] },
   ];
@@ -54,7 +54,8 @@ it('reads the complete nested skill and commits additions, edits and deletions i
   expect(existsSync(path.join(root, 'delete.txt'))).toBe(false);
   expect(existsSync(path.join(root, 'scripts', 'old.js'))).toBe(false);
   expect(existsSync(path.join(root, 'empty'))).toBe(true);
-  expect(await readFile(path.join(root, 'SKILL.md'), 'utf8')).toBe(`${metadata}\n# Updated\r\n`);
+  expect(await readFile(path.join(root, 'SKILL.md'), 'utf8')).toBe(draft[0]?.content);
+  expect(service.get('snapshot').description).toBe('Edited metadata');
   expect(await readFile(path.join(home, '.agents', 'skills', 'snapshot', 'scripts', 'foo.js'), 'utf8')).toBe('\u{FEFF}const value = "你好";\r\n');
   const second = await save(draft);
   expect(second.status).toBe(200);
@@ -99,18 +100,19 @@ it('preserves binary and oversized files as opaque nodes without reading or over
 
 it('rejects writing through symlinks and preserves external data when a folder is removed', async () => {
   const { home, root, service, save } = await setup();
+  const primary = service.detail('snapshot').files;
   const outside = path.join(home, 'outside');
   await mkdir(outside);
   await writeFile(path.join(outside, 'keep.txt'), 'Keep');
   await symlink(outside, path.join(root, 'linked'), 'dir');
-  const invalid = await save([{ path: 'SKILL.md', content: '' }, { path: 'linked', children: [{ path: 'linked/keep.txt', content: 'Overwrite' }] }]);
+  const invalid = await save([...primary, { path: 'linked', children: [{ path: 'linked/keep.txt', content: 'Overwrite' }] }]);
   expect(invalid.status).toBe(400);
   await mkdir(path.join(root, 'folder'));
   await symlink(outside, path.join(root, 'folder', 'link'), 'dir');
-  const saved = await save([{ path: 'SKILL.md', content: '' }]);
+  const saved = await save(primary);
   expect(saved.status).toBe(200);
   expect(await readFile(path.join(outside, 'keep.txt'), 'utf8')).toBe('Keep');
-  expect(service.detail('snapshot').files).toEqual([{ path: 'SKILL.md', content: '' }]);
+  expect(service.detail('snapshot').files).toEqual(primary);
 });
 
 it('recovers a whole-skill journal with folders, changed source and deleted entries', async () => {
@@ -126,4 +128,21 @@ it('recovers a whole-skill journal with folders, changed source and deleted entr
   onTestFinished(() => reopened.close());
   expect(existsSync(path.join(root, 'deleted.txt'))).toBe(false);
   expect(await readFile(path.join(root, 'scripts', 'foo.ts'), 'utf8')).toBe('export const value = 1;\n');
+});
+
+it.each([
+  '# Missing frontmatter',
+  '---\nname: snapshot\ndescription: [invalid\n---\nBody',
+  '---\nname: renamed\ndescription: Valid description\n---\nBody',
+  '---\nname: snapshot\n---\nBody',
+])('rejects invalid primary metadata without changing any file (%#)', async (content) => {
+  const { root, service, save } = await setup();
+  const original = service.detail('snapshot').files;
+  await writeFile(path.join(root, 'keep.txt'), 'Keep');
+  const response = await save([{ path: 'added.txt', content: 'New' }, { path: 'SKILL.md', content }]);
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ error: { code: 'INVALID_SKILL_INPUT' } });
+  expect(await readFile(path.join(root, 'keep.txt'), 'utf8')).toBe('Keep');
+  expect(existsSync(path.join(root, 'added.txt'))).toBe(false);
+  expect(service.detail('snapshot').files).toEqual(expect.arrayContaining(original));
 });

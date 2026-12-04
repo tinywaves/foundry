@@ -6,6 +6,7 @@ import type { SkillFileNode } from '@dhzh/foundry-shared';
 import type { FoundryStorage } from '../../storage/store';
 import { STORAGE_DIRECTORIES } from '../../storage/directories';
 import { SkillFileError, SkillNotFoundError } from './contracts';
+import { parseSkillMarkdown } from './repository';
 import type { SkillsRepository } from './repository';
 
 function flatten(files: SkillFileNode[]): SkillFileNode[] {
@@ -60,9 +61,6 @@ export class SkillFiles {
         if (!entry.isFile()) {
           return [];
         }
-        if (relative === 'SKILL.md') {
-          return [{ path: relative, content: this.skills.get(name)!.content }];
-        }
         let content: string | null = null;
         if (lstatSync(filename).size <= SKILL_FILE_MAX_BYTES) {
           try {
@@ -85,6 +83,9 @@ export class SkillFiles {
       if (file.content === null && before.get(file.path)?.content !== null) {
         throw new SkillFileError('SKILL_FILE_NOT_TEXT', 'Uneditable files must refer to existing unchanged files', 415);
       }
+      if (file.path === 'SKILL.md' && typeof file.content === 'string') {
+        parseSkillMarkdown(name, file.content);
+      }
     }
     const removed: string[] = [];
     for (const file of before.values()) {
@@ -104,11 +105,7 @@ export class SkillFiles {
           this.storage.createSkillFolder(filename);
         }
       } else if (file.content !== null && file.content !== previous?.content) {
-        if (file.path === 'SKILL.md') {
-          this.skills.updateContent(name, file.content);
-        } else {
-          this.storage.putTextFile(filename, file.content);
-        }
+        this.storage.putTextFile(filename, file.content);
       }
     }
   }

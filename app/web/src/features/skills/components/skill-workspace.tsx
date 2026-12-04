@@ -10,7 +10,7 @@ import { LazyCodeEditor } from '@/components/lazy-code-editor';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-import { saveSkillFiles, skillQueryKey, skillsQueryKey } from '../api';
+import { getSkill, saveSkillFiles, skillQueryKey, skillsQueryKey } from '../api';
 import { addSkillEntry, changeSkillFiles, findSkillFile } from '../file-tree';
 import { Empty } from '@/components/empty';
 import { CreateSkillDialog } from './create-skill-dialog';
@@ -142,7 +142,15 @@ export function SkillWorkspace({ skill }: { skill: SkillDetail }) {
           skill={skill}
           onClose={() => setIsEditing(false)}
           onSaved={(saved) => {
-            if (saved.name !== skill.name) {
+            if (saved.name === skill.name) {
+              void queryClient.query({
+                queryKey: skillQueryKey(skill.name),
+                queryFn: ({ signal }) => getSkill(skill.name, signal),
+              }).then((updated) => {
+                setFiles(updated.files);
+                setSavedFiles(updated.files);
+              }).catch(() => toast.error(t('skills.loadError')));
+            } else {
               void navigate(`/library/skills/${encodeURIComponent(saved.name)}`, { replace: true });
             }
           }}

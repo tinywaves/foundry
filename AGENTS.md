@@ -156,9 +156,11 @@ Keep CLI and server responsibilities separate:
   `GET /api/skills/:name` returns the complete nested `files` tree. Files carry
   `path` and `content`; folders carry `path` and `children`. File additions,
   edits, and deletions stay in a Web draft until `PUT /api/skills/:name` with
-  `{ files }` commits the entire tree in one storage transaction. Preserve primary
-  frontmatter while replacing the `SKILL.md` body; opaque file content is null. Reuse the
-  shared lazy Monaco editor for Instructions and Skills; infer file language from
+  `{ files }` commits the entire tree in one storage transaction. Read and save
+  complete file text verbatim, including `SKILL.md` frontmatter; validate metadata
+  and require its name to match the directory. Use the metadata rename action to
+  rename a Skill. Opaque file content is null. Reuse the shared lazy Monaco editor
+  for Instructions and Skills; infer file language from
   the model path. Skill editing supports explicit save and unsaved navigation protection.
   Encrypted backups include complete Skill source trees and Agent assignments.
   Import replaces local source files without touching external Agent files or

@@ -88,12 +88,12 @@ export const skillsCommand = defineCommand({
       },
     }),
     save: defineCommand({
-      meta: { name: 'save', description: 'Replace the complete skill files tree; omitted entries are deleted and metadata is preserved' },
+      meta: { name: 'save', description: 'Replace the complete skill files tree; omitted entries are deleted and file contents are saved verbatim' },
       args: {
         skill: skillArgument,
         file: {
           type: 'string',
-          description: 'JSON file containing { files }, or - for stdin. Accepts get output; only files is applied. SKILL.md is required; its content excludes frontmatter. Null content preserves existing opaque files.',
+          description: 'JSON file containing { files }, or - for stdin. Accepts get output; only files is applied. SKILL.md is required; its content includes valid YAML frontmatter. Null content preserves existing opaque files.',
           valueHint: 'path|-',
           required: true,
         },

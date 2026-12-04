@@ -16,6 +16,24 @@ import {
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
 
+export function parseSkillMarkdown(name: string, markdown: string): Skill {
+  const match = FRONTMATTER_PATTERN.exec(markdown);
+  if (!match) {
+    throw new SkillInputError('SKILL.md must contain YAML frontmatter');
+  }
+  let value: unknown;
+  try {
+    value = parse(match[1]);
+  } catch {
+    throw new SkillInputError('SKILL.md must contain valid YAML frontmatter');
+  }
+  const metadata = parseCreateSkillInput(value);
+  if (metadata.name !== normalizeSkillName(name)) {
+    throw new SkillInputError('Skill name must match its directory; use the rename action to change it');
+  }
+  return { ...metadata, content: markdown.slice(match[0].length) };
+}
+
 export class SkillsRepository {
   constructor(private readonly storage: FoundryStorage) {}
 
@@ -120,28 +138,6 @@ export class SkillsRepository {
     });
   }
 
-  updateContent(name: string, content: string): Skill {
-    return this.storage.transaction(() => {
-      const skill = this.get(name);
-      if (!skill) {
-        throw new SkillNotFoundError(name);
-      }
-      this.assertSourceDirectory(name);
-      const filename = path.join(this.directory(name), 'SKILL.md');
-      if (lstatSync(filename).isSymbolicLink()) {
-        throw new SkillInputError('Skill source file must not be a symbolic link');
-      }
-      const markdown = readFileSync(filename, 'utf8');
-      const frontmatter = FRONTMATTER_PATTERN.exec(markdown)?.[0];
-      if (!frontmatter) {
-        throw new Error(`Invalid skill file: ${name}/SKILL.md`);
-      }
-      const separator = content === '' || frontmatter.endsWith('\n') ? '' : '\n';
-      this.storage.putTextFile(filename, `${frontmatter}${separator}${content}`);
-      return { ...skill, content };
-    });
-  }
-
   get(name: string): Skill | undefined {
     if (!isSkillName(name)) {
       return undefined;
@@ -149,15 +145,7 @@ export class SkillsRepository {
     return this.storage.transaction(() => {
       try {
         const markdown = readFileSync(path.join(this.directory(name), 'SKILL.md'), 'utf8');
-        const match = FRONTMATTER_PATTERN.exec(markdown);
-        if (!match) {
-          throw new Error(`Invalid skill file: ${name}/SKILL.md`);
-        }
-        const metadata = parseCreateSkillInput(parse(match[1]));
-        if (metadata.name !== normalizeSkillName(name)) {
-          throw new Error(`Skill name does not match directory: ${name}`);
-        }
-        return { ...metadata, content: markdown.slice(match[0].length) };
+        return parseSkillMarkdown(name, markdown);
       } catch (error) {
         if (error instanceof Error && Reflect.get(error, 'code') === 'ENOENT') {
           return;

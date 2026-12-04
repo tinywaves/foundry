@@ -54,7 +54,7 @@ it('creates metadata in skills/<name>/SKILL.md and reloads it through the API', 
   const fileStat = await stat(filename);
   expect(fileStat.mode & 0o777).toBe(0o600);
   const detailResponse = await app.request('/api/skills/hello');
-  expect(await detailResponse.json()).toEqual({ ...skill, files: [{ path: 'SKILL.md', content: '' }] });
+  expect(await detailResponse.json()).toEqual({ ...skill, files: [{ path: 'SKILL.md', content: markdown }] });
   const listResponse = await app.request('/api/skills');
   expect(await listResponse.json()).toEqual([skill]);
 

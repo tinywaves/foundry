@@ -223,11 +223,11 @@ it('lists, reads and replaces a complete skill file tree through the CLI', async
       name: 'hello',
       description: 'Original',
       content: '# Hello',
-      files: [{ path: 'SKILL.md', content: '# Hello' }],
+      files: [{ path: 'SKILL.md', content: '---\nname: hello\ndescription: Original\nlicense: MIT\n---\n# Hello' }],
     });
     const file = join(directory, 'snapshot.json');
     const files = [
-      { path: 'SKILL.md', content: '# Updated\n\n你好' },
+      { path: 'SKILL.md', content: '---\nname: hello\ndescription: Original\nlicense: MIT\n---\n# Updated\n\n你好' },
       { path: 'scripts', children: [{ path: 'scripts/hello.js', content: 'console.log("hello");\n' }] },
       { path: 'empty', children: [] },
     ];
@@ -241,8 +241,8 @@ it('lists, reads and replaces a complete skill file tree through the CLI', async
     // A complete get result can be submitted unchanged.
     await writeFile(file, JSON.stringify(saved));
     expect(await runJsonCommand(['skills', 'save', 'hello', '--file', file])).toEqual(saved);
-    await writeFile(file, JSON.stringify({ files: [{ path: 'SKILL.md', content: '' }] }));
-    expect(await runJsonCommand(['skills', 'save', 'hello', '--file', file])).toMatchObject({ files: [{ path: 'SKILL.md', content: '' }] });
+    await writeFile(file, JSON.stringify({ files: [{ path: 'SKILL.md', content: '---\nname: hello\ndescription: Original\n---\n' }] }));
+    expect(await runJsonCommand(['skills', 'save', 'hello', '--file', file])).toMatchObject({ files: [{ path: 'SKILL.md', content: '---\nname: hello\ndescription: Original\n---\n' }] });
     expect(await readdir(source)).toEqual(['SKILL.md']);
   } finally {
     vi.unstubAllEnvs();
@@ -318,7 +318,7 @@ it('persists CLI skill assignments, repairs links and preserves other agent assi
     await runJsonCommand(['agents', 'skills', 'assign', 'chatgpt', '--skill', 'other']);
     await runJsonCommand(['agents', 'skills', 'assign', 'claude-code', '--skill', 'hello']);
     const snapshot = join(directory, 'snapshot.json');
-    await writeFile(snapshot, JSON.stringify({ files: [{ path: 'SKILL.md', content: 'Updated through CLI' }] }));
+    await writeFile(snapshot, JSON.stringify({ files: [{ path: 'SKILL.md', content: '---\nname: hello\ndescription: Original\n---\nUpdated through CLI' }] }));
     await runJsonCommand(['skills', 'save', 'hello', '--file', snapshot]);
     expect(await readFile(join(codexLink, 'SKILL.md'), 'utf8')).toContain('Updated through CLI');
     expect(await runJsonCommand(['agents', 'skills', 'unassign', 'chatgpt', '--skill', 'hello']))

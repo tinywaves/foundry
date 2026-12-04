@@ -35,6 +35,9 @@ export function SkillsPage() {
   return (
     <>
       <PageHeaderActions>
+        {selectedSkills.length > 0 && (
+          <BatchAssignSkillsPopover names={selectedSkills.map((skill) => skill.name)} onAssigned={() => setSelectedNames([])} />
+        )}
         <Button
           type="button"
           variant="outline"
@@ -58,9 +61,6 @@ export function SkillsPage() {
             {selectAllLabel}
           </span>
         </Button>
-        {selectedSkills.length > 0 && (
-          <BatchAssignSkillsPopover names={selectedSkills.map((skill) => skill.name)} onAssigned={() => setSelectedNames([])} />
-        )}
         <NewSkillMenu
           onCreateManually={() => {
             setIsCreating(true);

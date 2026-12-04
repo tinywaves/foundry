@@ -494,11 +494,12 @@ it('persists individual assignments independently of external link removal', asy
   expect(storage.get('agents', 'claude-code')?.skills?.skillNames).toEqual(['assigned']);
   await mkdir(codex);
   await writeFile(path.join(codex, 'keep'), 'Unrelated');
-  const conflictResponse = await set('chatgpt', true);
-  expect(conflictResponse.status).toBe(409);
-  const preservedResponse = await set('chatgpt', false);
-  expect(preservedResponse.status).toBe(200);
-  expect(await readFile(path.join(codex, 'keep'), 'utf8')).toBe('Unrelated');
+  const replacedResponse = await set('chatgpt', true);
+  expect(replacedResponse.status).toBe(200);
+  expect(await readlink(codex)).toBe(source);
+  const removedResponse = await set('chatgpt', false);
+  expect(removedResponse.status).toBe(200);
+  await expect(lstat(codex)).rejects.toMatchObject({ code: 'ENOENT' });
   const unknownAgentResponse = await set('unknown-agent', true);
   expect(unknownAgentResponse.status).toBe(404);
   const missingSkillResponse = await app.request('/api/skills/missing/agents/chatgpt', {
@@ -519,21 +520,166 @@ it('persists individual assignments independently of external link removal', asy
   expect(await skillResponse.json()).toMatchObject({ name: 'assignments' });
 });
 
-it('recovers a single-agent assignment after interrupted link creation', async () => {
+it.each(['directory', 'file', 'link', 'dangling-link'])('assign replaces an occupied agent destination and updates only the selected record (%s)', async (kind) => {
+  const { home, storage } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'replace', description: 'Replace destination' });
+  service.create({ name: 'keep', description: 'Keep saved assignment' });
+  service.setAssignment('keep', 'chatgpt', true);
+  const instructions = storage.get('agents', 'chatgpt')?.instructions;
+  const source = path.join(storage.path, 'skills', 'replace');
+  const destination = path.join(home, '.agents', 'skills', 'replace');
+  const outside = path.join(home, 'outside');
+  await mkdir(outside);
+  await writeFile(path.join(outside, 'keep'), 'Outside contents');
+  if (kind === 'directory') {
+    await mkdir(destination);
+    await writeFile(path.join(destination, 'old'), 'Replace contents');
+    await symlink(outside, path.join(destination, 'outside'), 'dir');
+  } else if (kind === 'file') {
+    await writeFile(destination, 'Old file');
+  } else {
+    await symlink(kind === 'link' ? outside : path.join(home, 'missing'), destination, 'dir');
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await createApiApp(storage).request('/api/skills/replace/agents/chatgpt', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: '{"assigned":true}',
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ name: 'replace', agentIds: ['chatgpt'] });
+    expect(await readlink(destination)).toBe(source);
+    expect(storage.get('agents', 'chatgpt')?.skills?.skillNames).toEqual(['keep', 'replace']);
+    expect(storage.get('agents', 'chatgpt')?.instructions).toEqual(instructions);
+  }
+  expect(await readFile(path.join(outside, 'keep'), 'utf8')).toBe('Outside contents');
+  expect(storage.get('agents', 'claude-code')).toBeUndefined();
+  expect(existsSync(path.join(home, '.claude'))).toBe(false);
+  expect(await readlink(path.join(home, '.agents', 'skills', 'keep'))).toBe(path.join(storage.path, 'skills', 'keep'));
+});
+
+it.each(['missing', 'other-link', 'dangling-link'])('unassign removes saved state and any same-name link, succeeding repeatedly (%s)', async (kind) => {
+  const { home, storage } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'remove', description: 'Remove assignment' });
+  service.create({ name: 'keep', description: 'Keep assignment' });
+  service.setAssignment('keep', 'claude-code', true);
+  service.setAssignment('remove', 'claude-code', true);
+  const destination = path.join(home, '.claude', 'skills', 'remove');
+  await rm(destination);
+  const outside = path.join(home, 'outside');
+  await mkdir(outside);
+  await writeFile(path.join(outside, 'keep'), 'Keep outside');
+  if (kind !== 'missing') {
+    await symlink(kind === 'other-link' ? outside : path.join(home, 'missing'), destination, 'dir');
+  }
+  // Cleanup also works when the Skill source was removed outside Foundry.
+  await rm(path.join(storage.path, 'skills', 'remove'), { recursive: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await createApiApp(storage).request('/api/skills/remove/agents/claude-code', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: '{"assigned":false}',
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ name: 'remove', agentIds: [] });
+    expect(storage.get('agents', 'claude-code')?.skills?.skillNames).toEqual(['keep']);
+    await expect(lstat(destination)).rejects.toMatchObject({ code: 'ENOENT' });
+  }
+  expect(await readFile(path.join(outside, 'keep'), 'utf8')).toBe('Keep outside');
+  expect(await readlink(path.join(home, '.claude', 'skills', 'keep'))).toBe(path.join(storage.path, 'skills', 'keep'));
+  expect(storage.get('agents', 'chatgpt')).toBeUndefined();
+});
+
+it('unassign succeeds without a record, source, or agent directory', async () => {
+  const { home, storage } = await setup();
+  expect(new SkillsService(storage).setAssignment('missing', 'chatgpt', false)).toEqual({ name: 'missing', agentIds: [] });
+  expect(storage.get('agents', 'chatgpt')?.skills?.skillNames).toEqual([]);
+  expect(existsSync(path.join(home, '.agents'))).toBe(false);
+});
+
+it.each(['file', 'directory'])('unassign leaves an ordinary %s intact while clearing the assignment', async (kind) => {
+  const { home, storage } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'replace', description: 'Existing source' });
+  service.setAssignment('replace', 'claude-code', true);
+  const destination = path.join(home, '.claude', 'skills', 'replace');
+  await rm(destination);
+  if (kind === 'directory') {
+    await mkdir(destination);
+    await writeFile(path.join(destination, 'keep'), 'Keep ordinary entry');
+  } else {
+    await writeFile(destination, 'Keep ordinary entry');
+  }
+  service.setAssignment('replace', 'claude-code', false);
+  expect(storage.get('agents', 'claude-code')?.skills?.skillNames).toEqual([]);
+  expect(await readFile(kind === 'directory' ? path.join(destination, 'keep') : destination, 'utf8')).toBe('Keep ordinary entry');
+});
+
+it.each([true, false])('recovers a direct assignment and link operation together after interruption (assigned: %s)', async (isAssigned) => {
   const { home, storage } = await setup();
   const service = new SkillsService(storage);
   service.create({ name: 'recover-assignment', description: 'Test' });
+  const destination = path.join(home, '.claude', 'skills', 'recover-assignment');
+  await mkdir(path.dirname(destination), { recursive: true });
+  if (isAssigned) {
+    await mkdir(destination);
+    await writeFile(path.join(destination, 'old'), 'Replace on recovery');
+  } else {
+    service.setAssignment('recover-assignment', 'claude-code', true);
+    await rm(destination);
+    await symlink(path.join(home, 'missing'), destination, 'dir');
+  }
   const apply = vi.spyOn(AgentSkillLinks.prototype, 'apply').mockImplementation(() => {
     throw new Error('Link temporarily unavailable');
   });
   try {
-    expect(() => service.setAssignment('recover-assignment', 'claude-code', true)).toThrow('Link temporarily unavailable');
+    expect(() => service.setAssignment('recover-assignment', 'claude-code', isAssigned)).toThrow('Link temporarily unavailable');
   } finally {
     apply.mockRestore();
   }
-  expect(service.assignments().skills).toEqual([{ name: 'recover-assignment', agentIds: ['claude-code'] }]);
-  expect(await readlink(path.join(home, '.claude', 'skills', 'recover-assignment'))).toBe(path.join(storage.path, 'skills', 'recover-assignment'));
-  expect(existsSync(path.join(home, '.agents', 'skills', 'recover-assignment'))).toBe(false);
+  expect(existsSync(path.join(storage.path, '.transaction.json'))).toBe(true);
+  storage.close();
+  const reopened = openFoundryStorage(storage.path, home);
+  onTestFinished(() => reopened.close());
+  expect(reopened.get('agents', 'claude-code')?.skills?.skillNames).toEqual(isAssigned ? ['recover-assignment'] : []);
+  if (isAssigned) {
+    expect(await readlink(destination)).toBe(path.join(storage.path, 'skills', 'recover-assignment'));
+  } else {
+    await expect(lstat(destination)).rejects.toMatchObject({ code: 'ENOENT' });
+  }
+  expect(reopened.get('agents', 'chatgpt')).toBeUndefined();
+  expect(existsSync(path.join(home, '.agents'))).toBe(false);
+  expect(existsSync(path.join(storage.path, '.transaction.json'))).toBe(false);
+});
+
+it('direct assignment updates only the saved record without discovering other external links', async () => {
+  const { home, storage } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'selected', description: 'Requested assignment' });
+  service.create({ name: 'external', description: 'Keep external link' });
+  const parent = path.join(home, '.agents', 'skills');
+  await mkdir(parent, { recursive: true });
+  await symlink(path.join(storage.path, 'skills', 'external'), path.join(parent, 'external'), 'dir');
+  service.setAssignment('selected', 'chatgpt', true);
+  expect(storage.get('agents', 'chatgpt')?.skills?.skillNames).toEqual(['selected']);
+  expect(await readlink(path.join(parent, 'external'))).toBe(path.join(storage.path, 'skills', 'external'));
+  expect(storage.get('agents', 'claude-code')).toBeUndefined();
+});
+
+it('preserves the source when the agent skills directory aliases the library', async () => {
+  const { home, storage } = await setup();
+  const service = new SkillsService(storage);
+  service.create({ name: 'source', description: 'Keep source' });
+  const parent = path.join(home, '.agents');
+  await mkdir(parent);
+  await symlink(path.join(storage.path, 'skills'), path.join(parent, 'skills'), 'dir');
+  expect(() => service.setAssignment('source', 'chatgpt', true)).toThrow('An unrelated entry already exists');
+  const source = await lstat(path.join(storage.path, 'skills', 'source'));
+  expect(source.isDirectory()).toBe(true);
+  expect(service.get('source').description).toBe('Keep source');
+  expect(storage.get('agents', 'chatgpt')).toBeUndefined();
 });
 
 it('migrates hashed agent records and existing links while preserving instruction state', async () => {

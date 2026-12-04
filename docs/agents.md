@@ -149,16 +149,26 @@ matching entries. Unrelated destinations are preserved.
 The Skill library also supports individual assignment through
 `GET /api/skills/agents/assignments` and
 `PUT /api/skills/:name/agents/:id` with `{ "assigned": true | false }`.
-The response reads saved `skills.skillNames` from each agent record. The first
-Skill assignment operation imports existing matching links for records without
-a `skills` namespace; subsequent reads use saved assignments. Agent targets and
-icons come from the registry's Skills capability;
-Instructions' enabled state controls only instruction application. Selecting
-an agent creates its link, deselecting removes only its matching link, and
-conflicting unrelated entries return HTTP 409. Assignment-only operations use
-the same recovery journal as the agent record write and metadata synchronization.
-Removing an external link does not erase an assignment. Assigning again or editing
-the Skill repairs missing links; deselected agents remain deselected after edits.
+The response reads saved `skills.skillNames` from each agent record. Reading
+assignments imports existing matching links once for records without a `skills`
+namespace; explicit writes operate directly on the selected saved record.
+Agent targets and icons come from the registry's Skills capability;
+Instructions' enabled state controls only instruction application.
+
+Assign adds the name once to the saved list and replaces the same-name agent
+entry with a symlink, including occupied files, directories, and links. Unassign
+removes the saved name and any same-name symlink regardless of its target.
+Missing saved names, links, or library sources succeed on unassign; ordinary
+files/directories are preserved. Other entries and agent records stay unchanged.
+These explicit operations share the recovery journal, so interruption replays
+the record change and replacement/removal together. A link target is never
+recursively removed. An agent directory aliasing the library source is rejected.
+
+Removing an external link does not erase an assignment. Assigning again repairs
+or replaces it; deselected agents remain deselected after metadata edits. Metadata
+edits, rename, delete, and imported configuration application retain matching-link
+checks and preserve unrelated entries; conflicting new destinations still return
+HTTP 409 for those operations.
 
 Codex uses `~/.agents/skills` as its user-level scan directory and Claude Code uses
 `~/.claude/skills`. See the [Codex skills guide](https://developers.openai.com/codex/skills).

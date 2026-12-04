@@ -3,7 +3,7 @@ import type { AgentRecord, CreateSkillInput, ImportSkillsResult, Skill, SkillAss
 import type { FoundryStorage } from '../../storage/store';
 import { defaultAgentRecord } from '../agents/repository';
 import { SkillAgentNotFoundError } from '../../agents/skill-links';
-import { invalidSkillImport, parseCreateSkillInput, parseImportSkillInput, parseImportSkillUrlInput, parseSaveSkillFilesInput, validateLocalSkill, SkillFileError, SkillNameConflictError, SkillInputError, SkillNotFoundError } from './contracts';
+import { invalidSkillImport, isSkillName, parseCreateSkillInput, parseImportSkillInput, parseImportSkillUrlInput, parseSaveSkillFilesInput, validateLocalSkill, SkillFileError, SkillNameConflictError, SkillInputError, SkillNotFoundError } from './contracts';
 import { SkillsRepository } from './repository';
 import { SkillFiles } from './files';
 import { readLocalSkills } from './local-import';
@@ -140,21 +140,27 @@ export class SkillsService {
 
   setAssignment(name: string, agentId: string, isAssigned: boolean): SkillAssignment {
     this.storage.transaction(() => {
-      this.get(name);
-      const records = this.assignmentRecords();
-      const record = records.find(({ id }) => id === agentId);
-      if (!record?.skills || this.storage.listSkillAgents().every(({ id }) => id !== agentId)) {
+      if (!isSkillName(name)) {
+        throw new SkillInputError('Invalid skill name');
+      }
+      if (this.storage.listSkillAgents().every(({ id }) => id !== agentId)) {
         throw new SkillAgentNotFoundError(agentId);
       }
-      const skillNames = record.skills.skillNames.filter((current) => current !== name);
+      if (isAssigned) {
+        this.get(name);
+      }
+      const record = this.storage.get('agents', agentId) ?? defaultAgentRecord(agentId);
+      const now = Date.now();
+      const skills = record.skills ?? { skillNames: [], createdAt: now, updatedAt: now };
+      const skillNames = skills.skillNames.filter((current) => current !== name);
       if (isAssigned) {
         skillNames.push(name);
       }
       this.storage.put('agents', {
         ...record,
-        skills: { ...record.skills, skillNames, updatedAt: Date.now() },
+        skills: { ...skills, skillNames, updatedAt: now },
       });
-      this.storage.syncAgentSkillLinks({ previousName: name, name: isAssigned ? name : null, agentIds: [agentId] });
+      this.storage.syncAgentSkillLinks({ previousName: name, name: isAssigned ? name : null, agentIds: [agentId], assignment: true });
     });
     return { name, agentIds: this.assignedIds(name, this.storage.all('agents')) };
   }

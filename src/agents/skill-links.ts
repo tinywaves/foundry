@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, readlinkSync, readdirSync, realpathSync, renameSync, symlinkSync, unlinkSync } from 'node:fs';
+import { lstatSync, mkdirSync, readlinkSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { isValidSkillName } from '@dhzh/foundry-shared';
 import type { SkillAgent } from '@dhzh/foundry-shared';
@@ -13,6 +13,8 @@ export interface SkillLinkChange {
   previousName: string;
   name: string | null;
   agentIds?: string[];
+  // Explicit assignment replaces the named destination; metadata synchronization preserves foreign entries.
+  assignment?: true;
 }
 
 export class SkillAgentNotFoundError extends Error {
@@ -32,7 +34,7 @@ export class SkillLinkConflictError extends Error {
 }
 
 /**
-Only registered agent locations and links to this library can be changed.
+Only named entries in registered agent locations can be changed.
 */
 export class AgentSkillLinks {
   constructor(
@@ -109,7 +111,10 @@ export class AgentSkillLinks {
 
   validate(change: SkillLinkChange): void {
     for (const { destination, source, previousSource } of this.destinations(change)) {
-      if (destination && source && hasEntry(destination)
+      if (destination && source && canonicalEntry(destination) === canonicalEntry(source)) {
+        throw new SkillLinkConflictError(destination);
+      }
+      if (destination && source && !change.assignment && hasEntry(destination)
         && !isLinkTo(destination, source) && !isLinkTo(destination, previousSource)) {
         throw new SkillLinkConflictError(destination);
       }
@@ -132,9 +137,14 @@ export class AgentSkillLinks {
             symlinkSync(source, temporary, 'dir');
           }
           // Validate again immediately before replacing an existing link.
-          if (hasEntry(destination) && !isLinkTo(destination, source)
+          if (!change.assignment && hasEntry(destination) && !isLinkTo(destination, source)
             && !isLinkTo(destination, previousSource)) {
             throw new SkillLinkConflictError(destination);
+          }
+          // rename replaces files and symlinks directly; an ordinary directory needs removal first.
+          // rm never follows child symlinks, and the journal recreates this link after interruption.
+          if (change.assignment && hasEntry(destination) && lstatSync(destination).isDirectory()) {
+            rmSync(destination, { recursive: true, force: true });
           }
           renameSync(temporary, destination);
           syncDirectory(directory);
@@ -144,11 +154,20 @@ export class AgentSkillLinks {
           }
         }
       }
-      if (previous === destination || !isLinkTo(previous, previousSource)) {
+      const shouldUnlink = change.assignment
+        ? hasEntry(previous) && lstatSync(previous).isSymbolicLink()
+        : isLinkTo(previous, previousSource);
+      if (previous === destination || !shouldUnlink) {
         continue;
       }
 
-      unlinkSync(previous);
+      try {
+        unlinkSync(previous);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          throw error;
+        }
+      }
       syncDirectory(directory);
     }
   }

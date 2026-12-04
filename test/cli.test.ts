@@ -341,7 +341,7 @@ it('persists CLI skill assignments, repairs links and preserves other agent assi
   }
 });
 
-it('reports missing skills, unsupported agents and occupied assignment destinations through the CLI', async () => {
+it('reports missing skills and unsupported agents while replacing occupied assignments through the CLI', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-errors-'));
   stubHome(directory);
   const previousExitCode = process.exitCode;
@@ -361,7 +361,6 @@ it('reports missing skills, unsupported agents and occupied assignment destinati
         [['agents', 'skills', 'list', 'unknown'], 'SKILL_AGENT_NOT_FOUND'],
         [['agents', 'skills', 'assign', 'unknown', '--skill', 'hello'], 'SKILL_AGENT_NOT_FOUND'],
         [['agents', 'skills', 'assign', 'chatgpt', '--skill', 'missing'], 'SKILL_NOT_FOUND'],
-        [['agents', 'skills', 'assign', 'chatgpt', '--skill', 'hello'], 'SKILL_LINK_CONFLICT'],
       ] as const) {
         errors.length = 0;
         process.exitCode = undefined;
@@ -374,6 +373,11 @@ it('reports missing skills, unsupported agents and occupied assignment destinati
     }
     await runJsonCommand(['agents', 'skills', 'unassign', 'chatgpt', '--skill', 'hello']);
     expect(await readFile(destination, 'utf8')).toBe('User file');
+    expect(await runJsonCommand(['agents', 'skills', 'assign', 'chatgpt', '--skill', 'hello']))
+      .toEqual({ name: 'hello', agentIds: ['chatgpt'] });
+    expect(await readlink(destination)).toBe(join(directory, '.foundry', 'skills', 'hello'));
+    expect(await runJsonCommand(['agents', 'skills', 'unassign', 'chatgpt', '--skill', 'missing']))
+      .toEqual({ name: 'missing', agentIds: [] });
   } finally {
     process.exitCode = previousExitCode;
     vi.unstubAllEnvs();

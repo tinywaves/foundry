@@ -17,12 +17,12 @@ function assignmentCommand(isAssigned: boolean) {
     meta: {
       name,
       description: isAssigned
-        ? 'Assign one skill and create or repair its agent symlink; preserve other assignments'
-        : 'Unassign one skill and unlink its matching agent entry; preserve other assignments',
+        ? 'Save one assignment and replace its same-name agent entry with a symlink; preserve other assignments'
+        : 'Remove one saved assignment and its same-name agent symlink; missing links or sources succeed',
     },
     args: {
       agent: agentArgument,
-      skill: { type: 'string', description: 'Existing skill name', required: true },
+      skill: { type: 'string', description: isAssigned ? 'Existing skill name' : 'Skill name to remove, even if its source is missing', required: true },
     },
     run({ args }) {
       return runCliAction(({ skillsService }) => skillsService.setAssignment(args.skill, args.agent, isAssigned));

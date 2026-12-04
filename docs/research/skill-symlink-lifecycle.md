@@ -145,8 +145,13 @@ the user's requested registry-based policy:
   new-name links, then unlinks the old entries only when their stored target
   resolves to the previous source path.
 - Delete clears saved assignments, removes the source folder, and explicitly unlinks matching entries.
-- Conflicting new destinations are rejected before committing source changes;
-  unrelated existing directories, files, symlinks, and user replacements survive.
+- Metadata edits, rename, delete, and imported configuration application preserve
+  unrelated entries; conflicting new destinations are rejected before source changes.
+- Explicit assign adds the name once to the selected saved record and replaces
+  the same-name agent entry with a symlink. Explicit unassign removes the saved
+  name and any same-name symlink, accepting missing names, links, and sources;
+  ordinary files/directories remain intact on unassign. These writes do not
+  discover assignments from other external links.
 - Only the conventional `<agent-skill-directory>/<skill-name>` entries are
   considered. Arbitrary external links and aliases are not scanned.
 - A replacement link is created at a temporary sibling path and renamed over

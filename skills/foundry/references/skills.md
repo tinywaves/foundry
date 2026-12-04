@@ -210,22 +210,26 @@ foundry agents skills unassign chatgpt --skill hello
 `list` returns an array of registered Skill agents with `id`, `name`, `icon`,
 `directory`, and saved `skillNames`; the optional agent ID filters the array.
 It shows persisted assignments even if a link was removed externally.
-`assign` and `unassign` operate on one existing Skill and preserve other
-assignments. Both print `{ "name": "hello", "agentIds": [...] }` describing
-that Skill's remaining assigned agents. Repeated assignment repairs a missing
-link without duplication; repeated unassignment is safe. Targets and help
-come from the agent registry. Skill assignment is independent of instruction
-application and takes effect immediately, without a separate enable command.
+`assign` requires an existing library Skill. It adds its name once to the
+selected agent record and creates a directory symlink at
+`<agent-skill-directory>/<skill-name>`. An existing entry at that exact name
+is replaced, including files, directories, stale links, and dangling links.
+Other names and agents stay unchanged. Link replacement never deletes a
+symlink's target directory.
 
-Assignment creates
-a directory symlink in that registered agent's Skill directory; deselection
-unlinks only entries pointing to the current source. The UI reads saved
-`skills.skillNames` from each agent profile at
-`~/.foundry/agents/<agent-id>.json`. Existing links are imported once for a
-profile without Skill state. External link removal leaves the saved assignment
-intact; assigning again or editing the Skill repairs a missing link. Available targets
-come from the registry's Skills capability; the Instructions apply switch does
-not control Skill availability.
+`unassign` removes the name from the selected saved record and unlinks any
+same-name symbolic link, regardless of its target. Missing links, saved names,
+and library sources succeed; ordinary files and directories remain intact.
+Repeated assign/unassign is safe. Both print `{ "name": "hello", "agentIds": [...] }`
+describing that Skill's remaining saved assignments. These writes operate on
+saved JSON directly rather than importing other external links.
+
+The UI reads saved `skills.skillNames` from each agent profile at
+`~/.foundry/agents/<agent-id>.json`. Reading assignments imports existing matching
+links once for a profile without Skill state. External link removal leaves a
+saved assignment intact; assigning again repairs or replaces its named entry.
+Targets come from the registry's Skills capability. Skill assignment takes
+effect immediately and is independent of the Instructions apply switch.
 
 Each edit creates or refreshes directory symlinks only for saved assigned
 agents. This includes edits to description only and missing links for those
@@ -257,8 +261,9 @@ for filesystem behavior and official agent references.
 - `SKILL_NAME_CONFLICT`: the destination already exists. Create/edit flows require
   another name; import leaves the existing directory, including an incomplete
   skill directory, untouched.
-- `SKILL_LINK_CONFLICT`: an unrelated entry occupies a registered agent
-  destination. Preserve that entry and resolve the conflict before retrying.
+- `SKILL_LINK_CONFLICT`: a destination blocks metadata synchronization or rename,
+  or an agent directory aliases the library source itself. Resolve that conflict
+  before retrying. Explicit assign replaces normal same-name agent entries.
 - `SKILL_AGENT_NOT_FOUND`: the agent is not registered with Skills support.
 - Missing required flags produce CLI argument errors.
 - `skills save` rejects malformed JSON and invalid file trees with the same

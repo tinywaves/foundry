@@ -137,8 +137,13 @@ Keep CLI and server responsibilities separate:
   Editing refreshes links only for assigned agents; renaming also updates saved names.
   Renaming removes matching old links; deleting removes the source folder and
   explicitly unlinks matching agent entries. Preserve unrelated files, folders,
-  and symlinks; reject occupied new destinations before committing. Source and
-  link changes share the recovery journal. `foundry skills edit` requires a current name, `--name`,
+  and symlinks during metadata edits, rename, delete, and imported configuration
+  application; reject occupied new destinations before committing those operations.
+  Explicit assign replaces the same-name agent entry with the source link and adds
+  the name once to the selected saved record. Explicit unassign removes the saved
+  name and any same-name agent symlink, succeeding when the link or source is missing;
+  ordinary files/directories remain intact on unassign. Source and link changes share
+  the recovery journal. `foundry skills edit` requires a current name, `--name`,
   and `--description`; `foundry skills delete` accepts the current name.
   `foundry skills create manual` accepts
   `--name` and `--description`; future creation sources are peer subcommands.
@@ -146,7 +151,8 @@ Keep CLI and server responsibilities separate:
   returns the complete detail. `skills save <name> --file <path|->` reads JSON
   from a file or stdin, applies only its `files` tree, and returns saved detail.
   `agents skills list [agent]` reads saved assignments; `assign/unassign <agent>
-  --skill <name>` changes one assignment and its matching link through `SkillsService`.
+  --skill <name>` changes only the selected saved record and named agent entry
+  through `SkillsService`; it does not discover other external assignments.
   `GET /api/skills/:name` returns the complete nested `files` tree. Files carry
   `path` and `content`; folders carry `path` and `children`. File additions,
   edits, and deletions stay in a Web draft until `PUT /api/skills/:name` with

@@ -98,7 +98,7 @@ instead.
 foundry instructions list
 ```
 
-The command prints a JSON array ordered by `updatedAt`, newest first. Each item
+The command prints a JSON array ordered by name. Each item
 has the same shape as the creation result, including the full Markdown content.
 Both timestamps are Unix epoch milliseconds as numbers.
 

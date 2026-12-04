@@ -3,8 +3,8 @@
 ## Scope and routes
 
 Instructions is an implemented feature with a Web page and CLI command. The Web
-page is `#/library/instructions`. It renders the stored instructions newest
-first and exposes creation through a page-header action. The list has loading,
+page is `#/library/instructions`. It renders the stored instructions sorted by
+name and exposes creation through a page-header action. The list has loading,
 empty, and error states. Selecting a row opens the edit dialog directly. Each
 row has an actions menu with Edit and Delete; right-clicking the row opens the
 same actions. Delete opens the shared-style confirmation Dialog used by Skills;
@@ -27,9 +27,8 @@ and closes the dialog.
 The list is owned by React Query under the `instructions` query key. Each row
 shows the instruction name and opens the edit dialog. Successful creation and
 update update the cached list immediately and invalidate the query so the API
-remains authoritative. Updated records move to the top because the list is
-ordered by `updatedAt`. List failures show an inline retry action rather than
-replacing the page.
+remains authoritative. The Web list is sorted by name in ascending order.
+List failures show an inline retry action rather than replacing the page.
 
 The instruction list is also the drag source for agent orchestration. Dragging
 does not edit the instruction file. Assignments, managed external files, and the
@@ -47,7 +46,7 @@ are Unix epoch milliseconds (`number`); they are not ISO date strings.
 
 | Method and path | Result |
 | --- | --- |
-| `GET /api/instructions` | Array of instructions ordered by `updatedAt`, newest first |
+| `GET /api/instructions` | Array of instructions ordered by name |
 | `GET /api/instructions/:id` | One instruction, or `404 INSTRUCTION_NOT_FOUND` |
 | `POST /api/instructions` | Created instruction with status `201` |
 | `PUT /api/instructions/:id` | Updated instruction, or `404 INSTRUCTION_NOT_FOUND` |
@@ -125,7 +124,7 @@ Both arguments are required. Quote values containing spaces or newlines. The
 command initializes temporary feature services through the normal CLI
 composition, creates the file, and prints the created instruction as JSON.
 
-List instructions, newest first:
+List instructions by name:
 
 ```bash
 foundry instructions list

@@ -38,7 +38,7 @@ const create = defineCommand({
 const list = defineCommand({
   meta: {
     name: 'list',
-    description: 'List instructions, newest first, as JSON',
+    description: 'List instructions by name as JSON',
   },
   run() {
     return runCliAction(({ instructionsService }) => instructionsService.list());

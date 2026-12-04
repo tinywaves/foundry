@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { compareInstructionNames } from '@dhzh/foundry-shared';
 import type { CreateInstructionInput, Instruction } from '@dhzh/foundry-shared';
 import {
   LoaderCircleIcon,
@@ -57,7 +58,7 @@ export default function InstructionEditorDialog({
           ...(current ?? []).filter((existing) => existing.id !== saved.id),
           saved,
         ].toSorted((left, right) =>
-          right.updatedAt - left.updatedAt),
+          compareInstructionNames(left.name, right.name)),
       );
       void queryClient.invalidateQueries({ queryKey: instructionsQueryKey });
       toast.success(t(isEditing ? 'instructions.updated' : 'instructions.created'));

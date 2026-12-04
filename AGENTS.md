@@ -209,7 +209,7 @@ Keep CLI and server responsibilities separate:
   actions mount through `PageHeaderActions` at the right side of the page header.
   The desktop page has an instruction list on the left and agent orchestration
   cards on the right; narrow layouts stack them. The instruction list renders
-  names newest first with loading, empty, and error states. Selecting a row
+  names sorted by name with loading, empty, and error states. Selecting a row
   opens the shared create/edit dialog directly with a fixed-height Markdown
   editor. Each row exposes Edit and Delete through an actions menu and a
   right-click menu; Delete detaches the instruction from every agent. The Web UI

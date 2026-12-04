@@ -167,6 +167,30 @@ it('creates and lists instructions through the API with required fields', async 
   }
 });
 
+it('lists instructions by name through the service and API', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-instructions-order-'));
+  const storage = openFoundryStorage(directory);
+  const service = new InstructionsService(storage);
+  const app = createApiApp(storage);
+
+  try {
+    for (const name of ['Zulu', 'alpha', 'Item 10', 'Beta', 'Item 2']) {
+      service.create({ name, content: `# ${name}` });
+    }
+    const expected = ['alpha', 'Beta', 'Item 2', 'Item 10', 'Zulu'];
+
+    expect(service.list().map(({ name }) => name)).toEqual(expected);
+
+    const listResponse = await app.request('/api/instructions');
+    expect(listResponse.status).toBe(200);
+    const records = await listResponse.json() as Array<{ name: string }>;
+    expect(records.map(({ name }) => name)).toEqual(expected);
+  } finally {
+    storage.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 it('gets and updates one instruction through the service and API', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-instructions-update-'));
   const storage = openFoundryStorage(directory);

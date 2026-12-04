@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse, stringify } from 'yaml';
+import { compareInstructionNames } from '@dhzh/foundry-shared';
 import type { CreateInstructionInput, Instruction } from '@dhzh/foundry-shared';
 
 import type { FoundryStorage } from '../../storage/store';
@@ -60,7 +61,8 @@ export function listInstructions(storage: FoundryStorage): Instruction[] {
 
     return filenames
       .map((filename) => readInstructionFile(path.join(directory, filename), filename))
-      .toSorted((left, right) => right.updatedAt - left.updatedAt);
+      .toSorted((left, right) =>
+        compareInstructionNames(left.name, right.name));
   });
 }
 

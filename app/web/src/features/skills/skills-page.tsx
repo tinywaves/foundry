@@ -2,18 +2,19 @@ import { PageHeaderActions } from '@/app/page-header-actions';
 import { Empty } from '@/components/empty';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useQuery } from '@tanstack/react-query';
-import { WrenchIcon } from 'lucide-react';
+import { useIsMutating, useQuery } from '@tanstack/react-query';
+import { ListChecksIcon, WrenchIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { Skill } from '@dhzh/foundry-shared';
 import { useTranslation } from 'react-i18next';
 
-import { listSkills, skillsQueryKey } from './api';
+import { batchAssignmentMutationKey, listSkills, skillsQueryKey } from './api';
 import { CreateSkillDialog } from './components/create-skill-dialog';
 import { NewSkillMenu } from './components/new-skill-menu';
 import { SkillListItem } from './components/skill-list-item';
 import { DeleteSkillDialog } from './components/delete-skill-dialog';
 import { AssignSkillDialog } from './components/assign-skill-dialog';
+import { BatchAssignSkillsPopover } from './components/batch-assign-skills-popover';
 
 export function SkillsPage() {
   const { t } = useTranslation();
@@ -21,14 +22,44 @@ export function SkillsPage() {
   const [editingSkill, setEditingSkill] = useState<Skill | null>(null);
   const [deletingSkill, setDeletingSkill] = useState<Skill | null>(null);
   const [assigningSkill, setAssigningSkill] = useState<Skill | null>(null);
+  const [selectedNames, setSelectedNames] = useState<string[]>([]);
+  const isBatchAssigning = useIsMutating({ mutationKey: batchAssignmentMutationKey }) > 0;
   const query = useQuery({
     queryKey: skillsQueryKey,
     queryFn: ({ signal }) => listSkills(signal),
   });
+  const selectedSkills = query.isSuccess ? query.data.filter((skill) => selectedNames.includes(skill.name)) : [];
 
   return (
     <>
       <PageHeaderActions>
+        {selectedSkills.length > 0 && (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="max-sm:size-7 max-sm:p-0"
+              title={t('skills.selectAll')}
+              disabled={isBatchAssigning || selectedSkills.length === query.data?.length}
+              onClick={() => {
+                if (query.isSuccess) {
+                  setSelectedNames(query.data.map((skill) => skill.name));
+                }
+              }}
+            >
+              <ListChecksIcon />
+              <span
+                className="
+                  sr-only
+                  sm:not-sr-only
+                "
+              >
+                {t('skills.selectAll')}
+              </span>
+            </Button>
+            <BatchAssignSkillsPopover names={selectedSkills.map((skill) => skill.name)} onAssigned={() => setSelectedNames([])} />
+          </>
+        )}
         <NewSkillMenu
           onCreateManually={() => {
             setIsCreating(true);
@@ -63,7 +94,18 @@ export function SkillsPage() {
         {query.isSuccess && query.data.length > 0 && (
           <div role="list">
             {query.data.map((skill) => (
-              <SkillListItem key={skill.name} skill={skill} onEdit={() => setEditingSkill(skill)} onDelete={() => setDeletingSkill(skill)} onAssign={() => setAssigningSkill(skill)} />
+              <SkillListItem
+                key={skill.name}
+                skill={skill}
+                isSelected={selectedNames.includes(skill.name)}
+                selectionDisabled={isBatchAssigning}
+                onSelectedChange={(selected) => {
+                  setSelectedNames((current) => (selected ? [...current, skill.name] : current.filter((name) => name !== skill.name)));
+                }}
+                onEdit={() => setEditingSkill(skill)}
+                onDelete={() => setDeletingSkill(skill)}
+                onAssign={() => setAssigningSkill(skill)}
+              />
             ))}
           </div>
         )}

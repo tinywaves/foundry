@@ -5,8 +5,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { AgentIcon } from '@/features/agents/components/agent-icon';
+import { AgentToggles } from '@/features/agents/components/agent-toggles';
 
 import { listSkillAssignments, skillAssignmentsQueryKey, SkillApiError, updateSkillAssignment } from '../api';
 
@@ -56,36 +55,19 @@ export function SkillAgentToggles({ name }: { name: string }) {
   }
   const agentIds = query.data.skills.find((skill) => skill.name === name)?.agentIds ?? [];
   return (
-    <ToggleGroup
-      multiple
-      value={agentIds}
-      disabled={isPending}
-      aria-busy={isPending}
-      aria-label={t('skills.assignTitle', { name })}
-      onValueChange={(next) => {
-        const id = query.data.agents.find((agent) => next.includes(agent.id) !== agentIds.includes(agent.id))?.id;
-        if (id && !isPending) {
-          mutation.mutate({ id, assigned: next.includes(id) });
-        }
-      }}
-    >
-      {query.data.agents.map((agent) => (
-        <ToggleGroupItem
-          key={agent.id}
-          value={agent.id}
-          aria-label={t('skills.assignAgentAria', { agent: agent.name, name })}
-          className="
-            size-7 p-0
-            disabled:opacity-100
-          "
-        >
-          <AgentIcon
-            icon={agent.icon}
-            monochrome={!agentIds.includes(agent.id)}
-            className="size-4 rounded-none bg-transparent"
-          />
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <div aria-busy={isPending}>
+      <AgentToggles
+        agents={query.data.agents}
+        value={agentIds}
+        disabled={isPending}
+        label={t('skills.assignTitle', { name })}
+        onValueChange={(next) => {
+          const id = query.data.agents.find((agent) => next.includes(agent.id) !== agentIds.includes(agent.id))?.id;
+          if (id && !isPending) {
+            mutation.mutate({ id, assigned: next.includes(id) });
+          }
+        }}
+      />
+    </div>
   );
 }

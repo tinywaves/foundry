@@ -97,3 +97,5 @@ export function saveSkillFiles(name: string, files: SkillFileNode[]): Promise<Sk
     body: JSON.stringify({ files }),
   });
 }
+
+export const batchAssignmentMutationKey = ['skill-batch-assignment'] as const;

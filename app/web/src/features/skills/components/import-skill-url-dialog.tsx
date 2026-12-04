@@ -55,7 +55,7 @@ export function ImportSkillUrlDialog({ isPending, onClose, onImport }: {
         >
           <DialogHeader className="pr-8">
             <DialogTitle>{t('skills.importUrl')}</DialogTitle>
-            <DialogDescription>{t('skills.importUrlHint')}</DialogDescription>
+            <DialogDescription>{t('skills.importUrlDescription')}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
             <RequiredLabel htmlFor={urlId}>{t('skills.url')}</RequiredLabel>
@@ -64,7 +64,7 @@ export function ImportSkillUrlDialog({ isPending, onClose, onImport }: {
               autoFocus
               required
               type="url"
-              placeholder="https://example.com/SKILL.md"
+              placeholder={t('skills.importUrlHint')}
               autoComplete="off"
               spellCheck={false}
               value={url}

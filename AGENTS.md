@@ -202,7 +202,7 @@ Keep CLI and server responsibilities separate:
 - Keep hash-router composition and application providers in `app/web/src/app.tsx`;
   layouts and navigation definitions live under `app/web/src/app`.
 - The root route opens Dashboard. The default Appearance category applies only
-  within Settings. Preserve the full-screen back button's browser-history behavior.
+  within Settings. Full-screen return navigation follows `docs/settings.md`.
 - Instructions lives at `#/library/instructions` in the Library section. Page
   actions mount through `PageHeaderActions` at the right side of the page header.
   The desktop page has an instruction list on the left and agent orchestration

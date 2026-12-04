@@ -32,8 +32,8 @@ components to use their preset appearance.
   contracts and render agent IDs, names, paths, and icons returned or defined by
   the server contract. See `../../docs/agents.md`.
 - Settings categories use the `panel` query parameter; omitted or invalid values
-  select Appearance. The app root still opens Dashboard. Full-screen back uses
-  browser history.
+  select Appearance. The app root still opens Dashboard. Full-screen return
+  navigation follows `../../docs/settings.md`.
 - Generate shadcn components into `src/components/ui`. Keep generated components
   and `src/hooks/use-mobile.ts` excluded from ESLint; lint application code.
 - Use the shared `Empty` component in `src/components/empty.tsx` for

@@ -15,8 +15,6 @@ import { SettingsProvider } from './features/settings/state/settings-provider';
 import { useSettings } from './features/settings/state/use-settings';
 import { queryClient } from './lib/query-client';
 
-import type { FullScreenRouteHandle } from './app/full-screen-layout';
-
 function EmptyPage() {
   return null;
 }
@@ -55,7 +53,6 @@ const router = createHashRouter([
       {
         path: '/settings',
         element: <SettingsPage />,
-        handle: { backTo: '/dashboard' } satisfies FullScreenRouteHandle,
       },
     ],
   },

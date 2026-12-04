@@ -1,6 +1,6 @@
 import { LanguagesIcon, MenuIcon, PaintbrushIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -58,6 +58,7 @@ const settingsSections: Array<{
 
 export function SettingsPage() {
   const { t } = useTranslation();
+  const { state } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSection = settingsSections.find(({ id }) => id === searchParams.get('panel'))?.id
     ?? settingsSections[0].id;
@@ -66,7 +67,7 @@ export function SettingsPage() {
       const next = new URLSearchParams(previous);
       next.set('panel', section);
       return next;
-    });
+    }, { state });
   };
   const {
     settings,

@@ -17,11 +17,14 @@ import { mainNavigation } from '@/app/navigation';
 import { SettingsIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, useLocation } from 'react-router-dom';
+import { createPath, NavLink, useLocation } from 'react-router-dom';
+
+import type { FullScreenNavigationState } from '@/app/full-screen-layout';
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const { isMobile, setOpenMobile } = useSidebar();
 
   useEffect(() => {
@@ -40,7 +43,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip={t('nav.settings')}
-              render={<NavLink to="/settings" />}
+              render={(
+                <NavLink
+                  to="/settings"
+                  state={{ backTo: createPath(location) } satisfies FullScreenNavigationState}
+                />
+              )}
             >
               <SettingsIcon />
               <span>{t('nav.settings')}</span>

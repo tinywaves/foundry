@@ -13,9 +13,11 @@ Skills. Dashboard and the Models routes remain placeholders. The root and unknow
 `/dashboard`.
 
 Settings uses the shared full-screen `src/app/full-screen-layout.tsx` at
-`#/settings`. Each page route declares its return target through
-`handle.backTo`; Settings uses `/dashboard`. A direct visit therefore still has
-a predictable destination instead of depending on browser history.
+`#/settings`. The back button reads `location.state.backTo`, falling back to
+`/dashboard` when no nonempty string target is supplied. The Settings sidebar
+link sets this state to the current pathname, search, and hash so the button
+returns to the entry page after category changes. Future full-screen entry
+links can use the same `FullScreenNavigationState` contract.
 
 The category is URL state owned by `SettingsPage`:
 
@@ -26,7 +28,8 @@ The category is URL state owned by `SettingsPage`:
 | `#/settings?panel=language-region` | Language & Region |
 | `#/settings?panel=advanced` | Advanced |
 
-Category changes push history entries and preserve other search parameters.
+Category changes push history entries and preserve other search parameters
+and location state.
 Browser back/forward therefore also traverses category changes. The default
 Appearance category applies within Settings, not to the application's root route.
 

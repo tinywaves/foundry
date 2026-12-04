@@ -5,35 +5,22 @@ import { useTranslation } from 'react-i18next';
 import {
   Outlet,
   useLocation,
-  useMatches,
   useNavigate,
 } from 'react-router-dom';
 
 import { getPageTitleKey } from './navigation';
 
-export interface FullScreenRouteHandle {
+export interface FullScreenNavigationState {
   backTo: string;
 }
 
 export function FullScreenLayout() {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
-  const matches = useMatches();
+  const { pathname, state }: { pathname: string; state: unknown } = useLocation();
   const navigate = useNavigate();
-  let backTo: string | undefined;
-  for (const match of matches.toReversed()) {
-    if (isFullScreenRouteHandle(match.handle)) {
-      backTo = match.handle.backTo;
-      break;
-    }
-  }
+  const backTo = isFullScreenNavigationState(state) ? state.backTo : '/dashboard';
 
   const handleBack = () => {
-    if (backTo === undefined) {
-      void navigate(-1);
-      return;
-    }
-
     void navigate(backTo);
   };
 
@@ -77,11 +64,12 @@ export function FullScreenLayout() {
   );
 }
 
-function isFullScreenRouteHandle(
+function isFullScreenNavigationState(
   value: unknown,
-): value is FullScreenRouteHandle {
+): value is FullScreenNavigationState {
   return typeof value === 'object'
     && value !== null
     && 'backTo' in value
-    && typeof value.backTo === 'string';
+    && typeof value.backTo === 'string'
+    && value.backTo.length > 0;
 }

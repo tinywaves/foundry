@@ -209,6 +209,7 @@ foundry agents skills list chatgpt
 foundry agents skills installed
 foundry agents skills installed chatgpt
 foundry agents skills bring-in chatgpt --skill hello
+foundry agents skills delete chatgpt --skill hello
 foundry agents skills assign chatgpt --skill hello
 foundry agents skills unassign chatgpt --skill hello
 ```
@@ -234,6 +235,15 @@ replaces that agent's same-name entry with a symlink to the Foundry library, and
 prints the complete Foundry Skill. Other agents and entries stay unchanged.
 An entry already managed by Foundry returns `SKILL_ALREADY_MANAGED`; metadata
 whose name does not match the directory is rejected.
+
+`delete` removes one installed entry from the selected agent's Skills directory.
+A symbolic link is unlinked without deleting its target; an ordinary file or
+folder is deleted with all contents. Only a link that resolves to the same-name
+Foundry library Skill clears that agent's saved assignment. Other links and
+ordinary entries leave saved state unchanged. Other entries, agents, and Foundry
+library sources stay unchanged.
+It prints `{ "agentId", "directoryName", "kind" }`, where `kind` is `link`,
+`file`, or `directory`.
 
 `assign` requires an existing library Skill. It adds its name once to the
 selected agent record and creates a directory symlink at

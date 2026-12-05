@@ -1,5 +1,15 @@
 import { existsSync } from 'node:fs';
-import { lstat, mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readlink,
+  rm,
+  symlink,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runCommand } from 'citty';
@@ -328,6 +338,208 @@ it('brings installed agent skills into Foundry and replaces entries with Foundry
       'linked-skill',
       'existing-skill',
     ]);
+  } finally {
+    storage.close();
+    vi.unstubAllEnvs();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it('deletes installed agent skill entries and unlinks symbolic links without touching targets', async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'foundry-agent-skill-delete-'));
+  vi.stubEnv('HOME', home);
+  vi.stubEnv('USERPROFILE', home);
+  const storage = openFoundryStorage(path.join(home, '.foundry'));
+  const app = createApiApp(storage);
+
+  try {
+    const skillsDirectory = path.join(home, '.test-agent', 'skills');
+    const externalSkill = path.join(home, 'external-skill');
+    await mkdir(path.join(skillsDirectory, 'local-skill'), { recursive: true });
+    await writeFile(
+      path.join(skillsDirectory, 'local-skill', 'SKILL.md'),
+      '---\nname: local-skill\ndescription: Local skill.\n---\n',
+    );
+    await writeFile(path.join(skillsDirectory, 'loose.txt'), 'Loose file\n');
+    await mkdir(externalSkill, { recursive: true });
+    await writeFile(
+      path.join(externalSkill, 'SKILL.md'),
+      '---\nname: linked-skill\ndescription: Linked skill.\n---\n',
+    );
+    await symlink(externalSkill, path.join(skillsDirectory, 'linked-skill'), 'dir');
+
+    const created = await app.request('/api/skills', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'managed-skill', description: 'Managed skill.' }),
+    });
+    expect(created.status).toBe(201);
+    const assigned = await app.request('/api/skills/managed-skill/agents/test-agent', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ assigned: true }),
+    });
+    expect(assigned.status).toBe(200);
+    expect(await readlink(path.join(skillsDirectory, 'managed-skill')))
+      .toBe(path.join(home, '.foundry', 'skills', 'managed-skill'));
+
+    const directory = await app.request('/api/agents/test-agent/skills/local-skill', {
+      method: 'DELETE',
+    });
+    expect(directory.status).toBe(200);
+    expect(await directory.json()).toEqual({
+      agentId: 'test-agent',
+      directoryName: 'local-skill',
+      kind: 'directory',
+    });
+    expect(existsSync(path.join(skillsDirectory, 'local-skill'))).toBe(false);
+
+    const file = await app.request('/api/agents/test-agent/skills/loose.txt', {
+      method: 'DELETE',
+    });
+    expect(file.status).toBe(200);
+    expect(await file.json()).toEqual({
+      agentId: 'test-agent',
+      directoryName: 'loose.txt',
+      kind: 'file',
+    });
+    expect(existsSync(path.join(skillsDirectory, 'loose.txt'))).toBe(false);
+
+    const link = await app.request('/api/agents/test-agent/skills/linked-skill', {
+      method: 'DELETE',
+    });
+    expect(link.status).toBe(200);
+    expect(await link.json()).toEqual({
+      agentId: 'test-agent',
+      directoryName: 'linked-skill',
+      kind: 'link',
+    });
+    expect(existsSync(path.join(skillsDirectory, 'linked-skill'))).toBe(false);
+    expect(existsSync(path.join(externalSkill, 'SKILL.md'))).toBe(true);
+
+    const managed = await app.request('/api/agents/test-agent/skills/managed-skill', {
+      method: 'DELETE',
+    });
+    expect(managed.status).toBe(200);
+    expect(await managed.json()).toEqual({
+      agentId: 'test-agent',
+      directoryName: 'managed-skill',
+      kind: 'link',
+    });
+    expect(existsSync(path.join(skillsDirectory, 'managed-skill'))).toBe(false);
+    expect(existsSync(path.join(home, '.foundry', 'skills', 'managed-skill', 'SKILL.md'))).toBe(true);
+    expect(storage.get('agents', 'test-agent')?.skills?.skillNames).toEqual([]);
+
+    const missing = await app.request('/api/agents/test-agent/skills/missing', {
+      method: 'DELETE',
+    });
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toMatchObject({
+      error: { code: 'SKILL_NOT_FOUND' },
+    });
+  } finally {
+    storage.close();
+    vi.unstubAllEnvs();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it('clears saved assignment only when deleting a Foundry-managed link', async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'foundry-agent-skill-delete-state-'));
+  vi.stubEnv('HOME', home);
+  vi.stubEnv('USERPROFILE', home);
+  const storage = openFoundryStorage(path.join(home, '.foundry'));
+  const app = createApiApp(storage);
+
+  try {
+    const skillsDirectory = path.join(home, '.test-agent', 'skills');
+    const entry = path.join(skillsDirectory, 'assigned-link');
+    const externalSkill = path.join(home, 'external-assigned-link');
+    await mkdir(externalSkill, { recursive: true });
+    await writeFile(
+      path.join(externalSkill, 'SKILL.md'),
+      '---\nname: assigned-link\ndescription: External assigned link.\n---\n',
+    );
+    const created = await app.request('/api/skills', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'assigned-link', description: 'Managed assignment.' }),
+    });
+    expect(created.status).toBe(201);
+    const assign = () => app.request('/api/skills/assigned-link/agents/test-agent', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ assigned: true }),
+    });
+    const remove = () => app.request('/api/agents/test-agent/skills/assigned-link', {
+      method: 'DELETE',
+    });
+
+    let response = await assign();
+    expect(response.status).toBe(200);
+    await unlink(entry);
+    await symlink(externalSkill, entry, 'dir');
+    response = await remove();
+    expect(response.status).toBe(200);
+    expect(storage.get('agents', 'test-agent')?.skills?.skillNames).toEqual(['assigned-link']);
+
+    response = await assign();
+    expect(response.status).toBe(200);
+    await unlink(entry);
+    await mkdir(entry);
+    await writeFile(
+      path.join(entry, 'SKILL.md'),
+      '---\nname: assigned-link\ndescription: Ordinary assigned directory.\n---\n',
+    );
+    response = await remove();
+    expect(response.status).toBe(200);
+    expect(storage.get('agents', 'test-agent')?.skills?.skillNames).toEqual(['assigned-link']);
+
+    response = await assign();
+    expect(response.status).toBe(200);
+    response = await remove();
+    expect(response.status).toBe(200);
+    expect(storage.get('agents', 'test-agent')?.skills?.skillNames).toEqual([]);
+    expect(existsSync(path.join(home, '.foundry', 'skills', 'assigned-link', 'SKILL.md'))).toBe(true);
+  } finally {
+    storage.close();
+    vi.unstubAllEnvs();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it('clears saved assignment for a dangling Foundry-managed link', async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'foundry-agent-skill-delete-dangling-'));
+  vi.stubEnv('HOME', home);
+  vi.stubEnv('USERPROFILE', home);
+  const storage = openFoundryStorage(path.join(home, '.foundry'));
+  const app = createApiApp(storage);
+
+  try {
+    const created = await app.request('/api/skills', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'dangling-link', description: 'Dangling managed link.' }),
+    });
+    expect(created.status).toBe(201);
+    const assigned = await app.request('/api/skills/dangling-link/agents/test-agent', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ assigned: true }),
+    });
+    expect(assigned.status).toBe(200);
+    await rm(path.join(home, '.foundry', 'skills', 'dangling-link'), { recursive: true });
+
+    const removed = await app.request('/api/agents/test-agent/skills/dangling-link', {
+      method: 'DELETE',
+    });
+    expect(removed.status).toBe(200);
+    expect(await removed.json()).toEqual({
+      agentId: 'test-agent',
+      directoryName: 'dangling-link',
+      kind: 'link',
+    });
+    expect(storage.get('agents', 'test-agent')?.skills?.skillNames).toEqual([]);
   } finally {
     storage.close();
     vi.unstubAllEnvs();

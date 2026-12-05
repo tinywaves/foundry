@@ -1,8 +1,9 @@
-import { realpathSync } from 'node:fs';
+import { lstatSync, readlinkSync, realpathSync, rmSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import type {
   AgentRecord,
   CreateSkillInput,
+  DeleteAgentSkillResult,
   ImportSkillsResult,
   Skill,
   SkillAssignment,
@@ -252,6 +253,54 @@ export class SkillsService {
     return this.get(directoryName);
   }
 
+  deleteInstalled(agentId: string, directoryName: string): DeleteAgentSkillResult {
+    const definition = getAgentDefinitions(this.storage.agentHomeDirectory)
+      .find(({ id }) => id === agentId);
+    if (!definition?.skillsDirectoryPath) {
+      throw new SkillAgentNotFoundError(agentId);
+    }
+    if (!directoryName || directoryName === '.' || directoryName === '..'
+      || directoryName !== path.basename(directoryName) || directoryName.includes('\\')) {
+      throw new SkillInputError('Invalid installed skill directory name');
+    }
+    const skillsDirectoryPath = definition.skillsDirectoryPath;
+
+    return this.storage.transaction(() => {
+      const entry = path.join(skillsDirectoryPath, directoryName);
+      let kind: DeleteAgentSkillResult['kind'];
+      try {
+        const info = lstatSync(entry);
+        kind = info.isSymbolicLink() ? 'link' : (info.isDirectory() ? 'directory' : 'file');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          throw new SkillNotFoundError(directoryName);
+        }
+        throw error;
+      }
+
+      const isManagedLink = kind === 'link'
+        && isLinkToLibrarySkill(entry, path.join(this.storage.path, STORAGE_DIRECTORIES.skills, directoryName));
+      if (kind === 'link') {
+        unlinkSync(entry);
+      } else {
+        rmSync(entry, { recursive: true, force: true });
+      }
+
+      const record = this.storage.get('agents', agentId);
+      if (isManagedLink && record?.skills?.skillNames.includes(directoryName)) {
+        this.storage.put('agents', {
+          ...record,
+          skills: {
+            ...record.skills,
+            skillNames: record.skills.skillNames.filter((name) => name !== directoryName),
+            updatedAt: Date.now(),
+          },
+        });
+      }
+      return { agentId, directoryName, kind };
+    });
+  }
+
   update(name: string, input: CreateSkillInput): Skill {
     const parsed = parseCreateSkillInput(input);
     return this.storage.transaction(() => {
@@ -306,5 +355,25 @@ export class SkillsService {
       this.storage.syncAgentSkillLinks({ previousName: name, name: null });
       return deleted;
     });
+  }
+}
+
+function isLinkToLibrarySkill(entry: string, source: string): boolean {
+  try {
+    if (!lstatSync(entry).isSymbolicLink()) {
+      return false;
+    }
+    const target = path.resolve(path.dirname(entry), readlinkSync(entry));
+    return canonicalPath(target) === canonicalPath(source);
+  } catch {
+    return false;
+  }
+}
+
+function canonicalPath(filename: string): string {
+  try {
+    return path.join(realpathSync(path.dirname(filename)), path.basename(filename));
+  } catch {
+    return path.resolve(filename);
   }
 }

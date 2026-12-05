@@ -18,7 +18,7 @@ The CLI provides `instructions new`, `instructions list`, `instructions get`,
 `agents instructions disable`, `agents instructions reapply`,
 `agents instructions open`, `agents skills list [agent]`,
 `agents skills installed [agent]`,
-`agents skills assign/unassign <agent> --skill <name>`,
+`agents skills assign/unassign/delete <agent> --skill <name>`,
 `skills list`, `skills get <name>`, `skills save <name> --file <path|->`, `settings get [key]`,
 `settings set <key> <value>`, config-folder opening, encrypted export/import,
 and bundled Skill installation. Document instruction input and allowed setting

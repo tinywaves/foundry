@@ -37,6 +37,17 @@ export function createAgentRoutes(
     }
   });
 
+  app.delete('/:id/skills/:directoryName', (c) => {
+    try {
+      return c.json(skillsService.deleteInstalled(
+        c.req.param('id'),
+        c.req.param('directoryName'),
+      ));
+    } catch (error) {
+      return skillError(c, error);
+    }
+  });
+
   app.put('/:id/instructions', async (c) => {
     try {
       const input = parseUpdateAgentInstructionsInput(await readJson(c));

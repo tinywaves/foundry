@@ -1,4 +1,9 @@
-import type { Agent, AgentSkillSummary, Skill } from '@dhzh/foundry-shared';
+import type {
+  Agent,
+  AgentSkillSummary,
+  DeleteAgentSkillResult,
+  Skill,
+} from '@dhzh/foundry-shared';
 
 const agentsPath = '/api/agents';
 
@@ -33,6 +38,16 @@ export function bringInAgentSkill(
   return requestJson<Skill>(
     `${agentsPath}/${encodeURIComponent(agentId)}/skills/${encodeURIComponent(directoryName)}/bring-in`,
     { method: 'POST' },
+  );
+}
+
+export function deleteInstalledAgentSkill(
+  agentId: string,
+  directoryName: string,
+): Promise<DeleteAgentSkillResult> {
+  return requestJson<DeleteAgentSkillResult>(
+    `${agentsPath}/${encodeURIComponent(agentId)}/skills/${encodeURIComponent(directoryName)}`,
+    { method: 'DELETE' },
   );
 }
 

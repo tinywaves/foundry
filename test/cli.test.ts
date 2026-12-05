@@ -419,6 +419,59 @@ it('brings an installed skill into Foundry through the CLI', async () => {
   }
 });
 
+it('deletes installed agent skill entries through the CLI', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-delete-'));
+  stubHome(directory);
+  try {
+    const installed = join(directory, '.agents', 'skills', 'external');
+    await mkdir(installed, { recursive: true });
+    await writeFile(
+      join(installed, 'SKILL.md'),
+      '---\nname: external\ndescription: Installed outside Foundry.\n---\n',
+    );
+
+    expect(await runJsonCommand([
+      'agents',
+      'skills',
+      'delete',
+      'chatgpt',
+      '--skill',
+      'external',
+    ])).toEqual({
+      agentId: 'chatgpt',
+      directoryName: 'external',
+      kind: 'directory',
+    });
+    expect(existsSync(installed)).toBe(false);
+
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'managed', '--description', 'Managed']);
+    await runJsonCommand(['agents', 'skills', 'assign', 'chatgpt', '--skill', 'managed']);
+    const managed = join(directory, '.agents', 'skills', 'managed');
+    const managedEntry = await lstat(managed);
+    expect(managedEntry.isSymbolicLink()).toBe(true);
+
+    expect(await runJsonCommand([
+      'agents',
+      'skills',
+      'delete',
+      'chatgpt',
+      '--skill',
+      'managed',
+    ])).toEqual({
+      agentId: 'chatgpt',
+      directoryName: 'managed',
+      kind: 'link',
+    });
+    expect(existsSync(managed)).toBe(false);
+    expect(existsSync(join(directory, '.foundry', 'skills', 'managed', 'SKILL.md'))).toBe(true);
+    expect(await runJsonCommand(['agents', 'skills', 'list', 'chatgpt']))
+      .toEqual([expect.objectContaining({ skillNames: [] })]);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 it('reports missing skills and unsupported agents while replacing occupied assignments through the CLI', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-errors-'));
   stubHome(directory);
@@ -439,8 +492,10 @@ it('reports missing skills and unsupported agents while replacing occupied assig
         [['agents', 'skills', 'list', 'unknown'], 'SKILL_AGENT_NOT_FOUND'],
         [['agents', 'skills', 'installed', 'unknown'], 'SKILL_AGENT_NOT_FOUND'],
         [['agents', 'skills', 'bring-in', 'unknown', '--skill', 'hello'], 'SKILL_AGENT_NOT_FOUND'],
+        [['agents', 'skills', 'delete', 'unknown', '--skill', 'hello'], 'SKILL_AGENT_NOT_FOUND'],
         [['agents', 'skills', 'assign', 'unknown', '--skill', 'hello'], 'SKILL_AGENT_NOT_FOUND'],
         [['agents', 'skills', 'bring-in', 'chatgpt', '--skill', 'missing'], 'SKILL_NOT_FOUND'],
+        [['agents', 'skills', 'delete', 'chatgpt', '--skill', 'missing'], 'SKILL_NOT_FOUND'],
         [['agents', 'skills', 'assign', 'chatgpt', '--skill', 'missing'], 'SKILL_NOT_FOUND'],
       ] as const) {
         errors.length = 0;

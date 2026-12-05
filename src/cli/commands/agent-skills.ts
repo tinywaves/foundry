@@ -99,6 +99,23 @@ export const agentSkillsCommand = defineCommand({
         return runCliAction(({ skillsService }) => skillsService.bringIn(args.agent, args.skill));
       },
     }),
+    'delete': defineCommand({
+      meta: {
+        name: 'delete',
+        description: 'Delete an installed skill entry: unlink a symbolic link or delete an ordinary file or folder; a Foundry-managed link also clears its saved assignment',
+      },
+      args: {
+        agent: agentArgument,
+        skill: {
+          type: 'string',
+          description: 'Installed skill directory name',
+          required: true,
+        },
+      },
+      run({ args }) {
+        return runCliAction(({ skillsService }) => skillsService.deleteInstalled(args.agent, args.skill));
+      },
+    }),
     'assign': assignmentCommand(true),
     'unassign': assignmentCommand(false),
   },

@@ -61,6 +61,7 @@ assignments first.
 | `POST /api/agents/:id/reapply` | Rewrite the block for an enabled agent |
 | `GET /api/agents/:id/skills` | List installed agent skills with `isManaged` and optional `originPath` |
 | `POST /api/agents/:id/skills/:directoryName/bring-in` | Copy an installed skill into Foundry if needed and replace the agent entry with a Foundry symlink |
+| `DELETE /api/agents/:id/skills/:directoryName` | Unlink a symbolic-link entry or delete an ordinary file or folder, then clear the agent's saved assignment |
 
 Instruction files open through the shared `POST /api/open-path` endpoint. It
 accepts `{ "path": string }`, validates the target against Foundry-owned paths
@@ -181,6 +182,14 @@ is ignored. The selected agent then receives a Foundry symlink and saved
 assignment; other agents stay unchanged. Symlink origins are copied without
 modifying the origin. The CLI exposes this as
 `foundry agents skills bring-in <agent> --skill <name>`.
+
+`DELETE /api/agents/:id/skills/:directoryName` removes one entry from the
+selected agent's Skills directory. A symbolic link is unlinked without deleting
+its target, while an ordinary file or folder is deleted with all contents. When
+the link resolves to the same-name Foundry library Skill, the name is also
+removed from that agent's saved assignment. Other links, ordinary entries,
+agents, and Foundry library sources stay unchanged. The CLI exposes this as
+`foundry agents skills delete <agent> --skill <directoryName>`.
 
 Assign adds the name once to the saved list and replaces the same-name agent
 entry with a symlink, including occupied files, directories, and links. Unassign

@@ -41,6 +41,12 @@ export interface AgentSkillSummary {
   originPath?: string;
 }
 
+export interface DeleteAgentSkillResult {
+  agentId: string;
+  directoryName: string;
+  kind: 'link' | 'file' | 'directory';
+}
+
 export interface UpdateAgentInstructionsInput {
   instructionIds: string[];
 }

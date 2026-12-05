@@ -1,8 +1,16 @@
 import type { AgentSkillSummary } from '@dhzh/foundry-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BotIcon, EllipsisIcon, FolderOpenIcon, PackagePlusIcon, WrenchIcon } from 'lucide-react';
+import {
+  BotIcon,
+  EllipsisIcon,
+  FolderOpenIcon,
+  LoaderCircleIcon,
+  PackagePlusIcon,
+  Trash2Icon,
+  WrenchIcon,
+} from 'lucide-react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { Empty } from '@/components/empty';
@@ -13,6 +21,14 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +42,7 @@ import {
   AgentApiError,
   agentSkillsQueryKey,
   bringInAgentSkill,
+  deleteInstalledAgentSkill,
   listAgents,
   listInstalledAgentSkills,
 } from '@/features/agents/api';
@@ -33,7 +50,7 @@ import { AgentIcon } from '@/features/agents/components/agent-icon';
 import { agentsQueryKey } from '@/features/agents/state/use-agents';
 import { openPath } from '@/lib/open-path';
 
-import { skillsQueryKey } from '../api';
+import { skillAssignmentsQueryKey, skillsQueryKey } from '../api';
 import { SkillListRow } from './skill-list-row';
 
 export function SkillsInAgentsDrawer() {
@@ -162,6 +179,7 @@ export function SkillsInAgentsDrawer() {
 function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: boolean }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const [deletingSkill, setDeletingSkill] = useState<AgentSkillSummary | null>(null);
   const query = useQuery({
     queryKey: agentSkillsQueryKey(agentId),
     queryFn: ({ signal }) => listInstalledAgentSkills(agentId, signal),
@@ -183,6 +201,17 @@ function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: 
         ? 'skills.linkConflict'
         : 'skills.bringInError'));
     },
+  });
+  const remove = useMutation({
+    mutationFn: (skill: AgentSkillSummary) => deleteInstalledAgentSkill(agentId, skill.directoryName),
+    onSuccess: (_, skill) => {
+      toast.success(t('skills.deleteInstalledSuccess', { name: skill.name }));
+      setDeletingSkill(null);
+      void queryClient.invalidateQueries({ queryKey: agentSkillsQueryKey(agentId) });
+      void queryClient.invalidateQueries({ queryKey: skillAssignmentsQueryKey });
+      void queryClient.invalidateQueries({ queryKey: skillsQueryKey });
+    },
+    onError: () => toast.error(t('skills.deleteInstalledError')),
   });
 
   if (query.isPending) {
@@ -224,29 +253,90 @@ function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: 
     );
   }
   return (
-    <div
-      role="list"
-      className="
-        min-h-0 flex-1 space-y-2 divide-y divide-border overflow-y-auto
-      "
-    >
-      {query.data.map((skill) => (
-        <InstalledSkillRow
-          key={skill.directoryName}
-          skill={skill}
-          isOpening={openOrigin.isPending && openOrigin.variables === skill.originPath}
-          isBringingIn={bringIn.isPending && bringIn.variables.directoryName === skill.directoryName}
-          onOpenOrigin={() => {
-            if (skill.originPath) {
-              openOrigin.mutate(skill.originPath);
+    <>
+      <div
+        role="list"
+        className="
+          min-h-0 flex-1 space-y-2 divide-y divide-border overflow-y-auto
+        "
+      >
+        {query.data.map((skill) => (
+          <InstalledSkillRow
+            key={skill.directoryName}
+            skill={skill}
+            isOpening={openOrigin.isPending && openOrigin.variables === skill.originPath}
+            isBringingIn={bringIn.isPending && bringIn.variables.directoryName === skill.directoryName}
+            isDeleting={remove.isPending && remove.variables.directoryName === skill.directoryName}
+            onOpenOrigin={() => {
+              if (skill.originPath) {
+                openOrigin.mutate(skill.originPath);
+              }
+            }}
+            onBringIn={() => {
+              bringIn.mutate(skill);
+            }}
+            onDelete={() => {
+              setDeletingSkill(skill);
+            }}
+          />
+        ))}
+      </div>
+      {deletingSkill && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !remove.isPending) {
+              setDeletingSkill(null);
             }
           }}
-          onBringIn={() => {
-            bringIn.mutate(skill);
-          }}
-        />
-      ))}
-    </div>
+        >
+          <DialogContent showCloseButton={false}>
+            <DialogHeader>
+              <DialogTitle>{t('skills.deleteInstalledTitle')}</DialogTitle>
+              <DialogDescription>
+                <Trans
+                  i18nKey="skills.deleteInstalledDescription"
+                  values={{ name: deletingSkill.name }}
+                  components={{
+                    skillName: (
+                      <code
+                        className="
+                          rounded-sm bg-muted px-1 py-0.5 font-mono
+                          wrap-anywhere
+                        "
+                      />
+                    ),
+                  }}
+                />
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={remove.isPending}
+                onClick={() => {
+                  setDeletingSkill(null);
+                }}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={remove.isPending}
+                onClick={() => {
+                  remove.mutate(deletingSkill);
+                }}
+              >
+                {remove.isPending && <LoaderCircleIcon className="animate-spin" />}
+                <span>{t('skills.deleteInstalled')}</span>
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -254,14 +344,18 @@ function InstalledSkillRow({
   skill,
   isOpening,
   isBringingIn,
+  isDeleting,
   onOpenOrigin,
   onBringIn,
+  onDelete,
 }: {
   skill: AgentSkillSummary;
   isOpening: boolean;
   isBringingIn: boolean;
+  isDeleting: boolean;
   onOpenOrigin: () => void;
   onBringIn: () => void;
+  onDelete: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -326,6 +420,14 @@ function InstalledSkillRow({
                       <PackagePlusIcon />
                       <span>{t('skills.bringIn')}</span>
                     </DropdownMenuItem>
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={isBringingIn || isDeleting}
+                      onClick={onDelete}
+                    >
+                      <Trash2Icon />
+                      <span>{t('skills.deleteInstalled')}</span>
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -341,6 +443,14 @@ function InstalledSkillRow({
         >
           <PackagePlusIcon />
           <span>{t('skills.bringIn')}</span>
+        </ContextMenuItem>
+        <ContextMenuItem
+          variant="destructive"
+          disabled={isBringingIn || isDeleting}
+          onClick={onDelete}
+        >
+          <Trash2Icon />
+          <span>{t('skills.deleteInstalled')}</span>
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

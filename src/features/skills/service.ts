@@ -1,12 +1,38 @@
-import type { AgentRecord, CreateSkillInput, ImportSkillsResult, Skill, SkillAssignment, SkillAssignments, SkillFileNode, SkillDetail } from '@dhzh/foundry-shared';
+import { realpathSync } from 'node:fs';
+import path from 'node:path';
+import type {
+  AgentRecord,
+  CreateSkillInput,
+  ImportSkillsResult,
+  Skill,
+  SkillAssignment,
+  SkillAssignments,
+  SkillFileNode,
+  SkillDetail,
+} from '@dhzh/foundry-shared';
 
-import type { FoundryStorage } from '../../storage/store';
+import { STORAGE_DIRECTORIES } from '../../storage/directories';
+import type { FoundryStorage, StorageTreeEntry } from '../../storage/store';
 import { defaultAgentRecord } from '../agents/repository';
+import { getAgentDefinitions } from '../agents/definitions';
 import { SkillAgentNotFoundError } from '../../agents/skill-links';
-import { invalidSkillImport, isSkillName, parseCreateSkillInput, parseImportSkillInput, parseImportSkillUrlInput, parseSaveSkillFilesInput, validateLocalSkill, SkillFileError, SkillNameConflictError, SkillInputError, SkillNotFoundError } from './contracts';
+import { readInstalledSkills } from '../agents/installed-skills';
+import {
+  invalidSkillImport,
+  isSkillName,
+  parseCreateSkillInput,
+  parseImportSkillInput,
+  parseImportSkillUrlInput,
+  parseSaveSkillFilesInput,
+  validateLocalSkill,
+  SkillFileError,
+  SkillNameConflictError,
+  SkillInputError,
+  SkillNotFoundError,
+} from './contracts';
 import { SkillsRepository } from './repository';
 import { SkillFiles } from './files';
-import { readLocalSkills } from './local-import';
+import { readLocalSkills, readSingleLocalSkill } from './local-import';
 import type { SkillImportSource } from './local-import';
 import { readUrlSkills } from './url-import';
 
@@ -163,6 +189,67 @@ export class SkillsService {
       this.storage.syncAgentSkillLinks({ previousName: name, name: isAssigned ? name : null, agentIds: [agentId], assignment: true });
     });
     return { name, agentIds: this.assignedIds(name, this.storage.all('agents')) };
+  }
+
+  async bringIn(agentId: string, directoryName: string): Promise<Skill> {
+    if (!isSkillName(directoryName)) {
+      throw new SkillInputError('Invalid skill name');
+    }
+    const definition = getAgentDefinitions(this.storage.agentHomeDirectory)
+      .find(({ id }) => id === agentId);
+    if (!definition?.skillsDirectoryPath) {
+      throw new SkillAgentNotFoundError(agentId);
+    }
+    const libraryRoot = path.join(this.storage.path, STORAGE_DIRECTORIES.skills);
+    const installed = readInstalledSkills(definition.skillsDirectoryPath, libraryRoot)
+      .find(({ directoryName: name }) => name === directoryName);
+    if (!installed) {
+      throw new SkillNotFoundError(directoryName);
+    }
+    if (installed.isManaged) {
+      throw new SkillFileError('SKILL_ALREADY_MANAGED', 'Skill is already managed by Foundry', 409);
+    }
+    if (installed.name !== directoryName) {
+      throw new SkillInputError('Skill name must match its directory; use the rename action to change it');
+    }
+
+    let source: string;
+    try {
+      source = realpathSync(path.join(definition.skillsDirectoryPath, directoryName));
+    } catch {
+      throw new SkillFileError('SKILL_IMPORT_READ_FAILED', 'Unable to resolve the installed skill', 400);
+    }
+
+    let importInput: { skill: Skill; entries: StorageTreeEntry[] } | undefined;
+    if (!this.repository.get(directoryName)) {
+      const candidate = await readSingleLocalSkill(source);
+      importInput = validateLocalSkill({ entries: candidate.entries });
+      if (importInput.skill.name !== directoryName) {
+        throw new SkillInputError('Skill name must match its directory; use the rename action to change it');
+      }
+    }
+
+    this.storage.transaction(() => {
+      if (importInput && !this.repository.get(importInput.skill.name)) {
+        this.repository.import(importInput.skill, importInput.entries);
+      }
+      const record = this.storage.get('agents', agentId) ?? defaultAgentRecord(agentId);
+      const now = Date.now();
+      const skills = record.skills ?? { skillNames: [], createdAt: now, updatedAt: now };
+      const skillNames = skills.skillNames.filter((name) => name !== directoryName);
+      skillNames.push(directoryName);
+      this.storage.put('agents', {
+        ...record,
+        skills: { ...skills, skillNames, updatedAt: now },
+      });
+      this.storage.syncAgentSkillLinks({
+        previousName: directoryName,
+        name: directoryName,
+        agentIds: [agentId],
+        assignment: true,
+      });
+    });
+    return this.get(directoryName);
   }
 
   update(name: string, input: CreateSkillInput): Skill {

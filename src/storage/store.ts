@@ -100,7 +100,7 @@ export class FoundryStorage {
   private closed = false;
   private lockDepth = 0;
   readonly formatVersion = STORAGE_FORMAT_VERSION;
-  constructor(readonly path: string, private readonly agentHomeDirectory = os.homedir()) {
+  constructor(readonly path: string, readonly agentHomeDirectory = os.homedir()) {
     this.skillLinks = new AgentSkillLinks(path, agentHomeDirectory);
     privateDirectory(path);
     for (const collection of COLLECTIONS) {

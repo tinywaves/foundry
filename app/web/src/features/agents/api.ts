@@ -1,4 +1,4 @@
-import type { Agent, AgentSkillSummary } from '@dhzh/foundry-shared';
+import type { Agent, AgentSkillSummary, Skill } from '@dhzh/foundry-shared';
 
 const agentsPath = '/api/agents';
 
@@ -23,6 +23,16 @@ export function listInstalledAgentSkills(
   return requestJson<AgentSkillSummary[]>(
     `${agentsPath}/${encodeURIComponent(agentId)}/skills`,
     { signal },
+  );
+}
+
+export function bringInAgentSkill(
+  agentId: string,
+  directoryName: string,
+): Promise<Skill> {
+  return requestJson<Skill>(
+    `${agentsPath}/${encodeURIComponent(agentId)}/skills/${encodeURIComponent(directoryName)}/bring-in`,
+    { method: 'POST' },
   );
 }
 

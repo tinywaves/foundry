@@ -94,7 +94,7 @@ async function readInput(c: Context): Promise<unknown> {
   }
 }
 
-function skillError(c: Context, error: unknown) {
+export function skillError(c: Context, error: unknown) {
   if (error instanceof SkillFileError) {
     return c.json({ error: { code: error.code, message: error.message } }, error.status);
   }

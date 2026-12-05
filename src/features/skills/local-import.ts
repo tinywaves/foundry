@@ -9,7 +9,7 @@ import type { Entry } from 'yauzl';
 
 import { invalidSkillImport, SkillFileError } from './contracts';
 
-interface LocalSkillCandidate {
+export interface LocalSkillCandidate {
   source: string;
   entries: StorageTreeEntry[];
   hasUnsupportedEntries?: boolean;
@@ -71,6 +71,10 @@ export async function readLocalSkills(source: string): Promise<SkillImportSource
     }
     throw new SkillFileError('SKILL_IMPORT_READ_FAILED', 'Unable to read the selected skill source', 400);
   }
+}
+
+export async function readSingleLocalSkill(source: string): Promise<LocalSkillCandidate> {
+  return readSkillDirectory(source, { bytes: 0, entries: 0 });
 }
 
 // Candidate discovery stops at one level; resource copying still includes each Skill's complete tree.

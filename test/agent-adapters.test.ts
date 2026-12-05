@@ -178,9 +178,15 @@ it('lists installed agent skills independently of saved assignments', async () =
         directoryName: 'linked',
         name: 'linked-skill',
         description: 'Linked from another folder.',
+        isManaged: false,
         originPath: intermediateSkill,
       },
-      { directoryName: 'folder-name', name: 'metadata-name', description: 'Installed outside Foundry.' },
+      {
+        directoryName: 'folder-name',
+        name: 'metadata-name',
+        description: 'Installed outside Foundry.',
+        isManaged: false,
+      },
     ]);
 
     const openedOrigin = await app.request('/api/open-path', {
@@ -217,6 +223,111 @@ it('lists installed agent skills independently of saved assignments', async () =
     const unknown = await app.request('/api/agents/unknown/skills');
     expect(unknown.status).toBe(404);
     expect(await unknown.json()).toMatchObject({ error: { code: 'AGENT_NOT_FOUND' } });
+  } finally {
+    storage.close();
+    vi.unstubAllEnvs();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it('brings installed agent skills into Foundry and replaces entries with Foundry links', async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'foundry-agent-bring-in-'));
+  vi.stubEnv('HOME', home);
+  vi.stubEnv('USERPROFILE', home);
+  const storage = openFoundryStorage(path.join(home, '.foundry'));
+  const app = createApiApp(storage);
+
+  try {
+    const skillsDirectory = path.join(home, '.test-agent', 'skills');
+    const externalSkill = path.join(home, 'external-skill');
+    await mkdir(path.join(skillsDirectory, 'local-skill'), { recursive: true });
+    await writeFile(
+      path.join(skillsDirectory, 'local-skill', 'SKILL.md'),
+      '---\nname: local-skill\ndescription: Local skill.\n---\nLocal body\n',
+    );
+    await writeFile(path.join(skillsDirectory, 'local-skill', 'asset.txt'), 'local asset\n');
+    await mkdir(externalSkill, { recursive: true });
+    await writeFile(
+      path.join(externalSkill, 'SKILL.md'),
+      '---\nname: linked-skill\ndescription: Linked skill.\n---\nLinked body\n',
+    );
+    await symlink(externalSkill, path.join(skillsDirectory, 'linked-skill'), 'dir');
+
+    const local = await app.request('/api/agents/test-agent/skills/local-skill/bring-in', {
+      method: 'POST',
+    });
+    expect(local.status).toBe(200);
+    expect(await readFile(
+      path.join(home, '.foundry', 'skills', 'local-skill', 'asset.txt'),
+      'utf8',
+    )).toBe('local asset\n');
+    const localEntry = await lstat(path.join(skillsDirectory, 'local-skill'));
+    expect(localEntry.isSymbolicLink()).toBe(true);
+    expect(await readlink(path.join(skillsDirectory, 'local-skill')))
+      .toBe(path.join(home, '.foundry', 'skills', 'local-skill'));
+
+    const linked = await app.request('/api/agents/test-agent/skills/linked-skill/bring-in', {
+      method: 'POST',
+    });
+    expect(linked.status).toBe(200);
+    expect(await readFile(path.join(externalSkill, 'SKILL.md'), 'utf8')).toContain('Linked body');
+    const linkedEntry = await lstat(path.join(skillsDirectory, 'linked-skill'));
+    expect(linkedEntry.isSymbolicLink()).toBe(true);
+    expect(await readlink(path.join(skillsDirectory, 'linked-skill')))
+      .toBe(path.join(home, '.foundry', 'skills', 'linked-skill'));
+
+    const installed = await app.request('/api/agents/test-agent/skills');
+    expect(await installed.json()).toEqual([
+      expect.objectContaining({ directoryName: 'linked-skill', isManaged: true }),
+      expect.objectContaining({ directoryName: 'local-skill', isManaged: true }),
+    ]);
+
+    const again = await app.request('/api/agents/test-agent/skills/local-skill/bring-in', {
+      method: 'POST',
+    });
+    expect(again.status).toBe(409);
+    expect(await again.json()).toMatchObject({
+      error: { code: 'SKILL_ALREADY_MANAGED' },
+    });
+
+    const foundry = await app.request('/api/skills', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'existing-skill', description: 'Foundry wins.' }),
+    });
+    expect(foundry.status).toBe(201);
+    await mkdir(path.join(skillsDirectory, 'existing-skill'), { recursive: true });
+    await writeFile(
+      path.join(skillsDirectory, 'existing-skill', 'SKILL.md'),
+      '---\nname: existing-skill\ndescription: Agent version.\n---\nAgent body\n',
+    );
+    const existing = await app.request('/api/agents/test-agent/skills/existing-skill/bring-in', {
+      method: 'POST',
+    });
+    expect(existing.status).toBe(200);
+    const foundryDetail = await app.request('/api/skills/existing-skill');
+    expect(await foundryDetail.json()).toMatchObject({
+      name: 'existing-skill',
+      description: 'Foundry wins.',
+    });
+    const existingEntry = await lstat(path.join(skillsDirectory, 'existing-skill'));
+    expect(existingEntry.isSymbolicLink()).toBe(true);
+
+    await mkdir(path.join(skillsDirectory, 'folder-name'), { recursive: true });
+    await writeFile(
+      path.join(skillsDirectory, 'folder-name', 'SKILL.md'),
+      '---\nname: metadata-name\ndescription: Mismatch.\n---\n',
+    );
+    const mismatch = await app.request('/api/agents/test-agent/skills/folder-name/bring-in', {
+      method: 'POST',
+    });
+    expect(mismatch.status).toBe(400);
+
+    expect(storage.get('agents', 'test-agent')?.skills?.skillNames).toEqual([
+      'local-skill',
+      'linked-skill',
+      'existing-skill',
+    ]);
   } finally {
     storage.close();
     vi.unstubAllEnvs();

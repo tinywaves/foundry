@@ -7,8 +7,13 @@ import {
   parseUpdateAgentInstructionsInput,
 } from './contracts';
 import type { AgentsService } from './service';
+import { skillError } from '../skills/routes';
+import type { SkillsService } from '../skills/service';
 
-export function createAgentRoutes(service: AgentsService): Hono {
+export function createAgentRoutes(
+  service: AgentsService,
+  skillsService: SkillsService,
+): Hono {
   const app = new Hono();
 
   app.get('/', (c) => c.json(service.list()));
@@ -18,6 +23,17 @@ export function createAgentRoutes(service: AgentsService): Hono {
       return c.json(service.listInstalledSkills(c.req.param('id')));
     } catch (error) {
       return agentError(c, error);
+    }
+  });
+
+  app.post('/:id/skills/:directoryName/bring-in', async (c) => {
+    try {
+      return c.json(await skillsService.bringIn(
+        c.req.param('id'),
+        c.req.param('directoryName'),
+      ));
+    } catch (error) {
+      return skillError(c, error);
     }
   });
 

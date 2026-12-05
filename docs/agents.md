@@ -59,6 +59,8 @@ assignments first.
 | `PUT /api/agents/:id/instructions` | Replace the ordered assignment; body `{ "instructionIds": string[] }` |
 | `PUT /api/agents/:id/enabled` | Apply or remove the block; body `{ "enabled": boolean }` |
 | `POST /api/agents/:id/reapply` | Rewrite the block for an enabled agent |
+| `GET /api/agents/:id/skills` | List installed agent skills with `isManaged` and optional `originPath` |
+| `POST /api/agents/:id/skills/:directoryName/bring-in` | Copy an installed skill into Foundry if needed and replace the agent entry with a Foundry symlink |
 
 Instruction files open through the shared `POST /api/open-path` endpoint. It
 accepts `{ "path": string }`, validates the target against Foundry-owned paths
@@ -164,12 +166,21 @@ Instructions' enabled state controls only instruction application.
 agent's fixed Skills directory, independent of Foundry assignment state. It
 scans direct child directories and symlinked directories, reads each valid
 `SKILL.md` frontmatter, and returns the directory name, metadata `name`, and
-`description`.
+`description`, plus whether the entry resolves to the same-name Foundry library
+Skill.
 Missing directories return an empty list; entries without valid frontmatter are
 ignored. Unknown agent IDs return `AGENT_NOT_FOUND` (`404`).
 The CLI exposes the same scan through `foundry agents skills installed [agent]`.
 It returns an array of `{ id, name, icon, directory, skills }` entries and does
 not read or change saved assignment state.
+
+`POST /api/agents/:id/skills/:directoryName/bring-in` copies the installed
+Skill's resolved origin into the Foundry library when that name is absent. If
+Foundry already has the name, its version is authoritative and the agent copy
+is ignored. The selected agent then receives a Foundry symlink and saved
+assignment; other agents stay unchanged. Symlink origins are copied without
+modifying the origin. The CLI exposes this as
+`foundry agents skills bring-in <agent> --skill <name>`.
 
 Assign adds the name once to the saved list and replaces the same-name agent
 entry with a symlink, including occupied files, directories, and links. Unassign

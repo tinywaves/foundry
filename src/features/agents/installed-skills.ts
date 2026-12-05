@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, readlinkSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from 'node:fs';
 import type { Dirent } from 'node:fs';
 import path from 'node:path';
 import { SKILL_FILE_MAX_BYTES } from '@dhzh/foundry-shared';
@@ -7,7 +7,10 @@ import { parse } from 'yaml';
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
 
-export function readInstalledSkills(directory: string): AgentSkillSummary[] {
+export function readInstalledSkills(
+  directory: string,
+  managedRoot?: string,
+): AgentSkillSummary[] {
   let entries: Dirent[];
   try {
     entries = readdirSync(directory, { withFileTypes: true, encoding: 'utf8' });
@@ -47,9 +50,12 @@ export function readInstalledSkills(directory: string): AgentSkillSummary[] {
       continue;
     }
     const originPath = isSymbolicLink ? readLinkTargetOrNull(skillDirectory) : null;
+    const isManaged = isSymbolicLink && managedRoot !== undefined
+      && isLinkTo(skillDirectory, path.join(managedRoot, entry.name));
     skills.push({
       directoryName: entry.name,
       ...metadata,
+      isManaged,
       ...(originPath !== null && { originPath }),
     });
   }
@@ -120,6 +126,14 @@ function readLinkTargetOrNull(filename: string): string | null {
 function isDirectory(filename: string): boolean {
   try {
     return statSync(filename).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function isLinkTo(filename: string, target: string): boolean {
+  try {
+    return realpathSync(filename) === realpathSync(target);
   } catch {
     return false;
   }

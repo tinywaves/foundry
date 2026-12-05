@@ -1,10 +1,12 @@
 import os from 'node:os';
+import path from 'node:path';
 import type {
   Agent,
   AgentInstructionsRecord,
   AgentSkillSummary,
 } from '@dhzh/foundry-shared';
 
+import { STORAGE_DIRECTORIES } from '../../storage/directories';
 import type { FoundryStorage } from '../../storage/store';
 import { InstructionsService } from '../instructions/service';
 import { AgentError } from './contracts';
@@ -82,7 +84,10 @@ export class AgentsService {
         404,
       );
     }
-    return readInstalledSkills(definition.skillsDirectoryPath);
+    return readInstalledSkills(
+      definition.skillsDirectoryPath,
+      path.join(this.storage.path, STORAGE_DIRECTORIES.skills),
+    );
   }
 
   updateInstructions(agentId: string, instructionIds: string[]): Agent {

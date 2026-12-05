@@ -36,6 +36,7 @@ export interface AgentSkillSummary {
   directoryName: string;
   name: string;
   description: string;
+  isManaged: boolean;
   // The direct target of a symbolic-link skill.
   originPath?: string;
 }

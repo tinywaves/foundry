@@ -1,23 +1,40 @@
 import type { AgentSkillSummary } from '@dhzh/foundry-shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { BotIcon, FolderOpenIcon, WrenchIcon } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BotIcon, EllipsisIcon, FolderOpenIcon, PackagePlusIcon, WrenchIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { Empty } from '@/components/empty';
 import { Button } from '@/components/ui/button';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+  AgentApiError,
   agentSkillsQueryKey,
+  bringInAgentSkill,
   listAgents,
   listInstalledAgentSkills,
 } from '@/features/agents/api';
 import { AgentIcon } from '@/features/agents/components/agent-icon';
 import { agentsQueryKey } from '@/features/agents/state/use-agents';
 import { openPath } from '@/lib/open-path';
+
+import { skillsQueryKey } from '../api';
+import { SkillListRow } from './skill-list-row';
 
 export function SkillsInAgentsDrawer() {
   const { t } = useTranslation();
@@ -144,6 +161,7 @@ export function SkillsInAgentsDrawer() {
 
 function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: boolean }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: agentSkillsQueryKey(agentId),
     queryFn: ({ signal }) => listInstalledAgentSkills(agentId, signal),
@@ -152,6 +170,19 @@ function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: 
   const openOrigin = useMutation({
     mutationFn: openPath,
     onError: () => toast.error(t('skills.openOriginError')),
+  });
+  const bringIn = useMutation({
+    mutationFn: (skill: AgentSkillSummary) => bringInAgentSkill(agentId, skill.directoryName),
+    onSuccess: (_, skill) => {
+      toast.success(t('skills.bringInSuccess', { name: skill.name }));
+      void queryClient.invalidateQueries({ queryKey: agentSkillsQueryKey(agentId) });
+      void queryClient.invalidateQueries({ queryKey: skillsQueryKey });
+    },
+    onError: (error) => {
+      toast.error(t(error instanceof AgentApiError && error.code === 'SKILL_LINK_CONFLICT'
+        ? 'skills.linkConflict'
+        : 'skills.bringInError'));
+    },
   });
 
   if (query.isPending) {
@@ -195,17 +226,23 @@ function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: 
   return (
     <div
       role="list"
-      className="min-h-0 flex-1 divide-y divide-border overflow-y-auto"
+      className="
+        min-h-0 flex-1 space-y-2 divide-y divide-border overflow-y-auto
+      "
     >
       {query.data.map((skill) => (
         <InstalledSkillRow
           key={skill.directoryName}
           skill={skill}
           isOpening={openOrigin.isPending && openOrigin.variables === skill.originPath}
+          isBringingIn={bringIn.isPending && bringIn.variables.directoryName === skill.directoryName}
           onOpenOrigin={() => {
             if (skill.originPath) {
               openOrigin.mutate(skill.originPath);
             }
+          }}
+          onBringIn={() => {
+            bringIn.mutate(skill);
           }}
         />
       ))}
@@ -216,46 +253,96 @@ function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: 
 function InstalledSkillRow({
   skill,
   isOpening,
+  isBringingIn,
   onOpenOrigin,
+  onBringIn,
 }: {
   skill: AgentSkillSummary;
   isOpening: boolean;
+  isBringingIn: boolean;
   onOpenOrigin: () => void;
+  onBringIn: () => void;
 }) {
   const { t } = useTranslation();
   return (
-    <div
-      role="listitem"
-      className="
-        flex min-h-9 flex-col justify-center gap-0.5 p-2 transition-colors
-        hover:bg-muted/50
-      "
-    >
-      <div className="flex min-w-0 items-center gap-2 text-sm">
-        <span className="min-w-0 truncate font-medium">{skill.name}</span>
-        <span className="min-w-0 flex-1 basis-0 truncate text-muted-foreground">
-          {skill.description}
-        </span>
-      </div>
-      {skill.originPath && (
-        <button
-          type="button"
-          disabled={isOpening}
-          className="
-            flex max-w-full min-w-0 items-center gap-1 self-start rounded-sm
-            font-mono text-[11px] text-muted-foreground
-            hover:text-foreground hover:underline
-            focus-visible:outline-2 focus-visible:outline-ring
-            disabled:opacity-60
-          "
-          aria-label={t('skills.openOriginAria', { path: skill.originPath })}
-          title={skill.originPath}
-          onClick={onOpenOrigin}
+    <ContextMenu>
+      <ContextMenuTrigger
+        render={(
+          <SkillListRow
+            skill={skill}
+            className={skill.originPath ? 'py-1.5' : undefined}
+            secondary={skill.originPath && (
+              <div className="flex min-w-0">
+                <button
+                  type="button"
+                  disabled={isOpening}
+                  className="
+                    inline-flex w-fit max-w-full min-w-0 items-center gap-1
+                    rounded-sm font-mono text-[11px] text-muted-foreground
+                    hover:text-foreground hover:underline
+                    focus-visible:outline-2 focus-visible:outline-ring
+                    disabled:opacity-60
+                  "
+                  aria-label={t('skills.openOriginAria', { path: skill.originPath })}
+                  title={skill.originPath}
+                  onClick={onOpenOrigin}
+                >
+                  <FolderOpenIcon className="size-3 shrink-0" />
+                  <span className="min-w-0 truncate">{skill.originPath}</span>
+                </button>
+              </div>
+            )}
+            trailing={(
+              <div
+                className="
+                  ml-2 flex w-9 shrink-0 justify-end overflow-hidden
+                  md:w-0
+                  md:group-focus-within:w-9
+                  md:group-hover:w-9
+                  md:group-has-aria-expanded:w-9
+                  [@media(hover:none)]:w-9
+                "
+              >
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={(
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="shrink-0 text-muted-foreground"
+                        aria-label={t('skills.actionsAria', { name: skill.name })}
+                      />
+                    )}
+                  >
+                    <EllipsisIcon />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuItem
+                      disabled={skill.isManaged || isBringingIn}
+                      title={skill.isManaged ? t('skills.bringInManaged') : undefined}
+                      onClick={onBringIn}
+                    >
+                      <PackagePlusIcon />
+                      <span>{t('skills.bringIn')}</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
+          />
+        )}
+      />
+      <ContextMenuContent>
+        <ContextMenuItem
+          disabled={skill.isManaged || isBringingIn}
+          title={skill.isManaged ? t('skills.bringInManaged') : undefined}
+          onClick={onBringIn}
         >
-          <FolderOpenIcon className="size-3 shrink-0" />
-          <span className="truncate">{skill.originPath}</span>
-        </button>
-      )}
-    </div>
+          <PackagePlusIcon />
+          <span>{t('skills.bringIn')}</span>
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }

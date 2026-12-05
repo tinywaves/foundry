@@ -55,6 +55,8 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
     ?? new InstructionsService(storage);
   const agentsService = options.agentsService
     ?? new AgentsService(storage, instructionsService);
+  const skillsService = options.skillsService
+    ?? new SkillsService(storage);
   const openPathService = options.openPathService
     ?? new OpenPathService(undefined, settingsService.read().configFolder);
 
@@ -84,11 +86,11 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
   );
   app.route(
     '/api/agents',
-    createAgentRoutes(agentsService),
+    createAgentRoutes(agentsService, skillsService),
   );
   app.route(
     '/api/skills',
-    createSkillRoutes(options.skillsService ?? new SkillsService(storage)),
+    createSkillRoutes(skillsService),
   );
   app.route(
     '/api/instructions',

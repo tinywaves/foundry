@@ -34,7 +34,7 @@ function assignmentCommand(isAssigned: boolean) {
 export const agentSkillsCommand = defineCommand({
   meta: { name: 'skills', description: 'Inspect installed skills, saved assignments, or change assignments' },
   subCommands: {
-    list: defineCommand({
+    'list': defineCommand({
       meta: { name: 'list', description: 'List agents, skill directories, and saved skill names as JSON' },
       args: {
         agent: { ...agentArgument, required: false },
@@ -54,7 +54,7 @@ export const agentSkillsCommand = defineCommand({
         });
       },
     }),
-    installed: defineCommand({
+    'installed': defineCommand({
       meta: { name: 'installed', description: 'List skills physically installed in agent skill directories as JSON' },
       args: {
         agent: { ...agentArgument, required: false },
@@ -82,7 +82,24 @@ export const agentSkillsCommand = defineCommand({
         });
       },
     }),
-    assign: assignmentCommand(true),
-    unassign: assignmentCommand(false),
+    'bring-in': defineCommand({
+      meta: {
+        name: 'bring-in',
+        description: 'Copy an installed skill into Foundry if needed, then replace the agent entry with a Foundry symlink',
+      },
+      args: {
+        agent: agentArgument,
+        skill: {
+          type: 'string',
+          description: 'Installed skill directory name',
+          required: true,
+        },
+      },
+      run({ args }) {
+        return runCliAction(({ skillsService }) => skillsService.bringIn(args.agent, args.skill));
+      },
+    }),
+    'assign': assignmentCommand(true),
+    'unassign': assignmentCommand(false),
   },
 });

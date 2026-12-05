@@ -208,6 +208,7 @@ foundry agents skills list
 foundry agents skills list chatgpt
 foundry agents skills installed
 foundry agents skills installed chatgpt
+foundry agents skills bring-in chatgpt --skill hello
 foundry agents skills assign chatgpt --skill hello
 foundry agents skills unassign chatgpt --skill hello
 ```
@@ -217,10 +218,23 @@ foundry agents skills unassign chatgpt --skill hello
 It shows persisted assignments even if a link was removed externally.
 `installed` scans each agent's actual Skills directory and returns an array with
 `id`, `name`, `icon`, `directory`, and `skills`; each installed skill contains
-`directoryName`, metadata `name`, and `description`. Symbolic-link entries also
-contain `originPath`, the direct link target; non-link entries omit it.
+`directoryName`, metadata `name`, `description`, and `isManaged`. `isManaged`
+is true when the entry resolves to the same directory as the Foundry library
+Skill with that directory name. Symbolic-link entries also contain `originPath`,
+the direct link target; non-link entries omit it.
 It is independent of saved assignments and ignores entries without valid
 `SKILL.md` frontmatter. The optional agent ID filters the array.
+
+`bring-in` treats one installed directory name as the Skill name. If Foundry
+does not already have that name, it copies the resolved origin into the Foundry
+library; a symbolic-link origin is copied without modifying the origin itself.
+If Foundry already has the name, the Foundry version wins and the agent version
+is not copied. It then saves the assignment for the selected agent only,
+replaces that agent's same-name entry with a symlink to the Foundry library, and
+prints the complete Foundry Skill. Other agents and entries stay unchanged.
+An entry already managed by Foundry returns `SKILL_ALREADY_MANAGED`; metadata
+whose name does not match the directory is rejected.
+
 `assign` requires an existing library Skill. It adds its name once to the
 selected agent record and creates a directory symlink at
 `<agent-skill-directory>/<skill-name>`. An existing entry at that exact name

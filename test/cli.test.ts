@@ -363,6 +363,7 @@ it('lists skills installed in agent directories independently of saved assignmen
           directoryName: 'alpha-folder',
           name: 'metadata-name',
           description: 'Installed outside Foundry.',
+          isManaged: false,
         },
       ],
     };
@@ -377,6 +378,41 @@ it('lists skills installed in agent directories independently of saved assignmen
       },
     ]);
     expect(await runJsonCommand(['agents', 'skills', 'installed', 'chatgpt'])).toEqual([chatgpt]);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('brings an installed skill into Foundry through the CLI', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-bring-in-'));
+  stubHome(directory);
+  try {
+    const installed = join(directory, '.agents', 'skills', 'hello');
+    await mkdir(installed, { recursive: true });
+    await writeFile(
+      join(installed, 'SKILL.md'),
+      '---\nname: hello\ndescription: Installed outside Foundry.\n---\n',
+    );
+    await writeFile(join(installed, 'asset.txt'), 'asset\n');
+
+    expect(await runJsonCommand([
+      'agents',
+      'skills',
+      'bring-in',
+      'chatgpt',
+      '--skill',
+      'hello',
+    ])).toMatchObject({
+      name: 'hello',
+      description: 'Installed outside Foundry.',
+    });
+
+    const source = join(directory, '.foundry', 'skills', 'hello');
+    expect(await readFile(join(source, 'asset.txt'), 'utf8')).toBe('asset\n');
+    const entry = await lstat(installed);
+    expect(entry.isSymbolicLink()).toBe(true);
+    expect(await readlink(installed)).toBe(source);
   } finally {
     vi.unstubAllEnvs();
     await rm(directory, { recursive: true, force: true });
@@ -402,7 +438,9 @@ it('reports missing skills and unsupported agents while replacing occupied assig
         [['skills', 'get', 'missing'], 'SKILL_NOT_FOUND'],
         [['agents', 'skills', 'list', 'unknown'], 'SKILL_AGENT_NOT_FOUND'],
         [['agents', 'skills', 'installed', 'unknown'], 'SKILL_AGENT_NOT_FOUND'],
+        [['agents', 'skills', 'bring-in', 'unknown', '--skill', 'hello'], 'SKILL_AGENT_NOT_FOUND'],
         [['agents', 'skills', 'assign', 'unknown', '--skill', 'hello'], 'SKILL_AGENT_NOT_FOUND'],
+        [['agents', 'skills', 'bring-in', 'chatgpt', '--skill', 'missing'], 'SKILL_NOT_FOUND'],
         [['agents', 'skills', 'assign', 'chatgpt', '--skill', 'missing'], 'SKILL_NOT_FOUND'],
       ] as const) {
         errors.length = 0;

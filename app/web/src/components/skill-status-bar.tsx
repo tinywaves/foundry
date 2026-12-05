@@ -25,8 +25,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import type { FullScreenNavigationState } from '@/app/full-screen-layout';
 import { useSkillStatus } from '@/features/settings/state/use-skill-status';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { createPath, Link, useLocation } from 'react-router-dom';
 
 import type { TranslationKey } from '@/i18n/resources';
 
@@ -55,6 +57,7 @@ const statusIcons = {
 
 export function SkillStatusBar() {
   const { t } = useTranslation();
+  const location = useLocation();
   const isMobile = useIsMobile();
   const barRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -165,8 +168,9 @@ export function SkillStatusBar() {
                     i18nKey="statusBar.skillRefreshHint"
                     components={{
                       settings: (
-                        <a
-                          href="#/settings?panel=advanced"
+                        <Link
+                          to="/settings?panel=advanced"
+                          state={{ backTo: createPath(location) } satisfies FullScreenNavigationState}
                           onClick={() => setOpen(false)}
                           className="
                             font-medium text-foreground underline

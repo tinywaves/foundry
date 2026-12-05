@@ -2,7 +2,7 @@ import { TooltipProvider } from './components/ui/tooltip';
 import { Toaster } from './components/ui/sonner';
 import { SkillStatusBar } from './components/skill-status-bar';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { createHashRouter, Navigate, Outlet, RouterProvider } from 'react-router-dom';
 
 import { MainLayout } from './app/main-layout';
 import { FullScreenLayout } from './app/full-screen-layout';
@@ -35,30 +35,35 @@ function getMainPage(path: string) {
 
 const router = createHashRouter([
   {
-    element: <MainLayout />,
-    children: [
-      ...mainRoutePaths.map((path) => ({
-        path,
-        element: getMainPage(path),
-      })),
-      {
-        path: '/library/skills/:name',
-        element: <SkillDetailPage />,
-      },
-    ],
-  },
-  {
-    element: <FullScreenLayout />,
+    element: <RootLayout />,
     children: [
       {
-        path: '/settings',
-        element: <SettingsPage />,
+        element: <MainLayout />,
+        children: [
+          ...mainRoutePaths.map((path) => ({
+            path,
+            element: getMainPage(path),
+          })),
+          {
+            path: '/library/skills/:name',
+            element: <SkillDetailPage />,
+          },
+        ],
+      },
+      {
+        element: <FullScreenLayout />,
+        children: [
+          {
+            path: '/settings',
+            element: <SettingsPage />,
+          },
+        ],
+      },
+      {
+        path: '*',
+        element: <Navigate to="/dashboard" replace />,
       },
     ],
-  },
-  {
-    path: '*',
-    element: <Navigate to="/dashboard" replace />,
   },
 ]);
 
@@ -80,8 +85,16 @@ function AppContent() {
   return (
     <>
       <RouterProvider router={router} />
-      <SkillStatusBar />
       <Toaster theme={theme} position="top-center" />
+    </>
+  );
+}
+
+function RootLayout() {
+  return (
+    <>
+      <Outlet />
+      <SkillStatusBar />
     </>
   );
 }

@@ -59,10 +59,14 @@ assignments first.
 | `PUT /api/agents/:id/instructions` | Replace the ordered assignment; body `{ "instructionIds": string[] }` |
 | `PUT /api/agents/:id/enabled` | Apply or remove the block; body `{ "enabled": boolean }` |
 | `POST /api/agents/:id/reapply` | Rewrite the block for an enabled agent |
-| `POST /api/agents/:id/open-file` | Ask the server host to open the existing file |
+
+Instruction files open through the shared `POST /api/open-path` endpoint. It
+accepts `{ "path": string }`, validates the target against Foundry-owned paths
+and installed Skill link targets, and asks the server host to open it.
 
 Errors use the standard Foundry JSON envelope. Relevant codes are
-`AGENT_NOT_FOUND` (`404`), `AGENT_FILE_NOT_FOUND` (`404`),
+`AGENT_NOT_FOUND` (`404`), `OPEN_PATH_NOT_FOUND` (`404`),
+`OPEN_PATH_NOT_ALLOWED` (`403`), `INVALID_OPEN_PATH` (`400`),
 `AGENT_HAS_NO_INSTRUCTIONS` (`400`), `UNKNOWN_INSTRUCTION` (`400`),
 `DUPLICATE_INSTRUCTION` (`400`), and `AGENT_DISABLED` (`409`).
 

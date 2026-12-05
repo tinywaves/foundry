@@ -217,9 +217,10 @@ foundry agents skills unassign chatgpt --skill hello
 It shows persisted assignments even if a link was removed externally.
 `installed` scans each agent's actual Skills directory and returns an array with
 `id`, `name`, `icon`, `directory`, and `skills`; each installed skill contains
-`directoryName`, metadata `name`, and `description`. It is independent of saved
-assignments and ignores entries without valid `SKILL.md` frontmatter. The
-optional agent ID filters the array.
+`directoryName`, metadata `name`, and `description`. Symbolic-link entries also
+contain `originPath`, the direct link target; non-link entries omit it.
+It is independent of saved assignments and ignores entries without valid
+`SKILL.md` frontmatter. The optional agent ID filters the array.
 `assign` requires an existing library Skill. It adds its name once to the
 selected agent record and creates a directory symlink at
 `<agent-skill-directory>/<skill-name>`. An existing entry at that exact name

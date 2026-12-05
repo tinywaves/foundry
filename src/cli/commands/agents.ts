@@ -135,7 +135,11 @@ const open = defineCommand({
   },
   args: { agent: agentArgument },
   run({ args }) {
-    return runCliAction(({ agentsService }) => agentsService.openInstructionFile(args.agent));
+    return runCliAction(({ agentsService, openPathService }) => {
+      const target = agentsService.instructionFileTarget(args.agent);
+      openPathService.open(target.filePath);
+      return { path: target.instructionFile };
+    });
   },
 });
 

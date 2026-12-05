@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import {
   INSTRUCTION_BLOCK_END,
@@ -21,6 +21,7 @@ import {
 } from '../src/features/agents/document';
 import { AgentsService } from '../src/features/agents/service';
 import { InstructionsService } from '../src/features/instructions/service';
+import { OpenPathService } from '../src/features/open-path/service';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
 
@@ -217,13 +218,21 @@ it('updates, toggles, reapplies and opens agents through the API', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-agents-api-'));
   const home = join(directory, 'home');
   const codexFile = join(home, '.codex', 'AGENTS.md');
-  const openFile = vi.fn();
   const storage = openFoundryStorage(directory);
   const instructions = new InstructionsService(storage);
-  const agents = new AgentsService(storage, instructions, home, openFile);
+  const agents = new AgentsService(storage, instructions, home);
+  const openedPaths: string[] = [];
+  const openPathService = new OpenPathService(
+    home,
+    join(home, '.foundry'),
+    (target) => {
+      openedPaths.push(target);
+    },
+  );
   const app = createApiApp(storage, {
     agentsService: agents,
     instructionsService: instructions,
+    openPathService,
   });
 
   try {
@@ -288,12 +297,14 @@ it('updates, toggles, reapplies and opens agents through the API', async () => {
       'Applied through the API.',
     );
 
-    const openResponse = await app.request('/api/agents/chatgpt/open-file', {
+    const openResponse = await app.request('/api/open-path', {
       method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: '~/.codex/AGENTS.md' }),
     });
     expect(openResponse.status).toBe(200);
-    expect(await openResponse.json()).toEqual({ path: '~/.codex/AGENTS.md' });
-    expect(openFile).toHaveBeenCalledWith(codexFile);
+    expect(await openResponse.json()).toEqual({ path: codexFile });
+    expect(openedPaths).toEqual([codexFile]);
 
     const duplicateResponse = await app.request('/api/agents/chatgpt/instructions', {
       method: 'PUT',
@@ -326,13 +337,14 @@ it('updates, toggles, reapplies and opens agents through the API', async () => {
     expect(disableResponse.status).toBe(200);
     expect(await readFile(codexFile, 'utf8')).toBe('Existing content\n');
 
-    const missingFileResponse = await app.request(
-      '/api/agents/claude-code/open-file',
-      { method: 'POST' },
-    );
+    const missingFileResponse = await app.request('/api/open-path', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: '~/.claude/CLAUDE.md' }),
+    });
     expect(missingFileResponse.status).toBe(404);
     expect(await missingFileResponse.json()).toMatchObject({
-      error: { code: 'AGENT_FILE_NOT_FOUND' },
+      error: { code: 'OPEN_PATH_NOT_FOUND' },
     });
   } finally {
     storage.close();

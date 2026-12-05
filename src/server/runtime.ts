@@ -12,6 +12,7 @@ import { FoundryEventHub } from '../events/hub';
 import type { FoundryStorage } from '../storage/index';
 import type { ApiAppOptions } from './api';
 import { FilePickerService } from '../features/file-picker/service';
+import { OpenPathService } from '../features/open-path/service';
 
 export interface FoundryFeatureServices {
   agentsService: AgentsService;
@@ -23,6 +24,7 @@ export interface FoundryFeatureServices {
   settingsSkillCopyService: BundledSkillCopyService;
   skillsService: SkillsService;
   filePickerService: FilePickerService;
+  openPathService: OpenPathService;
 }
 
 export interface ServerRuntime {
@@ -43,6 +45,7 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
   const settingsSkillCopyService = new BundledSkillCopyService();
   const skillsService = new SkillsService(storage);
   const filePickerService = new FilePickerService();
+  const openPathService = new OpenPathService();
   const services: FoundryFeatureServices = {
     agentsService,
     dataExportService,
@@ -53,6 +56,7 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
     settingsSkillCopyService,
     skillsService,
     filePickerService,
+    openPathService,
   };
 
   let stopWatching: (() => void) | undefined;
@@ -68,6 +72,7 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
       settingsSkillCopyService,
       skillsService,
       filePickerService,
+      openPathService,
       eventHub,
     },
     start() {

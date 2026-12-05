@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, readlinkSync, statSync } from 'node:fs';
 import type { Dirent } from 'node:fs';
 import path from 'node:path';
 import { SKILL_FILE_MAX_BYTES } from '@dhzh/foundry-shared';
@@ -21,6 +21,7 @@ export function readInstalledSkills(directory: string): AgentSkillSummary[] {
   const skills: AgentSkillSummary[] = [];
   for (const entry of entries) {
     const skillDirectory = path.join(directory, entry.name);
+    const isSymbolicLink = entry.isSymbolicLink();
     let info;
     try {
       info = statSync(skillDirectory);
@@ -42,12 +43,38 @@ export function readInstalledSkills(directory: string): AgentSkillSummary[] {
     } catch {
       continue;
     }
-    if (metadata) {
-      skills.push({ directoryName: entry.name, ...metadata });
+    if (!metadata) {
+      continue;
     }
+    const originPath = isSymbolicLink ? readLinkTargetOrNull(skillDirectory) : null;
+    skills.push({
+      directoryName: entry.name,
+      ...metadata,
+      ...(originPath !== null && { originPath }),
+    });
   }
 
   return skills.toSorted((left, right) => left.name.localeCompare(right.name));
+}
+
+export function readInstalledSkillOrigins(directory: string): string[] {
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(directory, { withFileTypes: true, encoding: 'utf8' });
+  } catch (error) {
+    if (isMissing(error)) {
+      return [];
+    }
+    throw error;
+  }
+
+  return entries
+    .filter((entry) => entry.isSymbolicLink())
+    .map((entry) => {
+      const origin = readLinkTargetOrNull(path.join(directory, entry.name));
+      return origin !== null && isDirectory(origin) ? origin : null;
+    })
+    .filter((origin): origin is string => origin !== null);
 }
 
 function readSkillMetadata(
@@ -76,4 +103,24 @@ function readSkillMetadata(
 
 function isMissing(error: unknown): boolean {
   return error instanceof Error && Reflect.get(error, 'code') === 'ENOENT';
+}
+
+function readLinkTarget(filename: string): string {
+  return path.resolve(path.dirname(filename), readlinkSync(filename));
+}
+
+function readLinkTargetOrNull(filename: string): string | null {
+  try {
+    return readLinkTarget(filename);
+  } catch {
+    return null;
+  }
+}
+
+function isDirectory(filename: string): boolean {
+  try {
+    return statSync(filename).isDirectory();
+  } catch {
+    return false;
+  }
 }

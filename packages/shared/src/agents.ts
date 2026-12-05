@@ -36,6 +36,8 @@ export interface AgentSkillSummary {
   directoryName: string;
   name: string;
   description: string;
+  // The direct target of a symbolic-link skill.
+  originPath?: string;
 }
 
 export interface UpdateAgentInstructionsInput {

@@ -72,7 +72,11 @@ const set = defineCommand({
 const open = defineCommand({
   meta: { name: 'open', description: 'Open the Foundry configuration folder' },
   run() {
-    return runCliAction(({ settingsService }) => settingsService.openConfigFolder());
+    return runCliAction(({ settingsService, openPathService }) => {
+      const { configFolder } = settingsService.read();
+      openPathService.open(configFolder);
+      return { configFolder };
+    });
   },
 });
 

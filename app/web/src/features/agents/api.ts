@@ -57,14 +57,6 @@ export function reapplyAgent(agentId: string): Promise<Agent> {
   });
 }
 
-export function openAgentInstructionFile(
-  agentId: string,
-): Promise<{ path: string }> {
-  return requestJson<{ path: string }>(agentPath(agentId, 'open-file'), {
-    method: 'POST',
-  });
-}
-
 function agentPath(agentId: string, action: string): string {
   return `${agentsPath}/${encodeURIComponent(agentId)}/${action}`;
 }

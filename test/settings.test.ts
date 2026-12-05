@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it } from 'vitest';
@@ -8,35 +8,63 @@ import { FoundryEventHub } from '../src/events/hub';
 import { SETTINGS_CHANGED_EVENT } from '../src/features/settings/events';
 import { readStoredSettings } from '../src/features/settings/repository';
 import { SettingsService } from '../src/features/settings/service';
+import { OpenPathService } from '../src/features/open-path/service';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
 
 const { join } = path;
 
-it('opens the config folder exposed in settings instead of a client-supplied path', async () => {
+it('opens the config folder through the shared path opener', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-settings-folder-'));
   const storage = openFoundryStorage(directory);
   const openedPaths: string[] = [];
   const configFolder = join(directory, '配置文件夹 with spaces');
-  const service = new SettingsService(storage, configFolder, (target) => {
-    openedPaths.push(target);
-  });
-  const app = createApiApp(storage, { settingsService: service });
+  const service = new SettingsService(storage, configFolder);
+  const openPathService = new OpenPathService(
+    directory,
+    configFolder,
+    (target) => {
+      openedPaths.push(target);
+    },
+  );
+  const app = createApiApp(storage, { settingsService: service, openPathService });
 
   try {
+    await mkdir(configFolder, { recursive: true });
     const settingsResponse = await app.request('/api/settings');
     expect(settingsResponse.status).toBe(200);
     expect(await settingsResponse.json()).toMatchObject({ configFolder });
     expect(openedPaths).toEqual([]);
 
-    const response = await app.request('/api/settings/config-folder/open', {
+    const response = await app.request('/api/open-path', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ configFolder: '/another-folder' }),
+      body: JSON.stringify({ path: configFolder }),
     });
-    expect(response.status).toBe(202);
-    expect(await response.json()).toEqual({ configFolder });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ path: configFolder });
     expect(openedPaths).toEqual([configFolder]);
+
+    const denied = await app.request('/api/open-path', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: '/another-folder' }),
+    });
+    expect(denied.status).toBe(403);
+    expect(await denied.json()).toMatchObject({
+      error: { code: 'OPEN_PATH_NOT_ALLOWED' },
+    });
+    expect(openedPaths).toEqual([configFolder]);
+
+    const invalid = await app.request('/api/open-path', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: 'relative-folder' }),
+    });
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toMatchObject({
+      error: { code: 'INVALID_OPEN_PATH' },
+    });
   } finally {
     storage.close();
     await rm(directory, { recursive: true, force: true });

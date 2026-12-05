@@ -14,10 +14,6 @@ export function updateSettings(patch: SettingsPatch): Promise<SettingsPayload> {
   });
 }
 
-export function openConfigFolder(): Promise<Pick<SettingsPayload, 'configFolder'>> {
-  return requestSettings({ method: 'POST' }, `${settingsPath}/config-folder/open`);
-}
-
 export function getSkillTargets(signal?: AbortSignal): Promise<BundledSkillTargetsResult> {
   return requestSettings({ signal }, `${settingsPath}/skill-copy`);
 }

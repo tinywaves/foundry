@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { openPath } from '@/lib/open-path';
 
-import { openConfigFolder } from '../../api';
 import { SettingsItem } from '../../components/settings-item';
 
 export function ConfigFolderItem({ configFolder }: { configFolder?: string }) {
@@ -26,7 +26,7 @@ export function ConfigFolderItem({ configFolder }: { configFolder?: string }) {
     },
   });
   const openMutation = useMutation({
-    mutationFn: openConfigFolder,
+    mutationFn: openPath,
     onError: () => {
       toast.error(t('settings.errors.openConfigFolder'));
     },
@@ -87,8 +87,8 @@ export function ConfigFolderItem({ configFolder }: { configFolder?: string }) {
           disabled={isDisabled}
           aria-busy={openMutation.isPending}
           onClick={() => {
-            if (!isDisabled) {
-              openMutation.mutate();
+            if (!isDisabled && configFolder) {
+              openMutation.mutate(configFolder);
             }
           }}
         >

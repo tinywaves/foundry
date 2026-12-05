@@ -47,14 +47,6 @@ export function createAgentRoutes(service: AgentsService): Hono {
     }
   });
 
-  app.post('/:id/open-file', (c) => {
-    try {
-      return c.json(service.openInstructionFile(c.req.param('id')));
-    } catch (error) {
-      return agentError(c, error);
-    }
-  });
-
   return app;
 }
 

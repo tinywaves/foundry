@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import os from 'node:os';
 import type {
   Agent,
@@ -6,7 +5,6 @@ import type {
   AgentSkillSummary,
 } from '@dhzh/foundry-shared';
 
-import { openPath } from '../../lib/open-path';
 import type { FoundryStorage } from '../../storage/store';
 import { InstructionsService } from '../instructions/service';
 import { AgentError } from './contracts';
@@ -29,7 +27,6 @@ export class AgentsService {
     private readonly instructionsService: InstructionsService
       = new InstructionsService(storage),
     homeDirectory = os.homedir(),
-    private readonly openFile: (path: string) => void = openPath,
   ) {
     this.definitions = getAgentDefinitions(homeDirectory);
   }
@@ -201,17 +198,15 @@ export class AgentsService {
     });
   }
 
-  openInstructionFile(agentId: string): { path: string } {
+  instructionFileTarget(agentId: string): {
+    instructionFile: string;
+    filePath: string;
+  } {
     const definition = this.requireDefinition(agentId);
-    if (!existsSync(definition.filePath)) {
-      throw new AgentError(
-        'AGENT_FILE_NOT_FOUND',
-        `Instruction file does not exist: ${definition.instructionFile}`,
-        404,
-      );
-    }
-    this.openFile(definition.filePath);
-    return { path: definition.instructionFile };
+    return {
+      instructionFile: definition.instructionFile,
+      filePath: definition.filePath,
+    };
   }
 }
 

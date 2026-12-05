@@ -35,11 +35,6 @@ export function createSettingsRoutes(
     }
   });
 
-  app.post('/config-folder/open', (c) => {
-    const settings = service.openConfigFolder();
-    return c.json({ configFolder: settings.configFolder }, 202);
-  });
-
   app.post('/skill-copy', async (c) => {
     try {
       const input = parseBundledSkillCopyInput(await readJson(c));

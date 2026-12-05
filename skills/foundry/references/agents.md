@@ -158,7 +158,7 @@ foundry agents instructions open chatgpt
 ```
 
 Opens the existing instruction file through the local operating system. Fails
-with `AGENT_FILE_NOT_FOUND` when the file does not exist. Opening is a
+with `OPEN_PATH_NOT_FOUND` when the file does not exist. Opening is a
 read/inspection action; it does not rewrite the file.
 
 ## Common scenarios
@@ -275,7 +275,7 @@ epoch milliseconds, not ISO strings.
 | `DUPLICATE_INSTRUCTION` | The same ID appears twice in one assignment | Pass each ID once |
 | `AGENT_HAS_NO_INSTRUCTIONS` | Tried to enable an empty assignment | Assign at least one instruction |
 | `AGENT_DISABLED` | Tried to reapply while the agent is off | Enable the agent first |
-| `AGENT_FILE_NOT_FOUND` | Tried to open a file that does not exist | Enable the agent or write the file outside Foundry first |
+| `OPEN_PATH_NOT_FOUND` | Tried to open a file that does not exist | Enable the agent or write the file outside Foundry first |
 | `INVALID_AGENT_INPUT` | Malformed API/CLI input shape | Correct the argument |
 
 Operation errors use Foundry's JSON error envelope and exit nonzero.

@@ -6,6 +6,7 @@ import { DataImportService } from '../features/data-import/service';
 import { AgentsService } from '../features/agents/service';
 import { InstructionsService } from '../features/instructions/service';
 import { SkillsService } from '../features/skills/service';
+import { OpenPathService } from '../features/open-path/service';
 import {
   initializeFoundryStorage,
 } from '../storage/index';
@@ -20,6 +21,7 @@ export interface CliSession {
   dataImportService: DataImportService;
   instructionsService: InstructionsService;
   skillsService: SkillsService;
+  openPathService: OpenPathService;
 }
 
 export async function runCliAction(
@@ -39,6 +41,7 @@ export async function runCliAction(
       dataImportService: new DataImportService(storage),
       instructionsService,
       skillsService: new SkillsService(storage),
+      openPathService: new OpenPathService(),
     };
 
     writeJson(await action(session));

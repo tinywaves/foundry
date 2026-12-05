@@ -22,6 +22,8 @@ import { DataImportService } from '../features/data-import/service';
 import { createDataImportRoutes } from '../features/data-import/routes';
 import { FilePickerService } from '../features/file-picker/service';
 import { createFilePickerRoutes } from '../features/file-picker/routes';
+import { createOpenPathRoutes } from '../features/open-path/routes';
+import { OpenPathService } from '../features/open-path/service';
 
 export interface ApiAppOptions {
   agentsService?: AgentsService;
@@ -32,6 +34,7 @@ export interface ApiAppOptions {
   settingsService?: SettingsService;
   settingsSkillCopyService?: BundledSkillCopyService;
   skillsService?: SkillsService;
+  openPathService?: OpenPathService;
   eventHub?: FoundryEventHub;
   filePickerService?: FilePickerService;
 }
@@ -52,6 +55,8 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
     ?? new InstructionsService(storage);
   const agentsService = options.agentsService
     ?? new AgentsService(storage, instructionsService);
+  const openPathService = options.openPathService
+    ?? new OpenPathService(undefined, settingsService.read().configFolder);
 
   app.get('/api/health', (c) => c.json({
     status: 'ok',
@@ -66,6 +71,7 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
     app.route('/api/events', createEventRoutes(options.eventHub));
   }
   app.route('/api/file-picker', createFilePickerRoutes(options.filePickerService ?? new FilePickerService()));
+  app.route('/api/open-path', createOpenPathRoutes(openPathService));
   app.route(
     '/api/data-import',
     createDataImportRoutes(options.dataImportService ?? new DataImportService(storage), () => {

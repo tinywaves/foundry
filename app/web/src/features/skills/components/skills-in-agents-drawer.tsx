@@ -1,18 +1,23 @@
-import { useQuery } from '@tanstack/react-query';
-import { BotIcon, WrenchIcon } from 'lucide-react';
+import type { AgentSkillSummary } from '@dhzh/foundry-shared';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { BotIcon, FolderOpenIcon, WrenchIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { Empty } from '@/components/empty';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { agentSkillsQueryKey, listAgents, listInstalledAgentSkills } from '@/features/agents/api';
+import {
+  agentSkillsQueryKey,
+  listAgents,
+  listInstalledAgentSkills,
+} from '@/features/agents/api';
 import { AgentIcon } from '@/features/agents/components/agent-icon';
 import { agentsQueryKey } from '@/features/agents/state/use-agents';
-
-import { SkillListRow } from './skill-list-row';
+import { openPath } from '@/lib/open-path';
 
 export function SkillsInAgentsDrawer() {
   const { t } = useTranslation();
@@ -139,6 +144,10 @@ function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: 
     queryFn: ({ signal }) => listInstalledAgentSkills(agentId, signal),
     enabled,
   });
+  const openOrigin = useMutation({
+    mutationFn: openPath,
+    onError: () => toast.error(t('skills.openOriginError')),
+  });
 
   if (query.isPending) {
     return (
@@ -181,11 +190,67 @@ function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: 
   return (
     <div
       role="list"
-      className="min-h-0 flex-1 overflow-y-auto"
+      className="min-h-0 flex-1 divide-y divide-border overflow-y-auto"
     >
       {query.data.map((skill) => (
-        <SkillListRow key={skill.directoryName} skill={skill} />
+        <InstalledSkillRow
+          key={skill.directoryName}
+          skill={skill}
+          isOpening={openOrigin.isPending && openOrigin.variables === skill.originPath}
+          onOpenOrigin={() => {
+            if (skill.originPath) {
+              openOrigin.mutate(skill.originPath);
+            }
+          }}
+        />
       ))}
+    </div>
+  );
+}
+
+function InstalledSkillRow({
+  skill,
+  isOpening,
+  onOpenOrigin,
+}: {
+  skill: AgentSkillSummary;
+  isOpening: boolean;
+  onOpenOrigin: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="listitem"
+      className="
+        flex min-h-9 flex-col justify-center gap-0.5 p-2 transition-colors
+        hover:bg-muted/50
+      "
+    >
+      <div className="flex min-w-0 items-center gap-2 text-sm">
+        <span className="min-w-0 truncate font-medium">{skill.name}</span>
+        <span className="min-w-0 flex-1 basis-0 truncate text-muted-foreground">
+          {skill.description}
+        </span>
+      </div>
+      {skill.originPath && (
+        <button
+          type="button"
+          disabled={isOpening}
+          className="
+            flex max-w-full min-w-0 items-center gap-1 self-start rounded-sm
+            font-mono text-[11px] text-muted-foreground
+            hover:text-foreground hover:underline
+            focus-visible:outline-2 focus-visible:outline-ring
+            disabled:opacity-60
+          "
+          aria-label={t('skills.openOriginAria', { path: skill.originPath })}
+          title={skill.originPath}
+          onClick={onOpenOrigin}
+        >
+          <FolderOpenIcon className="size-3 shrink-0" />
+          <span className="truncate">{skill.originPath}</span>
+        </button>
+      )}
     </div>
   );
 }

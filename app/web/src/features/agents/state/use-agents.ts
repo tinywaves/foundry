@@ -7,10 +7,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { OpenPathApiError, openPath } from '@/lib/open-path';
+
 import {
-  AgentApiError,
   listAgents,
-  openAgentInstructionFile,
   reapplyAgent,
   updateAgentEnabled,
   updateAgentInstructions,
@@ -107,10 +107,10 @@ export function useAgents() {
 
   const openMutation = useMutation({
     mutationKey: agentsMutationKey,
-    mutationFn: (agentId: string) => openAgentInstructionFile(agentId),
+    mutationFn: ({ path }: { agentId: string; path: string }) => openPath(path),
     onError: (error) => {
       toast.error(t(
-        error instanceof AgentApiError && error.code === 'AGENT_FILE_NOT_FOUND'
+        error instanceof OpenPathApiError && error.code === 'OPEN_PATH_NOT_FOUND'
           ? 'agents.fileMissing'
           : 'agents.openFileError',
       ));
@@ -167,7 +167,10 @@ export function useAgents() {
       reapplyMutation.mutate(agentId);
     },
     openFile: (agentId: string) => {
-      openMutation.mutate(agentId);
+      const agent = query.data?.find(({ id }) => id === agentId);
+      if (agent) {
+        openMutation.mutate({ agentId, path: agent.instructionFile });
+      }
     },
   };
 }

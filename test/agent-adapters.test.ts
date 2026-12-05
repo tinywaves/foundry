@@ -11,6 +11,7 @@ import { createFoundryCommand } from '../src/cli/main';
 import { parseImportData } from '../src/features/data-import/contracts';
 import { readExportFiles } from '../src/features/data-export/repository';
 import { parseImportFiles } from '../src/features/data-import/files';
+import { OpenPathService } from '../src/features/open-path/service';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
 
@@ -140,11 +141,20 @@ it('lists installed agent skills independently of saved assignments', async () =
   vi.stubEnv('HOME', home);
   vi.stubEnv('USERPROFILE', home);
   const storage = openFoundryStorage(path.join(home, '.foundry'));
-  const app = createApiApp(storage);
+  const openedPaths: string[] = [];
+  const openPathService = new OpenPathService(
+    home,
+    path.join(home, '.foundry'),
+    (target) => {
+      openedPaths.push(target);
+    },
+  );
+  const app = createApiApp(storage, { openPathService });
 
   try {
     const skillsDirectory = path.join(home, '.test-agent', 'skills');
     const externalSkill = path.join(home, 'external-skill');
+    const intermediateSkill = path.join(home, 'intermediate-skill');
     await mkdir(path.join(skillsDirectory, 'folder-name'), { recursive: true });
     await mkdir(externalSkill, { recursive: true });
     await mkdir(path.join(skillsDirectory, 'invalid'), { recursive: true });
@@ -158,14 +168,47 @@ it('lists installed agent skills independently of saved assignments', async () =
     );
     await writeFile(path.join(skillsDirectory, 'invalid', 'SKILL.md'), '# Missing frontmatter\n');
     await writeFile(path.join(skillsDirectory, 'README.md'), 'Not a skill.\n');
-    await symlink(externalSkill, path.join(skillsDirectory, 'linked'), 'dir');
+    await symlink(externalSkill, intermediateSkill, 'dir');
+    await symlink(intermediateSkill, path.join(skillsDirectory, 'linked'), 'dir');
 
     const installed = await app.request('/api/agents/test-agent/skills');
     expect(installed.status).toBe(200);
     expect(await installed.json()).toEqual([
-      { directoryName: 'linked', name: 'linked-skill', description: 'Linked from another folder.' },
+      {
+        directoryName: 'linked',
+        name: 'linked-skill',
+        description: 'Linked from another folder.',
+        originPath: intermediateSkill,
+      },
       { directoryName: 'folder-name', name: 'metadata-name', description: 'Installed outside Foundry.' },
     ]);
+
+    const openedOrigin = await app.request('/api/open-path', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: intermediateSkill }),
+    });
+    expect(openedOrigin.status).toBe(200);
+    expect(await openedOrigin.json()).toEqual({ path: intermediateSkill });
+    expect(openedPaths).toEqual([intermediateSkill]);
+
+    const openedFinal = await app.request('/api/open-path', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: externalSkill }),
+    });
+    expect(openedFinal.status).toBe(403);
+    expect(await openedFinal.json()).toMatchObject({
+      error: { code: 'OPEN_PATH_NOT_ALLOWED' },
+    });
+
+    const openedPlain = await app.request('/api/open-path', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: path.join(skillsDirectory, 'folder-name') }),
+    });
+    expect(openedPlain.status).toBe(403);
+    expect(openedPaths).toEqual([intermediateSkill]);
 
     const missing = await app.request('/api/agents/chatgpt/skills');
     expect(missing.status).toBe(200);

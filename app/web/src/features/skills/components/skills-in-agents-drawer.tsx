@@ -318,8 +318,7 @@ function AgentSkillsTab({
           <div
             role="list"
             className="
-              -mr-4 min-h-0 flex-1 space-y-2 divide-y divide-border
-              overflow-y-auto pr-4
+              -mr-4 min-h-0 flex-1 divide-y divide-border overflow-y-auto pr-4
             "
           >
             {query.data.map((skill) => (

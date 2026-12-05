@@ -257,7 +257,8 @@ function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: 
       <div
         role="list"
         className="
-          min-h-0 flex-1 space-y-2 divide-y divide-border overflow-y-auto
+          -mr-4 min-h-0 flex-1 space-y-2 divide-y divide-border overflow-y-auto
+          pr-4
         "
       >
         {query.data.map((skill) => (

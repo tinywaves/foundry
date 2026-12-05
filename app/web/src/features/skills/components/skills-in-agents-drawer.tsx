@@ -63,7 +63,12 @@ export function SkillsInAgentsDrawer() {
           {t('skills.inAgents')}
         </span>
       </SheetTrigger>
-      <SheetContent className="data-[side=right]:sm:max-w-2xl">
+      <SheetContent
+        className="
+          data-[side=right]:w-full
+          data-[side=right]:sm:w-3/4 data-[side=right]:sm:max-w-none
+        "
+      >
         <SheetHeader className="pr-12">
           <SheetTitle>{t('skills.inAgents')}</SheetTitle>
         </SheetHeader>

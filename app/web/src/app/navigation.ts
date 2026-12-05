@@ -37,16 +37,16 @@ export const mainNavigation: NavItem[] = [
         titleKey: 'nav.skills',
         url: '/library/skills',
       },
+      {
+        titleKey: 'nav.mcpServers',
+        url: '/library/mcp-servers',
+      },
     ],
   },
   {
     titleKey: 'nav.models',
     icon: BotIcon,
     items: [
-      {
-        titleKey: 'nav.genesis',
-        url: '/models/genesis',
-      },
       {
         titleKey: 'nav.explorer',
         url: '/models/explorer',

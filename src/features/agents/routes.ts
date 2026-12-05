@@ -13,6 +13,14 @@ export function createAgentRoutes(service: AgentsService): Hono {
 
   app.get('/', (c) => c.json(service.list()));
 
+  app.get('/:id/skills', (c) => {
+    try {
+      return c.json(service.listInstalledSkills(c.req.param('id')));
+    } catch (error) {
+      return agentError(c, error);
+    }
+  });
+
   app.put('/:id/instructions', async (c) => {
     try {
       const input = parseUpdateAgentInstructionsInput(await readJson(c));

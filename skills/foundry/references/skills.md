@@ -206,6 +206,8 @@ Both the Web library and CLI can assign each Skill to individual agents:
 ```bash
 foundry agents skills list
 foundry agents skills list chatgpt
+foundry agents skills installed
+foundry agents skills installed chatgpt
 foundry agents skills assign chatgpt --skill hello
 foundry agents skills unassign chatgpt --skill hello
 ```
@@ -213,6 +215,11 @@ foundry agents skills unassign chatgpt --skill hello
 `list` returns an array of registered Skill agents with `id`, `name`, `icon`,
 `directory`, and saved `skillNames`; the optional agent ID filters the array.
 It shows persisted assignments even if a link was removed externally.
+`installed` scans each agent's actual Skills directory and returns an array with
+`id`, `name`, `icon`, `directory`, and `skills`; each installed skill contains
+`directoryName`, metadata `name`, and `description`. It is independent of saved
+assignments and ignores entries without valid `SKILL.md` frontmatter. The
+optional agent ID filters the array.
 `assign` requires an existing library Skill. It adds its name once to the
 selected agent record and creates a directory symlink at
 `<agent-skill-directory>/<skill-name>`. An existing entry at that exact name

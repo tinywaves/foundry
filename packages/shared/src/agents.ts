@@ -32,6 +32,12 @@ export interface AgentSkillsRecord {
   updatedAt: number;
 }
 
+export interface AgentSkillSummary {
+  directoryName: string;
+  name: string;
+  description: string;
+}
+
 export interface UpdateAgentInstructionsInput {
   instructionIds: string[];
 }

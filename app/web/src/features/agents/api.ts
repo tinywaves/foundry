@@ -1,4 +1,4 @@
-import type { Agent } from '@dhzh/foundry-shared';
+import type { Agent, AgentSkillSummary } from '@dhzh/foundry-shared';
 
 const agentsPath = '/api/agents';
 
@@ -15,6 +15,19 @@ export class AgentApiError extends Error {
 export function listAgents(signal?: AbortSignal): Promise<Agent[]> {
   return requestJson<Agent[]>(agentsPath, { signal });
 }
+
+export function listInstalledAgentSkills(
+  agentId: string,
+  signal?: AbortSignal,
+): Promise<AgentSkillSummary[]> {
+  return requestJson<AgentSkillSummary[]>(
+    `${agentsPath}/${encodeURIComponent(agentId)}/skills`,
+    { signal },
+  );
+}
+
+export const agentSkillsQueryKey = (agentId: string | null) =>
+  ['agents', agentId, 'skills'] as const;
 
 export function updateAgentInstructions(
   agentId: string,

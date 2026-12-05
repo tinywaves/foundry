@@ -15,6 +15,7 @@ import { SkillListItem } from './components/skill-list-item';
 import { DeleteSkillDialog } from './components/delete-skill-dialog';
 import { AssignSkillDialog } from './components/assign-skill-dialog';
 import { BatchAssignSkillsPopover } from './components/batch-assign-skills-popover';
+import { SkillsInAgentsDrawer } from './components/skills-in-agents-drawer';
 
 export function SkillsPage() {
   const { t } = useTranslation();
@@ -66,6 +67,7 @@ export function SkillsPage() {
             setIsCreating(true);
           }}
         />
+        <SkillsInAgentsDrawer />
       </PageHeaderActions>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
         {query.isPending && <Skeleton className="h-16 w-full" />}

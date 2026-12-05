@@ -3,6 +3,7 @@ import os from 'node:os';
 import type {
   Agent,
   AgentInstructionsRecord,
+  AgentSkillSummary,
 } from '@dhzh/foundry-shared';
 
 import { openPath } from '../../lib/open-path';
@@ -12,6 +13,7 @@ import { AgentError } from './contracts';
 import { getAgentDefinitions } from './definitions';
 import type { AgentDefinition } from './definitions';
 import { writeAgentInstructionDocument } from './external-file';
+import { readInstalledSkills } from './installed-skills';
 import {
   getAgentRecord,
   defaultAgentRecord,
@@ -72,6 +74,18 @@ export class AgentsService {
       definition,
       (records.get(definition.id) ?? defaultAgentRecord(definition.id)).instructions,
     ));
+  }
+
+  listInstalledSkills(agentId: string): AgentSkillSummary[] {
+    const definition = this.requireDefinition(agentId);
+    if (!definition.skillsDirectoryPath) {
+      throw new AgentError(
+        'AGENT_SKILLS_NOT_SUPPORTED',
+        `Agent does not support skills: ${agentId}`,
+        404,
+      );
+    }
+    return readInstalledSkills(definition.skillsDirectoryPath);
   }
 
   updateInstructions(agentId: string, instructionIds: string[]): Agent {

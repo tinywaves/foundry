@@ -17,6 +17,7 @@ The CLI provides `instructions new`, `instructions list`, `instructions get`,
 `agents instructions assign`, `agents instructions enable`,
 `agents instructions disable`, `agents instructions reapply`,
 `agents instructions open`, `agents skills list [agent]`,
+`agents skills installed [agent]`,
 `agents skills assign/unassign <agent> --skill <name>`,
 `skills list`, `skills get <name>`, `skills save <name> --file <path|->`, `settings get [key]`,
 `settings set <key> <value>`, config-folder opening, encrypted export/import,
@@ -153,6 +154,8 @@ Keep CLI and server responsibilities separate:
   `agents skills list [agent]` reads saved assignments; `assign/unassign <agent>
   --skill <name>` changes only the selected saved record and named agent entry
   through `SkillsService`; it does not discover other external assignments.
+  `agents skills installed [agent]` scans registered agent Skills directories
+  through `AgentsService` and does not read or change saved assignments.
   `GET /api/skills/:name` returns the complete nested `files` tree. Files carry
   `path` and `content`; folders carry `path` and `children`. File additions,
   edits, and deletions stay in a Web draft until `PUT /api/skills/:name` with

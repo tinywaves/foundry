@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { lstat, mkdtemp, readFile, readlink, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runCommand } from 'citty';
@@ -129,6 +129,52 @@ it('connects a registered agent to CLI, API, instruction cleanup and backups', a
     }
   } finally {
     log.mockRestore();
+    storage.close();
+    vi.unstubAllEnvs();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it('lists installed agent skills independently of saved assignments', async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'foundry-agent-skills-'));
+  vi.stubEnv('HOME', home);
+  vi.stubEnv('USERPROFILE', home);
+  const storage = openFoundryStorage(path.join(home, '.foundry'));
+  const app = createApiApp(storage);
+
+  try {
+    const skillsDirectory = path.join(home, '.test-agent', 'skills');
+    const externalSkill = path.join(home, 'external-skill');
+    await mkdir(path.join(skillsDirectory, 'folder-name'), { recursive: true });
+    await mkdir(externalSkill, { recursive: true });
+    await mkdir(path.join(skillsDirectory, 'invalid'), { recursive: true });
+    await writeFile(
+      path.join(skillsDirectory, 'folder-name', 'SKILL.md'),
+      '---\nname: metadata-name\ndescription: Installed outside Foundry.\n---\n',
+    );
+    await writeFile(
+      path.join(externalSkill, 'SKILL.md'),
+      '---\nname: linked-skill\ndescription: Linked from another folder.\n---\n',
+    );
+    await writeFile(path.join(skillsDirectory, 'invalid', 'SKILL.md'), '# Missing frontmatter\n');
+    await writeFile(path.join(skillsDirectory, 'README.md'), 'Not a skill.\n');
+    await symlink(externalSkill, path.join(skillsDirectory, 'linked'), 'dir');
+
+    const installed = await app.request('/api/agents/test-agent/skills');
+    expect(installed.status).toBe(200);
+    expect(await installed.json()).toEqual([
+      { directoryName: 'linked', name: 'linked-skill', description: 'Linked from another folder.' },
+      { directoryName: 'folder-name', name: 'metadata-name', description: 'Installed outside Foundry.' },
+    ]);
+
+    const missing = await app.request('/api/agents/chatgpt/skills');
+    expect(missing.status).toBe(200);
+    expect(await missing.json()).toEqual([]);
+
+    const unknown = await app.request('/api/agents/unknown/skills');
+    expect(unknown.status).toBe(404);
+    expect(await unknown.json()).toMatchObject({ error: { code: 'AGENT_NOT_FOUND' } });
+  } finally {
     storage.close();
     vi.unstubAllEnvs();
     await rm(home, { recursive: true, force: true });

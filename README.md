@@ -33,6 +33,8 @@ stdin without an intermediate JSON file and is preferred for agent workflows.
 Saving applies the complete tree, deleting omitted entries and preserving
 metadata. The full `get` output can be edited and submitted directly.
 Use `foundry agents skills list [agent]` to inspect saved assignments,
+`foundry agents skills installed [agent]` to inspect Skills physically present
+in each agent's Skills directory,
 `foundry agents skills assign <agent> --skill <name>` to create or repair a
 link, and `foundry agents skills unassign <agent> --skill <name>` to remove it.
 These commands share the Web UI's services, validation, and storage transactions.

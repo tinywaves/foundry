@@ -156,6 +156,17 @@ namespace; explicit writes operate directly on the selected saved record.
 Agent targets and icons come from the registry's Skills capability;
 Instructions' enabled state controls only instruction application.
 
+`GET /api/agents/:id/skills` reports the skills actually installed in that
+agent's fixed Skills directory, independent of Foundry assignment state. It
+scans direct child directories and symlinked directories, reads each valid
+`SKILL.md` frontmatter, and returns the directory name, metadata `name`, and
+`description`.
+Missing directories return an empty list; entries without valid frontmatter are
+ignored. Unknown agent IDs return `AGENT_NOT_FOUND` (`404`).
+The CLI exposes the same scan through `foundry agents skills installed [agent]`.
+It returns an array of `{ id, name, icon, directory, skills }` entries and does
+not read or change saved assignment state.
+
 Assign adds the name once to the saved list and replaces the same-name agent
 entry with a symlink, including occupied files, directories, and links. Unassign
 removes the saved name and any same-name symlink regardless of its target.

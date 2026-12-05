@@ -1,4 +1,5 @@
 import { defineCommand } from 'citty';
+import type { Agent } from '@dhzh/foundry-shared';
 
 import { agentRegistry } from '../../agents/registry';
 import { SkillAgentNotFoundError } from '../../agents/skill-links';
@@ -31,7 +32,7 @@ function assignmentCommand(isAssigned: boolean) {
 }
 
 export const agentSkillsCommand = defineCommand({
-  meta: { name: 'skills', description: 'Inspect, assign, or unassign skills through registered agent symlinks' },
+  meta: { name: 'skills', description: 'Inspect installed skills, saved assignments, or change assignments' },
   subCommands: {
     list: defineCommand({
       meta: { name: 'list', description: 'List agents, skill directories, and saved skill names as JSON' },
@@ -49,6 +50,34 @@ export const agentSkillsCommand = defineCommand({
             .map((agent) => ({
               ...agent,
               skillNames: assignments.skills.filter(({ agentIds: assignedIds }) => assignedIds.includes(agent.id)).map(({ name }) => name),
+            }));
+        });
+      },
+    }),
+    installed: defineCommand({
+      meta: { name: 'installed', description: 'List skills physically installed in agent skill directories as JSON' },
+      args: {
+        agent: { ...agentArgument, required: false },
+      },
+      run({ args }) {
+        return runCliAction(({ agentsService }) => {
+          const agents = agentsService.list()
+            .map((agent) => {
+              const directory = agent.capabilities.skills?.directory;
+              return directory ? { agent, directory } : null;
+            })
+            .filter((entry): entry is { agent: Agent; directory: string } => entry !== null);
+          if (args.agent !== undefined && agents.every(({ agent }) => agent.id !== args.agent)) {
+            throw new SkillAgentNotFoundError(args.agent);
+          }
+          return agents
+            .filter(({ agent }) => args.agent === undefined || agent.id === args.agent)
+            .map(({ agent, directory }) => ({
+              id: agent.id,
+              name: agent.name,
+              icon: agent.icon,
+              directory,
+              skills: agentsService.listInstalledSkills(agent.id),
             }));
         });
       },

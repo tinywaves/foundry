@@ -54,6 +54,9 @@ export function deleteInstalledAgentSkill(
 export const agentSkillsQueryKey = (agentId: string | null) =>
   ['agents', agentId, 'skills'] as const;
 
+export const batchInstalledSkillsMutationKey = (agentId: string) =>
+  ['agent-skills-batch', agentId] as const;
+
 export function updateAgentInstructions(
   agentId: string,
   instructionIds: string[],

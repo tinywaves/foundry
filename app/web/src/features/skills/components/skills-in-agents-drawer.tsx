@@ -1,9 +1,10 @@
-import type { AgentSkillSummary } from '@dhzh/foundry-shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Agent, AgentSkillSummary } from '@dhzh/foundry-shared';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BotIcon,
   EllipsisIcon,
   FolderOpenIcon,
+  ListChecksIcon,
   LoaderCircleIcon,
   PackagePlusIcon,
   Trash2Icon,
@@ -15,6 +16,7 @@ import { toast } from 'sonner';
 
 import { Empty } from '@/components/empty';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -41,6 +43,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   AgentApiError,
   agentSkillsQueryKey,
+  batchInstalledSkillsMutationKey,
   bringInAgentSkill,
   deleteInstalledAgentSkill,
   listAgents,
@@ -51,6 +54,7 @@ import { agentsQueryKey } from '@/features/agents/state/use-agents';
 import { openPath } from '@/lib/open-path';
 
 import { skillAssignmentsQueryKey, skillsQueryKey } from '../api';
+import { BatchInstalledSkillsPopover } from './batch-installed-skills-popover';
 import { SkillListRow } from './skill-list-row';
 
 export function SkillsInAgentsDrawer() {
@@ -146,28 +150,12 @@ export function SkillsInAgentsDrawer() {
               }}
               className="flex min-h-0 flex-1 flex-col gap-3"
             >
-              <TabsList
-                aria-label={t('skills.inAgents')}
-                className="grid w-full grid-cols-2"
-              >
-                {agents.map((agent) => (
-                  <TabsTrigger
-                    key={agent.id}
-                    value={agent.id}
-                    className="w-full"
-                  >
-                    <AgentIcon
-                      icon={agent.icon}
-                      monochrome={activeAgent.id !== agent.id}
-                      className="size-4 rounded-none bg-transparent"
-                    />
-                    <span>{agent.name}</span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              <TabsContent value={activeAgent.id} className="flex flex-col">
-                <AgentInstalledSkills agentId={activeAgent.id} enabled={isOpen} />
-              </TabsContent>
+              <AgentSkillsTab
+                key={activeAgent.id}
+                agents={agents}
+                agentId={activeAgent.id}
+                enabled={isOpen}
+              />
             </Tabs>
           )}
         </div>
@@ -176,9 +164,18 @@ export function SkillsInAgentsDrawer() {
   );
 }
 
-function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: boolean }) {
+function AgentSkillsTab({
+  agents,
+  agentId,
+  enabled,
+}: {
+  agents: Agent[];
+  agentId: string;
+  enabled: boolean;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const [selectedNames, setSelectedNames] = useState<string[]>([]);
   const [deletingSkill, setDeletingSkill] = useState<AgentSkillSummary | null>(null);
   const query = useQuery({
     queryKey: agentSkillsQueryKey(agentId),
@@ -213,75 +210,148 @@ function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: 
     },
     onError: () => toast.error(t('skills.deleteInstalledError')),
   });
+  const isBatchMutating = useIsMutating({
+    mutationKey: batchInstalledSkillsMutationKey(agentId),
+  }) > 0;
+  const selectedSkills = query.isSuccess
+    ? query.data.filter((skill) => selectedNames.includes(skill.directoryName))
+    : [];
+  const isAllSelected = query.isSuccess
+    && query.data.length > 0
+    && selectedSkills.length === query.data.length;
+  const selectAllLabel = t(isAllSelected ? 'skills.deselectAll' : 'skills.selectAll');
+  const isSelectionDisabled = bringIn.isPending || remove.isPending || isBatchMutating;
 
-  if (query.isPending) {
-    return (
-      <div className="flex flex-col gap-2" aria-busy="true">
-        {[0, 1, 2].map((row) => <Skeleton key={row} className="h-9 w-full" />)}
-      </div>
-    );
-  }
-  if (query.isError) {
-    return (
-      <div
-        role="alert"
-        className="flex flex-1 flex-col items-center justify-center"
-      >
-        <Empty
-          icon={WrenchIcon}
-          title={t('skills.inAgentsLoadError')}
-          className="flex-none"
-        />
-        <Button
-          variant="outline"
-          onClick={() => {
-            void query.refetch();
-          }}
-        >
-          {t('common.retry')}
-        </Button>
-      </div>
-    );
-  }
-  if (query.data.length === 0) {
-    return (
-      <Empty
-        icon={WrenchIcon}
-        title={t('skills.inAgentsEmptyTitle')}
-        description={t('skills.inAgentsEmptyDescription')}
-      />
-    );
-  }
   return (
     <>
-      <div
-        role="list"
-        className="
-          -mr-4 min-h-0 flex-1 space-y-2 divide-y divide-border overflow-y-auto
-          pr-4
-        "
-      >
-        {query.data.map((skill) => (
-          <InstalledSkillRow
-            key={skill.directoryName}
-            skill={skill}
-            isOpening={openOrigin.isPending && openOrigin.variables === skill.originPath}
-            isBringingIn={bringIn.isPending && bringIn.variables.directoryName === skill.directoryName}
-            isDeleting={remove.isPending && remove.variables.directoryName === skill.directoryName}
-            onOpenOrigin={() => {
-              if (skill.originPath) {
-                openOrigin.mutate(skill.originPath);
-              }
-            }}
-            onBringIn={() => {
-              bringIn.mutate(skill);
-            }}
-            onDelete={() => {
-              setDeletingSkill(skill);
-            }}
+      <div className="flex items-center gap-2">
+        <TabsList
+          aria-label={t('skills.inAgents')}
+          className="grid min-w-0 flex-1 grid-cols-2"
+        >
+          {agents.map((agent) => (
+            <TabsTrigger
+              key={agent.id}
+              value={agent.id}
+              className="w-full"
+            >
+              <AgentIcon
+                icon={agent.icon}
+                monochrome={agentId !== agent.id}
+                className="size-4 rounded-none bg-transparent"
+              />
+              <span>{agent.name}</span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {selectedSkills.length > 0 && (
+          <BatchInstalledSkillsPopover
+            agentId={agentId}
+            skills={selectedSkills}
+            disabled={isSelectionDisabled}
+            onSelectionChange={setSelectedNames}
           />
-        ))}
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          className="
+            h-8
+            max-sm:w-7 max-sm:px-0
+          "
+          title={selectAllLabel}
+          aria-pressed={isAllSelected}
+          disabled={isSelectionDisabled || !query.isSuccess || query.data.length === 0}
+          onClick={() => {
+            if (query.isSuccess) {
+              setSelectedNames(isAllSelected
+                ? []
+                : query.data.map((skill) => skill.directoryName));
+            }
+          }}
+        >
+          <ListChecksIcon />
+          <span
+            className="
+              sr-only
+              sm:not-sr-only
+            "
+          >
+            {selectAllLabel}
+          </span>
+        </Button>
       </div>
+      <TabsContent value={agentId} className="flex flex-col">
+        {query.isPending && (
+          <div className="flex flex-col gap-2" aria-busy="true">
+            {[0, 1, 2].map((row) => <Skeleton key={row} className="h-9 w-full" />)}
+          </div>
+        )}
+        {query.isError && (
+          <div
+            role="alert"
+            className="flex flex-1 flex-col items-center justify-center"
+          >
+            <Empty
+              icon={WrenchIcon}
+              title={t('skills.inAgentsLoadError')}
+              className="flex-none"
+            />
+            <Button
+              variant="outline"
+              onClick={() => {
+                void query.refetch();
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          </div>
+        )}
+        {query.isSuccess && query.data.length === 0 && (
+          <Empty
+            icon={WrenchIcon}
+            title={t('skills.inAgentsEmptyTitle')}
+            description={t('skills.inAgentsEmptyDescription')}
+          />
+        )}
+        {query.isSuccess && query.data.length > 0 && (
+          <div
+            role="list"
+            className="
+              -mr-4 min-h-0 flex-1 space-y-2 divide-y divide-border
+              overflow-y-auto pr-4
+            "
+          >
+            {query.data.map((skill) => (
+              <InstalledSkillRow
+                key={skill.directoryName}
+                skill={skill}
+                isSelected={selectedNames.includes(skill.directoryName)}
+                selectionDisabled={isSelectionDisabled}
+                isOpening={openOrigin.isPending && openOrigin.variables === skill.originPath}
+                isBringingIn={bringIn.isPending && bringIn.variables.directoryName === skill.directoryName}
+                isDeleting={remove.isPending && remove.variables.directoryName === skill.directoryName}
+                onSelectedChange={(selected) => {
+                  setSelectedNames((current) => (selected
+                    ? [...current, skill.directoryName]
+                    : current.filter((name) => name !== skill.directoryName)));
+                }}
+                onOpenOrigin={() => {
+                  if (skill.originPath) {
+                    openOrigin.mutate(skill.originPath);
+                  }
+                }}
+                onBringIn={() => {
+                  bringIn.mutate(skill);
+                }}
+                onDelete={() => {
+                  setDeletingSkill(skill);
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </TabsContent>
       {deletingSkill && (
         <Dialog
           open
@@ -343,17 +413,23 @@ function AgentInstalledSkills({ agentId, enabled }: { agentId: string; enabled: 
 
 function InstalledSkillRow({
   skill,
+  isSelected,
+  selectionDisabled,
   isOpening,
   isBringingIn,
   isDeleting,
+  onSelectedChange,
   onOpenOrigin,
   onBringIn,
   onDelete,
 }: {
   skill: AgentSkillSummary;
+  isSelected: boolean;
+  selectionDisabled: boolean;
   isOpening: boolean;
   isBringingIn: boolean;
   isDeleting: boolean;
+  onSelectedChange: (isSelected: boolean) => void;
   onOpenOrigin: () => void;
   onBringIn: () => void;
   onDelete: () => void;
@@ -365,7 +441,26 @@ function InstalledSkillRow({
         render={(
           <SkillListRow
             skill={skill}
+            isSelected={isSelected}
             className={skill.originPath ? 'py-1.5' : undefined}
+            leading={(
+              <div className="flex w-8 shrink-0 items-center">
+                <Checkbox
+                  checked={isSelected}
+                  disabled={selectionDisabled}
+                  onCheckedChange={onSelectedChange}
+                  aria-label={t('skills.selectAria', { name: skill.name })}
+                  className="
+                    opacity-0
+                    group-focus-within:opacity-100
+                    group-hover:opacity-100
+                    focus-visible:opacity-100
+                    data-checked:opacity-100
+                    [@media(hover:none)]:opacity-100
+                  "
+                />
+              </div>
+            )}
             secondary={skill.originPath && (
               <div className="flex min-w-0">
                 <button
@@ -387,7 +482,7 @@ function InstalledSkillRow({
                 </button>
               </div>
             )}
-            trailing={(
+            trailing={!isSelected && (
               <div
                 className="
                   ml-2 flex w-9 shrink-0 justify-end overflow-hidden
@@ -436,24 +531,26 @@ function InstalledSkillRow({
           />
         )}
       />
-      <ContextMenuContent>
-        <ContextMenuItem
-          disabled={skill.isManaged || isBringingIn}
-          title={skill.isManaged ? t('skills.bringInManaged') : undefined}
-          onClick={onBringIn}
-        >
-          <PackagePlusIcon />
-          <span>{t('skills.bringIn')}</span>
-        </ContextMenuItem>
-        <ContextMenuItem
-          variant="destructive"
-          disabled={isBringingIn || isDeleting}
-          onClick={onDelete}
-        >
-          <Trash2Icon />
-          <span>{t('skills.deleteInstalled')}</span>
-        </ContextMenuItem>
-      </ContextMenuContent>
+      {!isSelected && (
+        <ContextMenuContent>
+          <ContextMenuItem
+            disabled={skill.isManaged || isBringingIn}
+            title={skill.isManaged ? t('skills.bringInManaged') : undefined}
+            onClick={onBringIn}
+          >
+            <PackagePlusIcon />
+            <span>{t('skills.bringIn')}</span>
+          </ContextMenuItem>
+          <ContextMenuItem
+            variant="destructive"
+            disabled={isBringingIn || isDeleting}
+            onClick={onDelete}
+          >
+            <Trash2Icon />
+            <span>{t('skills.deleteInstalled')}</span>
+          </ContextMenuItem>
+        </ContextMenuContent>
+      )}
     </ContextMenu>
   );
 }

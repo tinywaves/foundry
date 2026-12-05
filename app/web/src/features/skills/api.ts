@@ -99,3 +99,4 @@ export function saveSkillFiles(name: string, files: SkillFileNode[]): Promise<Sk
 }
 
 export const batchAssignmentMutationKey = ['skill-batch-assignment'] as const;
+export const batchDeleteMutationKey = ['skill-batch-delete'] as const;

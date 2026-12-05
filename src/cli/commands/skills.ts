@@ -5,7 +5,12 @@ import { defineCommand } from 'citty';
 
 import { parseSaveSkillFilesInput, SkillInputError } from '../../features/skills/contracts';
 import { STORAGE_DIRECTORIES } from '../../storage/directories';
-import { runCliAction } from '../shared';
+import {
+  CliInputError,
+  parseCommaSeparated,
+  runCliAction,
+  runCliBatch,
+} from '../shared';
 
 const skillArgument = {
   type: 'positional',
@@ -136,6 +141,47 @@ export const skillsCommand = defineCommand({
       },
       run({ args }) {
         return runCliAction(({ skillsService }) => skillsService.delete(args.skill));
+      },
+    }),
+    batch: defineCommand({
+      meta: { name: 'batch', description: 'Apply an operation to multiple skills in the Foundry library' },
+      subCommands: {
+        delete: defineCommand({
+          meta: { name: 'delete', description: 'Delete multiple skills and their files, and unlink matching registered agent entries' },
+          args: {
+            skills: {
+              type: 'string',
+              alias: 'skill',
+              description: 'Comma-separated skill names to permanently delete',
+              valueHint: 'a,b',
+              required: false,
+            },
+            all: {
+              type: 'boolean',
+              description: 'Delete every skill in the Foundry library',
+              required: false,
+            },
+          },
+          run({ args }) {
+            return runCliAction(({ skillsService }) => {
+              if (args.all && args.skills !== undefined) {
+                throw new CliInputError('BATCH_SELECTION_INVALID', 'Use either --skills or --all');
+              }
+              let names: string[];
+              if (args.all) {
+                names = skillsService.list().map(({ name }) => name);
+              } else if (args.skills === undefined) {
+                throw new CliInputError('BATCH_SELECTION_INVALID', 'Provide --skills or --all');
+              } else {
+                names = parseCommaSeparated(args.skills, 'skill name');
+              }
+              return runCliBatch(names.map((name) => ({
+                name,
+                run: () => skillsService.delete(name),
+              })));
+            });
+          },
+        }),
       },
     }),
     create: defineCommand({

@@ -8,7 +8,12 @@ import { useState } from 'react';
 import type { Skill } from '@dhzh/foundry-shared';
 import { useTranslation } from 'react-i18next';
 
-import { batchAssignmentMutationKey, listSkills, skillsQueryKey } from './api';
+import {
+  batchAssignmentMutationKey,
+  batchDeleteMutationKey,
+  listSkills,
+  skillsQueryKey,
+} from './api';
 import { CreateSkillDialog } from './components/create-skill-dialog';
 import { NewSkillMenu } from './components/new-skill-menu';
 import { SkillListItem } from './components/skill-list-item';
@@ -25,6 +30,8 @@ export function SkillsPage() {
   const [assigningSkill, setAssigningSkill] = useState<Skill | null>(null);
   const [selectedNames, setSelectedNames] = useState<string[]>([]);
   const isBatchAssigning = useIsMutating({ mutationKey: batchAssignmentMutationKey }) > 0;
+  const isBatchDeleting = useIsMutating({ mutationKey: batchDeleteMutationKey }) > 0;
+  const isBatchBusy = isBatchAssigning || isBatchDeleting;
   const query = useQuery({
     queryKey: skillsQueryKey,
     queryFn: ({ signal }) => listSkills(signal),
@@ -37,7 +44,11 @@ export function SkillsPage() {
     <>
       <PageHeaderActions>
         {selectedSkills.length > 0 && (
-          <BatchAssignSkillsPopover names={selectedSkills.map((skill) => skill.name)} onAssigned={() => setSelectedNames([])} />
+          <BatchAssignSkillsPopover
+            names={selectedSkills.map((skill) => skill.name)}
+            onAssigned={() => setSelectedNames([])}
+            onDeleted={(remainingNames) => setSelectedNames(remainingNames)}
+          />
         )}
         <Button
           type="button"
@@ -45,7 +56,7 @@ export function SkillsPage() {
           className="max-sm:size-7 max-sm:p-0"
           title={selectAllLabel}
           aria-pressed={isAllSelected}
-          disabled={isBatchAssigning || !query.isSuccess || query.data.length === 0}
+          disabled={isBatchBusy || !query.isSuccess || query.data.length === 0}
           onClick={() => {
             if (query.isSuccess) {
               setSelectedNames(isAllSelected ? [] : query.data.map((skill) => skill.name));
@@ -101,7 +112,7 @@ export function SkillsPage() {
                 key={skill.name}
                 skill={skill}
                 isSelected={selectedNames.includes(skill.name)}
-                selectionDisabled={isBatchAssigning}
+                selectionDisabled={isBatchBusy}
                 onSelectedChange={(selected) => {
                   setSelectedNames((current) => (selected ? [...current, skill.name] : current.filter((name) => name !== skill.name)));
                 }}

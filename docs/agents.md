@@ -174,6 +174,9 @@ ignored. Unknown agent IDs return `AGENT_NOT_FOUND` (`404`).
 The CLI exposes the same scan through `foundry agents skills installed [agent]`.
 It returns an array of `{ id, name, icon, directory, skills }` entries and does
 not read or change saved assignment state.
+`foundry agents skills open <agent> --skill <directoryName>` opens a
+symbolic-link entry's direct target and prints `{ agentId, directoryName, path }`.
+Ordinary entries return `SKILL_ORIGIN_NOT_FOUND`.
 
 `POST /api/agents/:id/skills/:directoryName/bring-in` copies the installed
 Skill's resolved origin into the Foundry library when that name is absent. If
@@ -182,6 +185,8 @@ is ignored. The selected agent then receives a Foundry symlink and saved
 assignment; other agents stay unchanged. Symlink origins are copied without
 modifying the origin. The CLI exposes this as
 `foundry agents skills bring-in <agent> --skill <name>`.
+`foundry agents skills batch bring-in <agent> --all` processes every unmanaged
+installed entry; `--skills a,b` processes selected directory names.
 
 `DELETE /api/agents/:id/skills/:directoryName` removes one entry from the
 selected agent's Skills directory. A symbolic link is unlinked without deleting
@@ -190,6 +195,8 @@ the link resolves to the same-name Foundry library Skill, the name is also
 removed from that agent's saved assignment. Other links, ordinary entries,
 agents, and Foundry library sources stay unchanged. The CLI exposes this as
 `foundry agents skills delete <agent> --skill <directoryName>`.
+`foundry agents skills batch delete <agent> --all` processes every installed
+entry; `--skills a,b` processes selected directory names.
 
 Assign adds the name once to the saved list and replaces the same-name agent
 entry with a symlink, including occupied files, directories, and links. Unassign
@@ -199,6 +206,10 @@ files/directories are preserved. Other entries and agent records stay unchanged.
 These explicit operations share the recovery journal, so interruption replays
 the record change and replacement/removal together. A link target is never
 recursively removed. An agent directory aliasing the library source is rejected.
+`foundry agents skills batch assign/unassign --skills a,b --agents chatgpt,claude-code`
+applies every skill-agent combination and returns `{ completed, failed }`.
+Unknown agents fail before any item runs; missing skills and per-pair failures
+are reported in `failed` while remaining combinations continue.
 
 Removing an external link does not erase an assignment. Assigning again repairs
 or replaces it; deselected agents remain deselected after metadata edits. Metadata
@@ -311,6 +322,7 @@ directory uses `0700` on POSIX.
 - `src/features/agents/repository.ts`: assignment record persistence
 - `src/features/agents/routes.ts`: API routes
 - `src/cli/commands/agents.ts`: `foundry agents` command group
+- `src/cli/commands/agent-skills.ts`: `foundry agents skills` command group
 - `packages/shared/src/agents.ts`: shared Web/server contracts
 - `app/web/src/features/agents/`: browser adapter, query state, cards, and icons
 - `app/web/src/features/instructions/`: instruction list, page, dialog, and drag source

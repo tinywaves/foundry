@@ -1,6 +1,18 @@
 import { existsSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
-import { lstat, mkdir, mkdtemp, readFile, readdir, readlink, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  readlink,
+  rm,
+  stat,
+  symlink,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -12,6 +24,9 @@ import {
   INSTRUCTION_BLOCK_END,
   INSTRUCTION_BLOCK_START,
 } from '../src/features/agents/document';
+import { openPath } from '../src/lib/open-path';
+
+vi.mock('../src/lib/open-path', () => ({ openPath: vi.fn() }));
 
 const { join } = path;
 it('imports a local skill folder through the CLI using a path resolved from cwd', async () => {
@@ -472,6 +487,209 @@ it('deletes installed agent skill entries through the CLI', async () => {
   }
 });
 
+it('opens the direct origin of a symbolic-link installed skill through the CLI', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-open-'));
+  stubHome(directory);
+  try {
+    const origin = join(directory, 'external', 'linked');
+    await mkdir(origin, { recursive: true });
+    await writeFile(
+      join(origin, 'SKILL.md'),
+      '---\nname: linked\ndescription: Linked from another folder.\n---\n',
+    );
+    await mkdir(join(directory, '.agents', 'skills'), { recursive: true });
+    await symlink(origin, join(directory, '.agents', 'skills', 'linked'), 'dir');
+    const mockedOpenPath = vi.mocked(openPath);
+    mockedOpenPath.mockClear();
+
+    expect(await runJsonCommand([
+      'agents',
+      'skills',
+      'open',
+      'chatgpt',
+      '--skill',
+      'linked',
+    ])).toEqual({
+      agentId: 'chatgpt',
+      directoryName: 'linked',
+      path: origin,
+    });
+    expect(mockedOpenPath).toHaveBeenCalledWith(origin);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('applies batch bring-in and delete actions to installed agent skills through the CLI', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-batch-installed-'));
+  stubHome(directory);
+  try {
+    for (const name of ['external-a', 'external-b']) {
+      const installed = join(directory, '.agents', 'skills', name);
+      await mkdir(installed, { recursive: true });
+      await writeFile(
+        join(installed, 'SKILL.md'),
+        `---\nname: ${name}\ndescription: Installed ${name}.\n---\n`,
+      );
+    }
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'managed', '--description', 'Managed']);
+    await runJsonCommand(['agents', 'skills', 'assign', 'chatgpt', '--skill', 'managed']);
+
+    const broughtIn = await runJsonCommand([
+      'agents',
+      'skills',
+      'batch',
+      'bring-in',
+      'chatgpt',
+      '--all',
+    ]) as { completed: Array<{ name: string; agentId?: string }>; failed: unknown[] };
+    expect(broughtIn.failed).toEqual([]);
+    expect(broughtIn.completed).toEqual([
+      expect.objectContaining({ name: 'external-a', agentId: 'chatgpt' }),
+      expect.objectContaining({ name: 'external-b', agentId: 'chatgpt' }),
+    ]);
+    for (const name of ['external-a', 'external-b']) {
+      const installed = join(directory, '.agents', 'skills', name);
+      const installedEntry = await lstat(installed);
+      expect(installedEntry.isSymbolicLink()).toBe(true);
+      expect(await readlink(installed)).toBe(join(directory, '.foundry', 'skills', name));
+    }
+
+    const deleted = await runJsonCommand([
+      'agents',
+      'skills',
+      'batch',
+      'delete',
+      'chatgpt',
+      '--skills',
+      'external-a,managed',
+    ]) as { completed: Array<{ name: string; agentId?: string }>; failed: unknown[] };
+    expect(deleted.failed).toEqual([]);
+    expect(deleted.completed).toEqual([
+      expect.objectContaining({ name: 'external-a', agentId: 'chatgpt' }),
+      expect.objectContaining({ name: 'managed', agentId: 'chatgpt' }),
+    ]);
+    expect(existsSync(join(directory, '.agents', 'skills', 'external-a'))).toBe(false);
+    expect(existsSync(join(directory, '.agents', 'skills', 'managed'))).toBe(false);
+    expect(await runJsonCommand(['agents', 'skills', 'list', 'chatgpt']))
+      .toEqual([expect.objectContaining({ skillNames: ['external-b'] })]);
+
+    const deletedAll = await runJsonCommand([
+      'agents',
+      'skills',
+      'batch',
+      'delete',
+      'chatgpt',
+      '--all',
+    ]) as { completed: Array<{ name: string; agentId?: string }>; failed: unknown[] };
+    expect(deletedAll.failed).toEqual([]);
+    expect(deletedAll.completed).toEqual([expect.objectContaining({ name: 'external-b', agentId: 'chatgpt' })]);
+    expect(existsSync(join(directory, '.agents', 'skills', 'external-b'))).toBe(false);
+    expect(await runJsonCommand(['agents', 'skills', 'installed', 'chatgpt']))
+      .toEqual([expect.objectContaining({ skills: [] })]);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('applies batch skill assignments through the CLI', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-batch-assignment-'));
+  stubHome(directory);
+  try {
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'alpha', '--description', 'Alpha']);
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'beta', '--description', 'Beta']);
+
+    const assigned = await runJsonCommand([
+      'agents',
+      'skills',
+      'batch',
+      'assign',
+      '--skills',
+      'alpha,beta',
+      '--agents',
+      'chatgpt,claude-code',
+    ]) as { completed: Array<{ name: string; agentId?: string }>; failed: unknown[] };
+    expect(assigned.failed).toEqual([]);
+    expect(assigned.completed).toHaveLength(4);
+    expect(assigned.completed).toEqual(expect.arrayContaining([
+      expect.objectContaining({ name: 'alpha', agentId: 'chatgpt' }),
+      expect.objectContaining({ name: 'alpha', agentId: 'claude-code' }),
+      expect.objectContaining({ name: 'beta', agentId: 'chatgpt' }),
+      expect.objectContaining({ name: 'beta', agentId: 'claude-code' }),
+    ]));
+    for (const directoryName of ['.agents', '.claude']) {
+      for (const skillName of ['alpha', 'beta']) {
+        const entry = await lstat(join(directory, directoryName, 'skills', skillName));
+        expect(entry.isSymbolicLink()).toBe(true);
+      }
+    }
+
+    const unassigned = await runJsonCommand([
+      'agents',
+      'skills',
+      'batch',
+      'unassign',
+      '--skills',
+      'alpha',
+      '--agents',
+      'chatgpt,claude-code',
+    ]) as { completed: Array<{ name: string; agentId?: string }>; failed: unknown[] };
+    expect(unassigned.failed).toEqual([]);
+    expect(unassigned.completed).toHaveLength(2);
+    expect(await runJsonCommand(['agents', 'skills', 'list', 'chatgpt']))
+      .toEqual([expect.objectContaining({ skillNames: ['beta'] })]);
+    expect(await runJsonCommand(['agents', 'skills', 'list', 'claude-code']))
+      .toEqual([expect.objectContaining({ skillNames: ['beta'] })]);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('deletes multiple library skills through the CLI and reports partial failures', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-batch-delete-'));
+  stubHome(directory);
+  try {
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'alpha', '--description', 'Alpha']);
+    await runJsonCommand(['skills', 'create', 'manual', '--name', 'beta', '--description', 'Beta']);
+
+    expect(await runJsonCommand([
+      'skills',
+      'batch',
+      'delete',
+      '--skills',
+      'alpha,missing',
+    ])).toEqual({
+      completed: [
+        {
+          name: 'alpha',
+          result: expect.objectContaining({ name: 'alpha' }),
+        },
+      ],
+      failed: [expect.objectContaining({ name: 'missing', code: 'SKILL_NOT_FOUND' })],
+    });
+    expect(existsSync(join(directory, '.foundry', 'skills', 'alpha'))).toBe(false);
+    expect(existsSync(join(directory, '.foundry', 'skills', 'beta'))).toBe(true);
+
+    expect(await runJsonCommand(['skills', 'batch', 'delete', '--all'])).toEqual({
+      completed: [
+        {
+          name: 'beta',
+          result: expect.objectContaining({ name: 'beta' }),
+        },
+      ],
+      failed: [],
+    });
+    expect(existsSync(join(directory, '.foundry', 'skills', 'beta'))).toBe(false);
+    expect(await runJsonCommand(['skills', 'list'])).toEqual([]);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 it('reports missing skills and unsupported agents while replacing occupied assignments through the CLI', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-errors-'));
   stubHome(directory);
@@ -497,6 +715,10 @@ it('reports missing skills and unsupported agents while replacing occupied assig
         [['agents', 'skills', 'bring-in', 'chatgpt', '--skill', 'missing'], 'SKILL_NOT_FOUND'],
         [['agents', 'skills', 'delete', 'chatgpt', '--skill', 'missing'], 'SKILL_NOT_FOUND'],
         [['agents', 'skills', 'assign', 'chatgpt', '--skill', 'missing'], 'SKILL_NOT_FOUND'],
+        [['agents', 'skills', 'batch', 'bring-in', 'chatgpt'], 'BATCH_SELECTION_INVALID'],
+        [['agents', 'skills', 'batch', 'assign', '--skills', 'hello', '--agents', 'unknown'], 'SKILL_AGENT_NOT_FOUND'],
+        [['skills', 'batch', 'delete'], 'BATCH_SELECTION_INVALID'],
+        [['skills', 'batch', 'delete', '--skills', 'hello', '--all'], 'BATCH_SELECTION_INVALID'],
       ] as const) {
         errors.length = 0;
         process.exitCode = undefined;

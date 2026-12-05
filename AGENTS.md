@@ -18,8 +18,13 @@ The CLI provides `instructions new`, `instructions list`, `instructions get`,
 `agents instructions disable`, `agents instructions reapply`,
 `agents instructions open`, `agents skills list [agent]`,
 `agents skills installed [agent]`,
+`agents skills open <agent> --skill <directoryName>`,
+`agents skills bring-in <agent> --skill <name>`,
 `agents skills assign/unassign/delete <agent> --skill <name>`,
-`skills list`, `skills get <name>`, `skills save <name> --file <path|->`, `settings get [key]`,
+`agents skills batch bring-in/delete <agent> (--skills <names> | --all)`,
+`agents skills batch assign/unassign --skills <names> --agents <ids>`,
+`skills list`, `skills get <name>`, `skills save <name> --file <path|->`,
+`skills batch delete (--skills <names> | --all)`, `settings get [key]`,
 `settings set <key> <value>`, config-folder opening, encrypted export/import,
 and bundled Skill installation. Document instruction input and allowed setting
 keys and values in CLI help and the bundled Skill rather than adding a discovery
@@ -156,6 +161,13 @@ Keep CLI and server responsibilities separate:
   through `SkillsService`; it does not discover other external assignments.
   `agents skills installed [agent]` scans registered agent Skills directories
   through `AgentsService` and does not read or change saved assignments.
+  `agents skills open <agent> --skill <directoryName>` opens the direct
+  symbolic-link target through `OpenPathService`; non-link entries return
+  `SKILL_ORIGIN_NOT_FOUND`. Batch commands accept comma-separated skill and
+  agent selections and return `{ completed, failed }`; installed-skill
+  `--all` selects unmanaged entries for bring-in and every entry for delete,
+  and `skills batch delete --all` selects every library Skill. Each batch item
+  still runs through `SkillsService`.
   `GET /api/skills/:name` returns the complete nested `files` tree. Files carry
   `path` and `content`; folders carry `path` and `children`. File additions,
   edits, and deletions stay in a Web draft until `PUT /api/skills/:name` with

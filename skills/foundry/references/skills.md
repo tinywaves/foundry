@@ -1,8 +1,10 @@
 # Skills
 
-Use this reference to list, read, create, edit, delete, or assign a local Skill.
-Installing the bundled Foundry usage manual
-into another agent uses [Settings](settings.md#install-this-skill).
+Use this reference to list, read, create, edit, or delete a local Skill. For
+assigning Skills to agents or managing installed entries, see
+[Skill assignments](agents.md#skill-assignments). Installing the bundled
+Foundry usage manual into another agent uses
+[Settings](settings.md#install-this-skill).
 
 ## List and read
 
@@ -199,72 +201,23 @@ the deleted Skill as JSON. Confirm the user's intent before invoking deletion
 if they have not already explicitly requested it. The Web UI asks for a second
 confirmation. `SKILL_NOT_FOUND` means the source no longer exists.
 
-## External symbolic links
-
-Both the Web library and CLI can assign each Skill to individual agents:
-
 ```bash
-foundry agents skills list
-foundry agents skills list chatgpt
-foundry agents skills installed
-foundry agents skills installed chatgpt
-foundry agents skills bring-in chatgpt --skill hello
-foundry agents skills delete chatgpt --skill hello
-foundry agents skills assign chatgpt --skill hello
-foundry agents skills unassign chatgpt --skill hello
+foundry skills batch delete --skills hello-again,old-skill
+foundry skills batch delete --all
 ```
 
-`list` returns an array of registered Skill agents with `id`, `name`, `icon`,
-`directory`, and saved `skillNames`; the optional agent ID filters the array.
-It shows persisted assignments even if a link was removed externally.
-`installed` scans each agent's actual Skills directory and returns an array with
-`id`, `name`, `icon`, `directory`, and `skills`; each installed skill contains
-`directoryName`, metadata `name`, `description`, and `isManaged`. `isManaged`
-is true when the entry resolves to the same directory as the Foundry library
-Skill with that directory name. Symbolic-link entries also contain `originPath`,
-the direct link target; non-link entries omit it.
-It is independent of saved assignments and ignores entries without valid
-`SKILL.md` frontmatter. The optional agent ID filters the array.
+`batch delete` accepts either a comma-separated `--skills` list or `--all` to
+delete every Skill in the library, and returns `{ "completed", "failed" }`.
+Each completed entry contains `name` and the deleted Skill as `result`; each
+failed entry contains `name`, `code`, and `message`. Later items continue after
+a failure, so inspect `failed` before reporting success.
 
-`bring-in` treats one installed directory name as the Skill name. If Foundry
-does not already have that name, it copies the resolved origin into the Foundry
-library; a symbolic-link origin is copied without modifying the origin itself.
-If Foundry already has the name, the Foundry version wins and the agent version
-is not copied. It then saves the assignment for the selected agent only,
-replaces that agent's same-name entry with a symlink to the Foundry library, and
-prints the complete Foundry Skill. Other agents and entries stay unchanged.
-An entry already managed by Foundry returns `SKILL_ALREADY_MANAGED`; metadata
-whose name does not match the directory is rejected.
+## Agent links
 
-`delete` removes one installed entry from the selected agent's Skills directory.
-A symbolic link is unlinked without deleting its target; an ordinary file or
-folder is deleted with all contents. Only a link that resolves to the same-name
-Foundry library Skill clears that agent's saved assignment. Other links and
-ordinary entries leave saved state unchanged. Other entries, agents, and Foundry
-library sources stay unchanged.
-It prints `{ "agentId", "directoryName", "kind" }`, where `kind` is `link`,
-`file`, or `directory`.
-
-`assign` requires an existing library Skill. It adds its name once to the
-selected agent record and creates a directory symlink at
-`<agent-skill-directory>/<skill-name>`. An existing entry at that exact name
-is replaced, including files, directories, stale links, and dangling links.
-Other names and agents stay unchanged. Link replacement never deletes a
-symlink's target directory.
-
-`unassign` removes the name from the selected saved record and unlinks any
-same-name symbolic link, regardless of its target. Missing links, saved names,
-and library sources succeed; ordinary files and directories remain intact.
-Repeated assign/unassign is safe. Both print `{ "name": "hello", "agentIds": [...] }`
-describing that Skill's remaining saved assignments. These writes operate on
-saved JSON directly rather than importing other external links.
-
-The UI reads saved `skills.skillNames` from each agent profile at
-`~/.foundry/agents/<agent-id>.json`. Reading assignments imports existing matching
-links once for a profile without Skill state. External link removal leaves a
-saved assignment intact; assigning again repairs or replaces its named entry.
-Targets come from the registry's Skills capability. Skill assignment takes
-effect immediately and is independent of the Instructions apply switch.
+Skill lifecycle operations synchronize links in assigned agent Skill
+directories. Agent assignment, installed-entry inspection, bring-in, and
+removal commands belong to the Agents reference; see
+[Skill assignments](agents.md#skill-assignments).
 
 Each edit creates or refreshes directory symlinks only for saved assigned
 agents. This includes edits to description only and missing links for those
@@ -272,21 +225,20 @@ agents. Unassigned agents stay unassigned. Creation alone does not distribute
 the Skill.
 
 Renaming updates saved assignments, moves the source folder, establishes links
-under the new name, and
-explicitly unlinks the old names if they still point to the previous source.
-Deleting removes saved assignments and explicitly unlinks matching entries in
-registered locations.
-Relative links and dangling links to the expected source are recognized.
-Unrelated entries at a new destination cause `SKILL_LINK_CONFLICT` before the
-source mutation commits. Unrelated old entries and user-replaced links survive
-rename and deletion. Links elsewhere or under aliases are outside this scope.
+under the new name, and explicitly unlinks the old names if they still point to
+the previous source. Deleting removes saved assignments and explicitly unlinks
+matching entries in registered locations. Relative links and dangling links to
+the expected source are recognized. Unrelated entries at a new destination
+cause `SKILL_LINK_CONFLICT` before the source mutation commits. Unrelated old
+entries and user-replaced links survive rename and deletion. Links elsewhere or
+under aliases are outside this scope.
 
 Refresh creates a temporary symlink beside the destination and atomically
 renames it over the existing matching link. This avoids the missing-link window
 of unlink-then-link. The assignment record, source mutation, and synchronization
-intent share the
-redo journal; interrupted work resumes on the next storage operation or startup.
-Agent discovery/reload remains separate from filesystem updates. See the
+intent share the redo journal; interrupted work resumes on the next storage
+operation or startup. Agent discovery/reload remains separate from filesystem
+updates. See the
 [symlink research](https://github.com/tinywaves/foundry/blob/main/docs/research/skill-symlink-lifecycle.md)
 for filesystem behavior and official agent references.
 
@@ -299,7 +251,8 @@ for filesystem behavior and official agent references.
 - `SKILL_LINK_CONFLICT`: a destination blocks metadata synchronization or rename,
   or an agent directory aliases the library source itself. Resolve that conflict
   before retrying. Explicit assign replaces normal same-name agent entries.
-- `SKILL_AGENT_NOT_FOUND`: the agent is not registered with Skills support.
+- Agent assignment and installed-entry error codes are listed in
+  [Agents](agents.md#errors).
 - Missing required flags produce CLI argument errors.
 - `skills save` rejects malformed JSON and invalid file trees with the same
   validation errors as the Web. Filesystem read failures such as `ENOENT`

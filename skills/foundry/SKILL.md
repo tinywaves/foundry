@@ -32,8 +32,8 @@ the command details, output shapes, failure modes, and end-to-end examples.
 | Need | CLI entry point | Reference |
 | --- | --- | --- |
 | Create, read, edit, delete, or list reusable Markdown instructions | `foundry instructions` | [Instructions](references/instructions.md) |
-| List, read, create, edit metadata or files, or delete a Skill | `foundry skills` | [Skills](references/skills.md) |
-| Inspect installed Skills, saved assignments, bring in, delete, assign, or unassign | `foundry agents skills` | [Skill assignments](references/skills.md#external-symbolic-links) |
+| List, read, create, edit metadata or files, or delete one or more Skills | `foundry skills` | [Skills](references/skills.md) |
+| Inspect installed Skills, open origins, bring in, batch, assign, or unassign | `foundry agents skills` | [Skill assignments](references/agents.md#skill-assignments) |
 | Inspect, assign, enable, disable, or reapply instructions for an agent | `foundry agents instructions` | [Agents](references/agents.md) |
 | Inspect supported agents and raw assignment state | `foundry agents list` | [Agents](references/agents.md) |
 | Read or change application preferences | `foundry settings get/set` | [Settings](references/settings.md) |

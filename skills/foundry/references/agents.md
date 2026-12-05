@@ -2,8 +2,9 @@
 
 ## Overview
 
-Foundry composes saved instructions into external agent instruction files.
-Agent orchestration has three layers:
+Foundry composes saved instructions into external agent instruction files and
+distributes library Skills into agent Skill directories. Instruction
+orchestration has three layers:
 
 1. **Instruction library**: reusable Markdown records under
    `<home>/.foundry/instructions`.
@@ -16,25 +17,27 @@ Assigning instructions changes Foundry state only. Enabling writes the block;
 disabling removes the block; reapplying rewrites it. The instruction library
 and all text outside Foundry's block remain independent.
 
-Use this reference when the task is to inspect agent state, assign or reorder
-instructions, turn instruction writing on or off, recover a managed block, or
-open an agent's instruction file. Read [Instructions](instructions.md) first
-when the needed instruction does not exist yet.
-For Skill distribution, use `foundry agents skills list/installed/assign/unassign`;
-see [Skill assignments](skills.md#external-symbolic-links) for command arguments,
-persisted state, and symlink behavior.
+Skill distribution is separate: assigning a Skill saves its name on the agent
+record and creates or replaces a same-name directory symlink. It does not write
+the agent instruction file and is independent of the Instructions apply switch.
+
+Use this reference when the task is to inspect or change agent assignments,
+write instruction files, or manage installed Skill links. Read
+[Instructions](instructions.md) or [Skills](skills.md) when the artifact does
+not exist yet.
 
 ## Supported agents
 
 The agents and output paths are fixed:
 
-| Agent ID | Name | Instruction file |
-| --- | --- | --- |
-| `chatgpt` | ChatGPT | `~/.codex/AGENTS.md` |
-| `claude-code` | Claude Code | `~/.claude/CLAUDE.md` |
+| Agent ID | Name | Instruction file | Skills directory |
+| --- | --- | --- | --- |
+| `chatgpt` | ChatGPT | `~/.codex/AGENTS.md` | `~/.agents/skills` |
+| `claude-code` | Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills` |
 
 `~` is the operating system user home directory. No command accepts an
-arbitrary output path.
+arbitrary output path. Skill links live directly under the Skills directory;
+the Foundry library remains at `<home>/.foundry/skills`.
 
 ## When to use
 
@@ -47,9 +50,14 @@ Use `foundry agents` when the user wants to:
   assignment.
 - Repair the managed block after a manual or malformed edit.
 - Open the external file for inspection.
+- See which Skills are installed or assigned for an agent.
+- Assign or unassign Skills individually or in batches.
+- Bring an installed Skill into Foundry, delete an installed entry, or open a
+  link origin.
 
-Do not hand-edit assignment JSON to achieve these outcomes. Use the commands so
-the external files and stored state stay consistent.
+Do not hand-edit instruction or Skill assignment JSON to achieve these
+outcomes. Use the commands so the external files, links, and stored state stay
+consistent.
 
 ## Inspect assignments
 
@@ -235,6 +243,100 @@ blocks and malformed Foundry markers while preserving text outside them. A
 single instruction's content is inserted as stored; Foundry does not rewrite
 the Markdown body.
 
+## Skill assignments
+
+Foundry distributes library Skills by creating a directory symlink under each
+selected agent's Skills directory. Both the Web UI and CLI support individual
+and batch operations:
+
+```bash
+foundry agents skills list
+foundry agents skills list chatgpt
+foundry agents skills installed
+foundry agents skills installed chatgpt
+foundry agents skills open chatgpt --skill hello
+foundry agents skills bring-in chatgpt --skill hello
+foundry agents skills delete chatgpt --skill hello
+foundry agents skills assign chatgpt --skill hello
+foundry agents skills unassign chatgpt --skill hello
+foundry agents skills batch bring-in chatgpt --all
+foundry agents skills batch delete chatgpt --skills hello,other
+foundry agents skills batch assign --skills hello,other --agents chatgpt,claude-code
+foundry agents skills batch unassign --skills hello,other --agents chatgpt,claude-code
+```
+
+`list` returns an array of registered Skill agents with `id`, `name`, `icon`,
+`directory`, and saved `skillNames`; the optional agent ID filters the array.
+It shows persisted assignments even if a link was removed externally.
+`installed` scans each agent's actual Skills directory and returns an array with
+`id`, `name`, `icon`, `directory`, and `skills`; each installed skill contains
+`directoryName`, metadata `name`, `description`, and `isManaged`. `isManaged`
+is true when the entry resolves to the same directory as the Foundry library
+Skill with that directory name. Symbolic-link entries also contain `originPath`,
+the direct link target; non-link entries omit it.
+It is independent of saved assignments and ignores entries without valid
+`SKILL.md` frontmatter. The optional agent ID filters the array.
+
+`open` requires a symbolic-link installed entry and opens its direct target.
+Ordinary files and folders return `SKILL_ORIGIN_NOT_FOUND`. Success prints
+`{ "agentId", "directoryName", "path" }`.
+
+`bring-in` treats one installed directory name as the Skill name. If Foundry
+does not already have that name, it copies the resolved origin into the Foundry
+library; a symbolic-link origin is copied without modifying the origin itself.
+If Foundry already has the name, the Foundry version wins and the agent version
+is not copied. It then saves the assignment for the selected agent only,
+replaces that agent's same-name entry with a symlink to the Foundry library, and
+prints the complete Foundry Skill. Other agents and entries stay unchanged.
+An entry already managed by Foundry returns `SKILL_ALREADY_MANAGED`; metadata
+whose name does not match the directory is rejected.
+
+`delete` removes one installed entry from the selected agent's Skills directory.
+A symbolic link is unlinked without deleting its target; an ordinary file or
+folder is deleted with all contents. Only a link that resolves to the same-name
+Foundry library Skill clears that agent's saved assignment. Other links and
+ordinary entries leave saved state unchanged. Other entries, agents, and Foundry
+library sources stay unchanged.
+It prints `{ "agentId", "directoryName", "kind" }`, where `kind` is `link`,
+`file`, or `directory`.
+
+`batch bring-in` and `batch delete` accept either a comma-separated `--skills`
+list or `--all`. For bring-in, `--all` selects installed entries not managed by
+Foundry; for delete, `--all` selects every installed entry. Both return
+`{ "completed", "failed" }`; completed entries add `agentId` and the operation
+`result`, while failed entries add `agentId`, `code`, and `message`. Later items
+continue after a failure.
+
+`batch assign` and `batch unassign` accept comma-separated `--skills` and
+`--agents` lists and apply every skill-agent combination. They return the same
+batch shape, with each completed `result` being the Skill's remaining saved
+assignments. Unknown agents fail before any item runs; missing skills appear in
+`failed` while other combinations continue.
+
+`assign` requires an existing library Skill. It adds its name once to the
+selected agent record and creates a directory symlink at
+`<agent-skill-directory>/<skill-name>`. An existing entry at that exact name
+is replaced, including files, directories, stale links, and dangling links.
+Other names and agents stay unchanged. Link replacement never deletes a
+symlink's target directory.
+
+`unassign` removes the name from the selected saved record and unlinks any
+same-name symbolic link, regardless of its target. Missing links, saved names,
+and library sources succeed; ordinary files and directories remain intact.
+Repeated assign/unassign is safe. Both print `{ "name": "hello", "agentIds": [...] }`
+describing that Skill's remaining saved assignments. These writes operate on
+saved JSON directly rather than importing other external links.
+
+The UI reads saved `skills.skillNames` from each agent profile at
+`~/.foundry/agents/<agent-id>.json`. Reading assignments imports existing matching
+links once for a profile without Skill state. External link removal leaves a
+saved assignment intact; assigning again repairs or replaces its named entry.
+Targets come from the registry's Skills capability. Skill assignment takes
+effect immediately and is independent of the Instructions apply switch.
+
+Skill metadata edits, renames, and deletions synchronize or remove these links;
+see [Agent links](skills.md#agent-links).
+
 ## Storage
 
 Each agent has one JSON profile:
@@ -258,12 +360,11 @@ an `instructions` namespace:
 }
 ```
 
-The `skills` sibling namespace stores `skillNames` and its own timestamps;
-see [Skill assignments](skills.md#external-symbolic-links). Legacy hashed
-profile filenames migrate transactionally to `<agent-id>.json`.
+The `skills` sibling namespace stores `skillNames` and its own timestamps.
+Legacy hashed profile filenames migrate transactionally to `<agent-id>.json`.
 
-Read it through `foundry agents list` or
-`foundry agents instructions list`; use the CLI for writes. Timestamps are Unix
+Read it through `foundry agents list`, `foundry agents instructions list`, or
+`foundry agents skills list`; use the CLI for writes. Timestamps are Unix
 epoch milliseconds, not ISO strings.
 
 ## Errors
@@ -277,11 +378,18 @@ epoch milliseconds, not ISO strings.
 | `AGENT_DISABLED` | Tried to reapply while the agent is off | Enable the agent first |
 | `OPEN_PATH_NOT_FOUND` | Tried to open a file that does not exist | Enable the agent or write the file outside Foundry first |
 | `INVALID_AGENT_INPUT` | Malformed API/CLI input shape | Correct the argument |
+| `SKILL_AGENT_NOT_FOUND` | The agent ID is not registered with Skills support | Use a supported Skills agent |
+| `SKILL_NOT_FOUND` | The selected installed or library Skill does not exist | Check `agents skills installed` or `skills list` |
+| `SKILL_ORIGIN_NOT_FOUND` | `open` requires a symbolic-link entry | Open only a link entry |
+| `SKILL_ALREADY_MANAGED` | `bring-in` entry already resolves to Foundry | Use the Foundry copy or `assign` to repair the link |
+| `SKILL_LINK_CONFLICT` | A destination blocks link creation or replacement | Resolve the conflicting entry first |
+| `BATCH_SELECTION_INVALID` | Batch command received both or neither selector | Pass exactly one of `--skills` or `--all` |
 
 Operation errors use Foundry's JSON error envelope and exit nonzero.
 
 ## Related
 
 - [Instructions](instructions.md): create and list the Markdown records.
+- [Skills](skills.md): create, edit, and delete Skill sources and their link side effects.
 - [Settings](settings.md): application preferences and Skill installation.
 - [Encrypted backups](backups.md): assignments are included; external files are not.

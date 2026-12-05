@@ -32,13 +32,15 @@ deletions with `foundry skills save <skill> --file <json-path|->`; `-` reads
 stdin without an intermediate JSON file and is preferred for agent workflows.
 Saving applies the complete tree, deleting omitted entries and preserving
 metadata. The full `get` output can be edited and submitted directly.
+Delete one or more library Skills with `foundry skills delete <skill>` or
+`foundry skills batch delete (--skills <names> | --all)`.
 Use `foundry agents skills list [agent]` to inspect saved assignments,
-`foundry agents skills installed [agent]` to inspect Skills physically present
-in each agent's Skills directory,
-`foundry agents skills bring-in <agent> --skill <name>` to copy an installed
-Skill into Foundry and replace the agent entry with a Foundry symlink,
-`foundry agents skills assign <agent> --skill <name>` to create or repair a
-link, and `foundry agents skills unassign <agent> --skill <name>` to remove it.
+`installed` to inspect Skills physically present in an agent's Skills directory,
+`open` to open a symbolic-link origin, `bring-in` to copy an installed Skill
+into Foundry and replace the agent entry with a Foundry symlink, `delete` to
+remove an installed entry, and `assign`/`unassign` to change a saved
+assignment. `foundry agents skills batch bring-in/delete/assign/unassign`
+applies those operations to multiple entries or skill-agent pairs.
 These commands share the Web UI's services, validation, and storage transactions.
 
 Provider backend services and APIs are retained.

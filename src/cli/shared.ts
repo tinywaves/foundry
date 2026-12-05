@@ -76,11 +76,64 @@ export class CliInputError extends Error {
   }
 }
 
+export interface CliBatchFailure {
+  name: string;
+  agentId?: string;
+  code: string;
+  message: string;
+}
+
+export interface CliBatchCompleted<T> {
+  name: string;
+  agentId?: string;
+  result: T;
+}
+
+export interface CliBatchResult<T> {
+  completed: Array<CliBatchCompleted<T>>;
+  failed: CliBatchFailure[];
+}
+
+export interface CliBatchItem<T> {
+  name: string;
+  agentId?: string;
+  run: () => T | Promise<T>;
+}
+
+export async function runCliBatch<T>(items: Array<CliBatchItem<T>>): Promise<CliBatchResult<T>> {
+  const completed: Array<CliBatchCompleted<T>> = [];
+  const failed: CliBatchFailure[] = [];
+  for (const item of items) {
+    try {
+      completed.push({
+        name: item.name,
+        ...(item.agentId && { agentId: item.agentId }),
+        result: await item.run(),
+      });
+    } catch (error) {
+      failed.push({
+        name: item.name,
+        ...(item.agentId && { agentId: item.agentId }),
+        ...describeCliError(error),
+      });
+    }
+  }
+  return { completed, failed };
+}
+
+export function parseCommaSeparated(value: string, label: string): string[] {
+  const items = value.split(',').map((item) => item.trim()).filter(Boolean);
+  if (items.length === 0) {
+    throw new CliInputError('BATCH_SELECTION_INVALID', `Provide at least one ${label}`);
+  }
+  return [...new Set(items)];
+}
+
 function writeJson(value: unknown): void {
   console.log(JSON.stringify(value, null, 2));
 }
 
-function describeCliError(error: unknown): { code: string; message: string } {
+export function describeCliError(error: unknown): { code: string; message: string } {
   if (error instanceof Error) {
     return {
       code: readErrorCode(error) ?? 'CLI_ERROR',

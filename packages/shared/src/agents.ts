@@ -1,3 +1,5 @@
+import { isValidSkillName } from './skills';
+
 export interface AgentCapabilities {
   instructions: { file: string };
   skills?: { directory: string };
@@ -39,6 +41,22 @@ export interface AgentSkillSummary {
   isManaged: boolean;
   // The direct target of a symbolic-link skill.
   originPath?: string;
+}
+
+export type AgentSkillBringInBlockReason = 'managed' | 'invalid-name' | 'name-mismatch';
+
+export function getAgentSkillBringInBlockReason(
+  skill: Pick<AgentSkillSummary, 'directoryName' | 'name' | 'isManaged'>,
+): AgentSkillBringInBlockReason | undefined {
+  if (skill.isManaged) {
+    return 'managed';
+  }
+  if (skill.directoryName !== skill.directoryName.trim() || !isValidSkillName(skill.directoryName)) {
+    return 'invalid-name';
+  }
+  if (skill.name !== skill.directoryName) {
+    return 'name-mismatch';
+  }
 }
 
 export interface DeleteAgentSkillResult {

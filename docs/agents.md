@@ -167,8 +167,9 @@ Instructions' enabled state controls only instruction application.
 agent's fixed Skills directory, independent of Foundry assignment state. It
 scans direct child directories and symlinked directories, reads each valid
 `SKILL.md` frontmatter, and returns the directory name, metadata `name`, and
-`description`, plus whether the entry resolves to the same-name Foundry library
-Skill.
+`description`, plus whether the entry is a symbolic link that resolves directly
+to a Skill directory inside the Foundry library. Ordinary directories and links
+elsewhere remain unmanaged.
 Missing directories return an empty list; entries without valid frontmatter are
 ignored. Unknown agent IDs return `AGENT_NOT_FOUND` (`404`).
 The CLI exposes the same scan through `foundry agents skills installed [agent]`.
@@ -185,8 +186,8 @@ is ignored. The selected agent then receives a Foundry symlink and saved
 assignment; other agents stay unchanged. Symlink origins are copied without
 modifying the origin. The CLI exposes this as
 `foundry agents skills bring-in <agent> --skill <name>`.
-`foundry agents skills batch bring-in <agent> --all` processes every unmanaged
-installed entry; `--skills a,b` processes selected directory names.
+`foundry agents skills batch bring-in <agent> --all` processes every installed
+entry that can be brought in; `--skills a,b` processes selected directory names.
 
 `DELETE /api/agents/:id/skills/:directoryName` removes one entry from the
 selected agent's Skills directory. A symbolic link is unlinked without deleting

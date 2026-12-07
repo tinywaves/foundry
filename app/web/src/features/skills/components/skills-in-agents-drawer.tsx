@@ -1,4 +1,5 @@
 import type { Agent, AgentSkillSummary } from '@dhzh/foundry-shared';
+import { getAgentSkillBringInBlockReason } from '@dhzh/foundry-shared';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BotIcon,
@@ -54,6 +55,7 @@ import { agentsQueryKey } from '@/features/agents/state/use-agents';
 import { openPath } from '@/lib/open-path';
 
 import { skillAssignmentsQueryKey, skillsQueryKey } from '../api';
+import { importErrorKeys } from '../import-error-keys';
 import { BatchInstalledSkillsPopover } from './batch-installed-skills-popover';
 import { SkillListRow } from './skill-list-row';
 
@@ -193,11 +195,7 @@ function AgentSkillsTab({
       void queryClient.invalidateQueries({ queryKey: agentSkillsQueryKey(agentId) });
       void queryClient.invalidateQueries({ queryKey: skillsQueryKey });
     },
-    onError: (error) => {
-      toast.error(t(error instanceof AgentApiError && error.code === 'SKILL_LINK_CONFLICT'
-        ? 'skills.linkConflict'
-        : 'skills.bringInError'));
-    },
+    onError: (error) => toast.error(t(bringInErrorKey(error))),
   });
   const remove = useMutation({
     mutationFn: (skill: AgentSkillSummary) => deleteInstalledAgentSkill(agentId, skill.directoryName),
@@ -431,6 +429,11 @@ function InstalledSkillRow({
   onDelete: () => void;
 }) {
   const { t } = useTranslation();
+  const bringInBlockReason = getAgentSkillBringInBlockReason(skill);
+  const isBringInBlocked = bringInBlockReason !== undefined;
+  const bringInBlockedLabel = bringInBlockReason === 'invalid-name'
+    ? t('skills.bringInInvalidName')
+    : t('skills.bringInNameMismatch');
   return (
     <ContextMenu>
       <ContextMenuTrigger
@@ -514,14 +517,19 @@ function InstalledSkillRow({
                     <EllipsisIcon />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-40">
-                    <DropdownMenuItem
-                      disabled={skill.isManaged || isBringingIn}
-                      title={skill.isManaged ? t('skills.bringInManaged') : undefined}
-                      onClick={onBringIn}
-                    >
-                      <PackagePlusIcon />
-                      <span>{t('skills.bringIn')}</span>
-                    </DropdownMenuItem>
+                    {!skill.isManaged && (
+                      <DropdownMenuItem
+                        disabled={isBringInBlocked || isBringingIn}
+                        title={isBringInBlocked ? bringInBlockedLabel : undefined}
+                        className={isBringInBlocked
+                          ? 'data-disabled:pointer-events-auto'
+                          : undefined}
+                        onClick={onBringIn}
+                      >
+                        <PackagePlusIcon />
+                        <span>{t('skills.bringIn')}</span>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem
                       variant="destructive"
                       disabled={isBringingIn || isDeleting}
@@ -539,14 +547,19 @@ function InstalledSkillRow({
       />
       {!isSelected && (
         <ContextMenuContent>
-          <ContextMenuItem
-            disabled={skill.isManaged || isBringingIn}
-            title={skill.isManaged ? t('skills.bringInManaged') : undefined}
-            onClick={onBringIn}
-          >
-            <PackagePlusIcon />
-            <span>{t('skills.bringIn')}</span>
-          </ContextMenuItem>
+          {!skill.isManaged && (
+            <ContextMenuItem
+              disabled={isBringInBlocked || isBringingIn}
+              title={isBringInBlocked ? bringInBlockedLabel : undefined}
+              className={isBringInBlocked
+                ? 'data-disabled:pointer-events-auto'
+                : undefined}
+              onClick={onBringIn}
+            >
+              <PackagePlusIcon />
+              <span>{t('skills.bringIn')}</span>
+            </ContextMenuItem>
+          )}
           <ContextMenuItem
             variant="destructive"
             disabled={isBringingIn || isDeleting}
@@ -559,4 +572,17 @@ function InstalledSkillRow({
       )}
     </ContextMenu>
   );
+}
+
+function bringInErrorKey(error: unknown): string {
+  if (!(error instanceof AgentApiError)) {
+    return 'skills.bringInError';
+  }
+  if (error.code === 'SKILL_LINK_CONFLICT') {
+    return 'skills.linkConflict';
+  }
+  if (error.code === 'SKILL_ALREADY_MANAGED') {
+    return 'skills.bringInManaged';
+  }
+  return importErrorKeys[error.code] ?? 'skills.bringInError';
 }

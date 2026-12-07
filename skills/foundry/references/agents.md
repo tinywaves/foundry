@@ -271,8 +271,9 @@ It shows persisted assignments even if a link was removed externally.
 `installed` scans each agent's actual Skills directory and returns an array with
 `id`, `name`, `icon`, `directory`, and `skills`; each installed skill contains
 `directoryName`, metadata `name`, `description`, and `isManaged`. `isManaged`
-is true when the entry resolves to the same directory as the Foundry library
-Skill with that directory name. Symbolic-link entries also contain `originPath`,
+is true only when the entry is a symbolic link that resolves directly to a
+Skill directory inside the Foundry library. Ordinary directories and links
+elsewhere remain unmanaged. Symbolic-link entries also contain `originPath`,
 the direct link target; non-link entries omit it.
 It is independent of saved assignments and ignores entries without valid
 `SKILL.md` frontmatter. The optional agent ID filters the array.
@@ -301,8 +302,8 @@ It prints `{ "agentId", "directoryName", "kind" }`, where `kind` is `link`,
 `file`, or `directory`.
 
 `batch bring-in` and `batch delete` accept either a comma-separated `--skills`
-list or `--all`. For bring-in, `--all` selects installed entries not managed by
-Foundry; for delete, `--all` selects every installed entry. Both return
+list or `--all`. For bring-in, `--all` selects installed entries that can be
+brought in; for delete, `--all` selects every installed entry. Both return
 `{ "completed", "failed" }`; completed entries add `agentId` and the operation
 `result`, while failed entries add `agentId`, `code`, and `message`. Later items
 continue after a failure.

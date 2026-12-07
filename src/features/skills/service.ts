@@ -1,5 +1,6 @@
 import { lstatSync, readlinkSync, realpathSync, rmSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
+import { getAgentSkillBringInBlockReason } from '@dhzh/foundry-shared';
 import type {
   AgentRecord,
   CreateSkillInput,
@@ -207,10 +208,14 @@ export class SkillsService {
     if (!installed) {
       throw new SkillNotFoundError(directoryName);
     }
-    if (installed.isManaged) {
+    const blockReason = getAgentSkillBringInBlockReason(installed);
+    if (blockReason === 'managed') {
       throw new SkillFileError('SKILL_ALREADY_MANAGED', 'Skill is already managed by Foundry', 409);
     }
-    if (installed.name !== directoryName) {
+    if (blockReason === 'invalid-name') {
+      throw new SkillInputError('Invalid skill name');
+    }
+    if (blockReason === 'name-mismatch') {
       throw new SkillInputError('Skill name must match its directory; use the rename action to change it');
     }
 

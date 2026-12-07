@@ -51,7 +51,7 @@ export function readInstalledSkills(
     }
     const originPath = isSymbolicLink ? readLinkTargetOrNull(skillDirectory) : null;
     const isManaged = isSymbolicLink && managedRoot !== undefined
-      && isLinkTo(skillDirectory, path.join(managedRoot, entry.name));
+      && isFoundrySkillLink(skillDirectory, managedRoot);
     skills.push({
       directoryName: entry.name,
       ...metadata,
@@ -131,9 +131,9 @@ function isDirectory(filename: string): boolean {
   }
 }
 
-function isLinkTo(filename: string, target: string): boolean {
+function isFoundrySkillLink(filename: string, managedRoot: string): boolean {
   try {
-    return realpathSync(filename) === realpathSync(target);
+    return path.dirname(realpathSync(filename)) === realpathSync(managedRoot);
   } catch {
     return false;
   }

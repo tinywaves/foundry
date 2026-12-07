@@ -180,10 +180,25 @@ it('lists installed agent skills independently of saved assignments', async () =
     await writeFile(path.join(skillsDirectory, 'README.md'), 'Not a skill.\n');
     await symlink(externalSkill, intermediateSkill, 'dir');
     await symlink(intermediateSkill, path.join(skillsDirectory, 'linked'), 'dir');
+    const foundrySkill = await app.request('/api/skills', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'foundry-skill', description: 'Managed by Foundry.' }),
+    });
+    expect(foundrySkill.status).toBe(201);
+    const foundrySkillPath = path.join(home, '.foundry', 'skills', 'foundry-skill');
+    await symlink(foundrySkillPath, path.join(skillsDirectory, 'alias'), 'dir');
 
     const installed = await app.request('/api/agents/test-agent/skills');
     expect(installed.status).toBe(200);
     expect(await installed.json()).toEqual([
+      {
+        directoryName: 'alias',
+        name: 'foundry-skill',
+        description: 'Managed by Foundry.',
+        isManaged: true,
+        originPath: foundrySkillPath,
+      },
       {
         directoryName: 'linked',
         name: 'linked-skill',
@@ -310,6 +325,10 @@ it('brings installed agent skills into Foundry and replaces entries with Foundry
     await writeFile(
       path.join(skillsDirectory, 'existing-skill', 'SKILL.md'),
       '---\nname: existing-skill\ndescription: Agent version.\n---\nAgent body\n',
+    );
+    const beforeBringIn = await app.request('/api/agents/test-agent/skills');
+    expect(await beforeBringIn.json()).toContainEqual(
+      expect.objectContaining({ directoryName: 'existing-skill', isManaged: false }),
     );
     const existing = await app.request('/api/agents/test-agent/skills/existing-skill/bring-in', {
       method: 'POST',

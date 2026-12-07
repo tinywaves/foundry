@@ -1,4 +1,5 @@
 import type { AgentSkillSummary } from '@dhzh/foundry-shared';
+import { getAgentSkillBringInBlockReason } from '@dhzh/foundry-shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   LayersIcon,
@@ -66,7 +67,7 @@ export function BatchInstalledSkillsPopover({
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-  const eligibleSkills = skills.filter((skill) => !skill.isManaged);
+  const eligibleSkills = skills.filter((skill) => getAgentSkillBringInBlockReason(skill) === undefined);
   const refresh = () => Promise.all([
     queryClient.invalidateQueries({ queryKey: agentSkillsQueryKey(agentId) }),
     queryClient.invalidateQueries({ queryKey: skillAssignmentsQueryKey }),
@@ -148,21 +149,22 @@ export function BatchInstalledSkillsPopover({
           className="w-52"
         >
           <div className="flex flex-col gap-2" aria-busy={isPending}>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-start"
-              disabled={eligibleSkills.length === 0 || isPending}
-              title={eligibleSkills.length === 0 ? t('skills.bringInManaged') : undefined}
-              onClick={() => {
-                bringIn.mutate(eligibleSkills);
-              }}
-            >
-              {bringIn.isPending
-                ? <LoaderCircleIcon className="animate-spin" />
-                : <PackagePlusIcon />}
-              <span>{t('skills.bringIn')}</span>
-            </Button>
+            {eligibleSkills.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full justify-start"
+                disabled={isPending}
+                onClick={() => {
+                  bringIn.mutate(eligibleSkills);
+                }}
+              >
+                {bringIn.isPending
+                  ? <LoaderCircleIcon className="animate-spin" />
+                  : <PackagePlusIcon />}
+                <span>{t('skills.bringIn')}</span>
+              </Button>
+            )}
             <Button
               type="button"
               variant="destructive"

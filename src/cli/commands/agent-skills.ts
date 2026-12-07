@@ -1,4 +1,5 @@
 import { defineCommand } from 'citty';
+import { getAgentSkillBringInBlockReason } from '@dhzh/foundry-shared';
 import type {
   Agent,
   AgentSkillSummary,
@@ -91,7 +92,7 @@ function installedBatchCommand(operation: 'bring-in' | 'delete') {
       all: {
         type: 'boolean',
         description: isBringIn
-          ? 'Process every installed skill not managed by Foundry'
+          ? 'Process every installed skill that can be brought in'
           : 'Process every installed skill in the selected agent directory',
         required: false,
       },
@@ -102,7 +103,7 @@ function installedBatchCommand(operation: 'bring-in' | 'delete') {
         const names = installedBatchNames(
           installed,
           args,
-          isBringIn ? (skill) => !skill.isManaged : () => true,
+          isBringIn ? (skill) => getAgentSkillBringInBlockReason(skill) === undefined : () => true,
         );
         return runCliBatch<Skill | DeleteAgentSkillResult>(names.map((name) => ({
           name,

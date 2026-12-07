@@ -46,7 +46,16 @@ export function SkillListItem({
           to={`/library/skills/${encodeURIComponent(skill.name)}`}
           isSelected={isSelected}
           leading={(
-            <div className="flex w-8 shrink-0 items-center">
+            <div
+              className="
+                flex w-8 shrink-0 items-center overflow-hidden
+                md:w-0
+                md:group-focus-within:w-8
+                md:group-hover:w-8
+                md:group-data-selected:w-8
+                [@media(hover:none)]:w-8
+              "
+            >
               <Checkbox
                 checked={isSelected}
                 disabled={selectionDisabled}
@@ -57,6 +66,7 @@ export function SkillListItem({
                   group-focus-within:opacity-100
                   group-hover:opacity-100
                   focus-visible:opacity-100
+                  max-md:opacity-100
                   data-checked:opacity-100
                   [@media(hover:none)]:opacity-100
                 "

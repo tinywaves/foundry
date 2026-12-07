@@ -6,13 +6,13 @@ import {
   EllipsisIcon,
   FolderOpenIcon,
   ListChecksIcon,
-  LoaderCircleIcon,
   PackagePlusIcon,
   Trash2Icon,
   WrenchIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
+import { useMatch, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import { Empty } from '@/components/empty';
@@ -25,24 +25,15 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  AgentApiError,
   agentSkillsQueryKey,
   batchInstalledSkillsMutationKey,
   bringInAgentSkill,
@@ -55,43 +46,38 @@ import { agentsQueryKey } from '@/features/agents/state/use-agents';
 import { openPath } from '@/lib/open-path';
 
 import { skillAssignmentsQueryKey, skillsQueryKey } from '../api';
-import { importErrorKeys } from '../import-error-keys';
+import { bringInErrorKey } from '../bring-in-error-key';
 import { BatchInstalledSkillsPopover } from './batch-installed-skills-popover';
+import { DeleteInstalledSkillDialog } from './delete-installed-skill-dialog';
 import { SkillListRow } from './skill-list-row';
 
 export function SkillsInAgentsDrawer() {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const routeMatch = useMatch('/agents/:agentId/skills');
+  const isOpen = routeMatch !== null;
+  const selectedAgentId = routeMatch?.params.agentId;
   const agentsQuery = useQuery({
     queryKey: agentsQueryKey,
     queryFn: ({ signal }) => listAgents(signal),
-    enabled: isOpen,
   });
   const agents = (agentsQuery.data ?? []).filter(({ capabilities }) => capabilities.skills);
-  const activeAgent = agents.find(({ id }) => id === selectedAgentId)
-    ?? agents.find(({ id }) => id === 'chatgpt')
-    ?? agents.at(0);
+  const activeAgent = agents.find(({ id }) => id === selectedAgentId);
+  const defaultAgent = agents.find(({ id }) => id === 'chatgpt') ?? agents.at(0);
+  const defaultAgentId = defaultAgent?.id ?? 'chatgpt';
+  const openDrawer = () => {
+    void navigate(`/agents/${encodeURIComponent(defaultAgentId)}/skills`);
+  };
 
   return (
-    <Sheet
-      open={isOpen}
-      onOpenChange={(open) => {
-        setIsOpen(open);
-        if (!open) {
-          setSelectedAgentId(null);
-        }
-      }}
-    >
-      <SheetTrigger
-        render={(
-          <Button
-            type="button"
-            variant="outline"
-            className="max-sm:size-7 max-sm:p-0"
-            title={t('skills.inAgents')}
-          />
-        )}
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        className="max-sm:size-7 max-sm:p-0"
+        title={t('skills.inAgents')}
+        disabled={agentsQuery.isSuccess && agents.length === 0}
+        onClick={openDrawer}
       >
         <BotIcon />
         <span
@@ -102,67 +88,83 @@ export function SkillsInAgentsDrawer() {
         >
           {t('skills.inAgents')}
         </span>
-      </SheetTrigger>
-      <SheetContent
-        className="
-          data-[side=right]:w-full
-          data-[side=right]:sm:w-3/4 data-[side=right]:sm:max-w-none
-        "
+      </Button>
+      <Sheet
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (open) {
+            openDrawer();
+          } else {
+            void navigate('/library/skills');
+          }
+        }}
       >
-        <SheetHeader className="pr-12">
-          <SheetTitle>{t('skills.inAgents')}</SheetTitle>
-        </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4">
-          {agentsQuery.isPending && (
-            <div className="flex flex-col gap-2" aria-busy="true">
-              <Skeleton className="h-8 w-full" />
-              {[0, 1, 2].map((row) => <Skeleton key={row} className="h-9 w-full" />)}
-            </div>
-          )}
-          {agentsQuery.isError && (
-            <div
-              role="alert"
-              className="flex flex-1 flex-col items-center justify-center"
-            >
-              <Empty
-                icon={WrenchIcon}
-                title={t('skills.inAgentsLoadError')}
-                className="flex-none"
-              />
-              <Button
-                variant="outline"
-                onClick={() => {
-                  void agentsQuery.refetch();
-                }}
+        <SheetContent
+          className="
+            data-[side=right]:w-full
+            data-[side=right]:sm:w-3/4 data-[side=right]:sm:max-w-none
+          "
+        >
+          <SheetHeader className="pr-12">
+            <SheetTitle>{t('skills.inAgents')}</SheetTitle>
+          </SheetHeader>
+          <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4">
+            {agentsQuery.isPending && (
+              <div className="flex flex-col gap-2" aria-busy="true">
+                <Skeleton className="h-8 w-full" />
+                {[0, 1, 2].map((row) => (
+                  <Skeleton
+                    key={row}
+                    className="h-9 w-full"
+                  />
+                ))}
+              </div>
+            )}
+            {agentsQuery.isError && (
+              <div
+                role="alert"
+                className="flex flex-1 flex-col items-center justify-center"
               >
-                {t('common.retry')}
-              </Button>
-            </div>
-          )}
-          {agentsQuery.isSuccess && agents.length === 0 && (
-            <Empty icon={WrenchIcon} title={t('skills.noAgents')} />
-          )}
-          {agentsQuery.isSuccess && activeAgent && (
-            <Tabs
-              value={activeAgent.id}
-              onValueChange={(value) => {
-                if (typeof value === 'string') {
-                  setSelectedAgentId(value);
-                }
-              }}
-              className="flex min-h-0 flex-1 flex-col gap-3"
-            >
-              <AgentSkillsTab
-                key={activeAgent.id}
-                agents={agents}
-                agentId={activeAgent.id}
-                enabled={isOpen}
-              />
-            </Tabs>
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
+                <Empty
+                  icon={WrenchIcon}
+                  title={t('skills.inAgentsLoadError')}
+                  className="flex-none"
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    void agentsQuery.refetch();
+                  }}
+                >
+                  {t('common.retry')}
+                </Button>
+              </div>
+            )}
+            {agentsQuery.isSuccess && agents.length === 0 && (
+              <Empty icon={WrenchIcon} title={t('skills.noAgents')} />
+            )}
+            {agentsQuery.isSuccess && activeAgent && (
+              <Tabs
+                value={activeAgent.id}
+                onValueChange={(value) => {
+                  if (typeof value === 'string') {
+                    void navigate(`/agents/${encodeURIComponent(value)}/skills`, { replace: true });
+                  }
+                }}
+                className="flex min-h-0 flex-1 flex-col gap-3"
+              >
+                <AgentSkillsTab
+                  key={activeAgent.id}
+                  agents={agents}
+                  agentId={activeAgent.id}
+                  enabled={isOpen}
+                />
+              </Tabs>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }
 
@@ -319,6 +321,7 @@ function AgentSkillsTab({
             {query.data.map((skill) => (
               <InstalledSkillRow
                 key={skill.directoryName}
+                agentId={agentId}
                 skill={skill}
                 isSelected={selectedNames.includes(skill.directoryName)}
                 selectionDisabled={isSelectionDisabled}
@@ -347,65 +350,23 @@ function AgentSkillsTab({
         )}
       </TabsContent>
       {deletingSkill && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !remove.isPending) {
-              setDeletingSkill(null);
-            }
+        <DeleteInstalledSkillDialog
+          skill={deletingSkill}
+          isPending={remove.isPending}
+          onClose={() => {
+            setDeletingSkill(null);
           }}
-        >
-          <DialogContent showCloseButton={false}>
-            <DialogHeader>
-              <DialogTitle>{t('skills.deleteInstalledTitle')}</DialogTitle>
-              <DialogDescription>
-                <Trans
-                  i18nKey="skills.deleteInstalledDescription"
-                  values={{ name: deletingSkill.name }}
-                  components={{
-                    skillName: (
-                      <code
-                        className="
-                          rounded-sm bg-muted px-1 py-0.5 font-mono
-                          wrap-anywhere
-                        "
-                      />
-                    ),
-                  }}
-                />
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={remove.isPending}
-                onClick={() => {
-                  setDeletingSkill(null);
-                }}
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={remove.isPending}
-                onClick={() => {
-                  remove.mutate(deletingSkill);
-                }}
-              >
-                {remove.isPending && <LoaderCircleIcon className="animate-spin" />}
-                <span>{t('skills.deleteInstalled')}</span>
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          onConfirm={() => {
+            remove.mutate(deletingSkill);
+          }}
+        />
       )}
     </>
   );
 }
 
 function InstalledSkillRow({
+  agentId,
   skill,
   isSelected,
   selectionDisabled,
@@ -417,6 +378,7 @@ function InstalledSkillRow({
   onBringIn,
   onDelete,
 }: {
+  agentId: string;
   skill: AgentSkillSummary;
   isSelected: boolean;
   selectionDisabled: boolean;
@@ -440,6 +402,7 @@ function InstalledSkillRow({
         render={(
           <SkillListRow
             skill={skill}
+            to={`/agents/${encodeURIComponent(agentId)}/skills/${encodeURIComponent(skill.directoryName)}`}
             isSelected={isSelected}
             className={skill.originPath ? 'py-1.5' : undefined}
             leading={(
@@ -572,17 +535,4 @@ function InstalledSkillRow({
       )}
     </ContextMenu>
   );
-}
-
-function bringInErrorKey(error: unknown): string {
-  if (!(error instanceof AgentApiError)) {
-    return 'skills.bringInError';
-  }
-  if (error.code === 'SKILL_LINK_CONFLICT') {
-    return 'skills.linkConflict';
-  }
-  if (error.code === 'SKILL_ALREADY_MANAGED') {
-    return 'skills.bringInManaged';
-  }
-  return importErrorKeys[error.code] ?? 'skills.bringInError';
 }

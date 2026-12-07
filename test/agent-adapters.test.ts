@@ -170,8 +170,10 @@ it('lists installed agent skills independently of saved assignments', async () =
     await mkdir(path.join(skillsDirectory, 'invalid'), { recursive: true });
     await writeFile(
       path.join(skillsDirectory, 'folder-name', 'SKILL.md'),
-      '---\nname: metadata-name\ndescription: Installed outside Foundry.\n---\n',
+      '---\nname: metadata-name\ndescription: Installed outside Foundry.\n---\n# Folder skill\n',
     );
+    await mkdir(path.join(skillsDirectory, 'folder-name', 'nested'));
+    await writeFile(path.join(skillsDirectory, 'folder-name', 'nested', 'asset.txt'), 'Asset\n');
     await writeFile(
       path.join(externalSkill, 'SKILL.md'),
       '---\nname: linked-skill\ndescription: Linked from another folder.\n---\n',
@@ -213,6 +215,46 @@ it('lists installed agent skills independently of saved assignments', async () =
         isManaged: false,
       },
     ]);
+
+    const detailResponse = await app.request('/api/agents/test-agent/skills/folder-name');
+    expect(detailResponse.status).toBe(200);
+    const detail = await detailResponse.json() as {
+      files: Array<{ path: string; content?: string | null; children?: unknown[] }>;
+    };
+    expect(detail).toMatchObject({
+      directoryName: 'folder-name',
+      name: 'metadata-name',
+      description: 'Installed outside Foundry.',
+      isManaged: false,
+      content: '# Folder skill\n',
+    });
+    const metadataFile = expect.objectContaining({
+      path: 'SKILL.md',
+      content: expect.stringContaining('# Folder skill'),
+    });
+    const assetFile = expect.objectContaining({ path: 'nested/asset.txt', content: 'Asset\n' });
+    const nestedFolder = expect.objectContaining({ path: 'nested', children: [assetFile] });
+    expect(detail.files).toEqual(expect.arrayContaining([metadataFile, nestedFolder]));
+
+    const managedDetail = await app.request('/api/agents/test-agent/skills/alias');
+    expect(managedDetail.status).toBe(200);
+    expect(await managedDetail.json()).toMatchObject({
+      directoryName: 'alias',
+      name: 'foundry-skill',
+      isManaged: true,
+    });
+
+    const missingDetail = await app.request('/api/agents/test-agent/skills/missing');
+    expect(missingDetail.status).toBe(404);
+    expect(await missingDetail.json()).toMatchObject({
+      error: { code: 'SKILL_NOT_FOUND' },
+    });
+
+    const unknownDetail = await app.request('/api/agents/unknown/skills/folder-name');
+    expect(unknownDetail.status).toBe(404);
+    expect(await unknownDetail.json()).toMatchObject({
+      error: { code: 'AGENT_NOT_FOUND' },
+    });
 
     const openedOrigin = await app.request('/api/open-path', {
       method: 'POST',

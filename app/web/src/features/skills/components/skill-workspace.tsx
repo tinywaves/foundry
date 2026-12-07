@@ -1,33 +1,75 @@
-import type { SkillDetail, SkillFileNode } from '@dhzh/foundry-shared';
+import type {
+  AgentSkillDetail,
+  SkillDetail,
+  SkillFileNode,
+} from '@dhzh/foundry-shared';
+import { getAgentSkillBringInBlockReason } from '@dhzh/foundry-shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { LoaderCircleIcon, SaveIcon } from 'lucide-react';
+import {
+  LoaderCircleIcon,
+  PackagePlusIcon,
+  SaveIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBeforeUnload, useBlocker, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
+import { Empty } from '@/components/empty';
 import { LazyCodeEditor } from '@/components/lazy-code-editor';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  agentSkillsQueryKey,
+  bringInAgentSkill,
+  deleteInstalledAgentSkill,
+} from '@/features/agents/api';
 
-import { getSkill, saveSkillFiles, skillQueryKey, skillsQueryKey } from '../api';
+import {
+  getSkill,
+  saveSkillFiles,
+  skillAssignmentsQueryKey,
+  skillQueryKey,
+  skillsQueryKey,
+} from '../api';
+import { bringInErrorKey } from '../bring-in-error-key';
 import { addSkillEntry, changeSkillFiles, findSkillFile } from '../file-tree';
-import { Empty } from '@/components/empty';
 import { CreateSkillDialog } from './create-skill-dialog';
+import { DeleteInstalledSkillDialog } from './delete-installed-skill-dialog';
+import { DeleteSkillDialog } from './delete-skill-dialog';
+import { SkillAgentToggles } from './skill-agent-toggles';
 import { SkillFileNavigation } from './skill-file-navigation';
 
-export function SkillWorkspace({ skill }: { skill: SkillDetail }) {
+type SkillWorkspaceProps
+  = | { mode?: 'library'; skill: SkillDetail }
+    | { mode: 'agent'; skill: AgentSkillDetail; agentId: string };
+
+export function SkillWorkspace(props: SkillWorkspaceProps) {
+  const { skill } = props;
+  const isReadOnly = props.mode === 'agent';
+  const agentId = props.mode === 'agent' ? props.agentId : undefined;
+  const agentSkill = props.mode === 'agent' ? props.skill : undefined;
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeletingInstalled, setIsDeletingInstalled] = useState(false);
   const [selectedPath, setSelectedPath] = useState('SKILL.md');
   const [files, setFiles] = useState<SkillFileNode[]>(skill.files);
   const [savedFiles, setSavedFiles] = useState(skill.files);
   const [isOverviewPending, setIsOverviewPending] = useState(false);
   const selected = findSkillFile(files, selectedPath);
   const content = selected?.content ?? '';
-  const isDirty = JSON.stringify(files) !== JSON.stringify(savedFiles);
+  const isDirty = !isReadOnly && JSON.stringify(files) !== JSON.stringify(savedFiles);
   const mutation = useMutation({
     mutationFn: () => saveSkillFiles(skill.name, files),
     onSuccess: (saved) => {
@@ -39,17 +81,66 @@ export function SkillWorkspace({ skill }: { skill: SkillDetail }) {
     },
     onError: () => toast.error(t('skills.contentSaveError')),
   });
-  const blocker = useBlocker(isDirty || mutation.isPending);
+  const bringIn = useMutation({
+    mutationFn: async () => {
+      if (!agentId || !agentSkill) {
+        throw new Error('Missing agent skill');
+      }
+      return bringInAgentSkill(agentId, agentSkill.directoryName);
+    },
+    onSuccess: (saved) => {
+      toast.success(t('skills.bringInSuccess', { name: saved.name }));
+      if (agentId) {
+        void queryClient.invalidateQueries({ queryKey: agentSkillsQueryKey(agentId) });
+      }
+      void queryClient.invalidateQueries({ queryKey: skillAssignmentsQueryKey });
+      void queryClient.invalidateQueries({ queryKey: skillsQueryKey });
+      void navigate(`/library/skills/${encodeURIComponent(saved.name)}`);
+    },
+    onError: (error) => toast.error(t(bringInErrorKey(error))),
+  });
+  const installedRemoval = useMutation({
+    mutationFn: async () => {
+      if (!agentId || !agentSkill) {
+        throw new Error('Missing agent skill');
+      }
+      return deleteInstalledAgentSkill(agentId, agentSkill.directoryName);
+    },
+    onSuccess: () => {
+      toast.success(t('skills.deleteInstalledSuccess', { name: agentSkill?.name ?? skill.name }));
+      if (agentId) {
+        void queryClient.invalidateQueries({ queryKey: agentSkillsQueryKey(agentId) });
+      }
+      void queryClient.invalidateQueries({ queryKey: skillAssignmentsQueryKey });
+      void queryClient.invalidateQueries({ queryKey: skillsQueryKey });
+      setIsDeletingInstalled(false);
+      if (agentId) {
+        void navigate(`/agents/${encodeURIComponent(agentId)}/skills`);
+      }
+    },
+    onError: () => toast.error(t('skills.deleteInstalledError')),
+  });
+  const blocker = useBlocker(!isDeleting && (isDirty || mutation.isPending));
   useBeforeUnload(useCallback((event) => {
-    if (isDirty || mutation.isPending) {
+    if ((isDirty && !isDeleting) || mutation.isPending) {
       event.preventDefault();
     }
-  }, [isDirty, mutation.isPending]));
+  }, [isDeleting, isDirty, mutation.isPending]));
   const save = () => {
-    if (isDirty && !mutation.isPending) {
+    if (!isReadOnly && isDirty && !mutation.isPending) {
       mutation.mutate();
     }
   };
+  const bringInBlockReason = agentSkill
+    ? getAgentSkillBringInBlockReason(agentSkill)
+    : undefined;
+  const isBringInBlocked = bringInBlockReason !== undefined;
+  const bringInBlockedLabel = bringInBlockReason === 'invalid-name'
+    ? t('skills.bringInInvalidName')
+    : t('skills.bringInNameMismatch');
+  const editorPath = isReadOnly && agentId && agentSkill
+    ? `foundry://agents/${encodeURIComponent(agentId)}/skills/${encodeURIComponent(agentSkill.directoryName)}`
+    : `foundry://skills/${encodeURIComponent(skill.name)}`;
 
   return (
     <>
@@ -62,10 +153,11 @@ export function SkillWorkspace({ skill }: { skill: SkillDetail }) {
         <SkillFileNavigation
           files={files}
           overviewDisabled={mutation.isPending}
+          readOnly={isReadOnly}
           selectedPath={selectedPath}
           onSelect={setSelectedPath}
           onCreate={(entry, parent) => {
-            if (mutation.isPending) {
+            if (isReadOnly || mutation.isPending) {
               return;
             }
 
@@ -75,7 +167,7 @@ export function SkillWorkspace({ skill }: { skill: SkillDetail }) {
             }
           }}
           onAction={(action) => {
-            if (mutation.isPending || action.type !== 'delete') {
+            if (isReadOnly || mutation.isPending || action.type !== 'delete') {
               return;
             }
 
@@ -86,6 +178,9 @@ export function SkillWorkspace({ skill }: { skill: SkillDetail }) {
             }
           }}
           onOverview={() => {
+            if (isReadOnly) {
+              return;
+            }
             if (isDirty) {
               setIsOverviewPending(true);
             } else {
@@ -108,13 +203,82 @@ export function SkillWorkspace({ skill }: { skill: SkillDetail }) {
               {selectedPath}
             </h1>
             <div className="flex items-center gap-2">
-              <span role="status" className="text-xs text-muted-foreground">
-                {t(mutation.isPending ? 'skills.contentSaving' : (isDirty ? 'skills.unsavedChanges' : 'skills.allChangesSaved'))}
-              </span>
-              <Button disabled={!isDirty || mutation.isPending} onClick={save}>
-                {mutation.isPending ? <LoaderCircleIcon className="animate-spin" /> : <SaveIcon />}
-                <span>{t('skills.saveContent')}</span>
-              </Button>
+              {isReadOnly
+                ? (
+                    <>
+                      {agentSkill && !agentSkill.isManaged && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          title={isBringInBlocked ? bringInBlockedLabel : t('skills.bringIn')}
+                          aria-label={isBringInBlocked ? bringInBlockedLabel : t('skills.bringIn')}
+                          disabled={isBringInBlocked || bringIn.isPending}
+                          onClick={() => bringIn.mutate()}
+                        >
+                          {bringIn.isPending
+                            ? <LoaderCircleIcon className="animate-spin" />
+                            : <PackagePlusIcon />}
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="
+                          text-destructive
+                          hover:text-destructive
+                        "
+                        title={t('skills.deleteInstalled')}
+                        aria-label={t('skills.deleteInstalled')}
+                        disabled={installedRemoval.isPending}
+                        onClick={() => setIsDeletingInstalled(true)}
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </>
+                  )
+                : (
+                    <>
+                      <span
+                        role="status"
+                        className="text-xs text-muted-foreground"
+                      >
+                        {t(mutation.isPending ? 'skills.contentSaving' : (isDirty ? 'skills.unsavedChanges' : 'skills.allChangesSaved'))}
+                      </span>
+                      <Button
+                        type="button"
+                        size="icon"
+                        title={t('skills.saveContent')}
+                        aria-label={t('skills.saveContent')}
+                        disabled={!isDirty || mutation.isPending}
+                        onClick={save}
+                      >
+                        {mutation.isPending
+                          ? (
+                              <LoaderCircleIcon
+                                className="animate-spin"
+                              />
+                            )
+                          : <SaveIcon />}
+                      </Button>
+                      <SkillAgentToggles name={skill.name} />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="
+                          text-destructive
+                          hover:text-destructive
+                        "
+                        title={t('skills.delete')}
+                        aria-label={t('skills.delete')}
+                        onClick={() => setIsDeleting(true)}
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </>
+                  )}
             </div>
           </header>
           <div className="min-h-0 flex-1 overflow-hidden">
@@ -124,20 +288,25 @@ export function SkillWorkspace({ skill }: { skill: SkillDetail }) {
                   <LazyCodeEditor
                     key={selectedPath}
                     height="100%"
-                    path={`foundry://skills/${encodeURIComponent(skill.name)}/${selectedPath.split('/').map((segment) => encodeURIComponent(segment)).join('/')}`}
+                    path={`${editorPath}/${selectedPath.split('/').map((segment) => encodeURIComponent(segment)).join('/')}`}
                     value={content}
                     ariaLabel={t('skills.fileEditor', { file: selectedPath })}
                     placeholder={selectedPath === 'SKILL.md' ? t('skills.contentPlaceholder') : ''}
-                    readOnly={mutation.isPending}
+                    readOnly={isReadOnly || mutation.isPending}
                     showLineNumbers
-                    onChange={(value) => setFiles((current) => changeSkillFiles(current, selectedPath, (file) => ({ path: file.path, content: value })))}
-                    onSave={save}
+                    onChange={(value) => {
+                      if (isReadOnly) {
+                        return;
+                      }
+                      setFiles((current) => changeSkillFiles(current, selectedPath, (file) => ({ path: file.path, content: value })));
+                    }}
+                    onSave={isReadOnly ? undefined : save}
                   />
                 )}
           </div>
         </section>
       </div>
-      {isEditing && (
+      {!isReadOnly && isEditing && (
         <CreateSkillDialog
           skill={skill}
           onClose={() => setIsEditing(false)}
@@ -154,6 +323,23 @@ export function SkillWorkspace({ skill }: { skill: SkillDetail }) {
               void navigate(`/library/skills/${encodeURIComponent(saved.name)}`, { replace: true });
             }
           }}
+        />
+      )}
+      {!isReadOnly && isDeleting && (
+        <DeleteSkillDialog
+          skill={skill}
+          onClose={() => setIsDeleting(false)}
+          onDeleted={() => {
+            void navigate('/library/skills');
+          }}
+        />
+      )}
+      {agentSkill && isDeletingInstalled && (
+        <DeleteInstalledSkillDialog
+          skill={agentSkill}
+          isPending={installedRemoval.isPending}
+          onClose={() => setIsDeletingInstalled(false)}
+          onConfirm={() => installedRemoval.mutate()}
         />
       )}
       <Dialog

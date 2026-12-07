@@ -1,5 +1,6 @@
 import type {
   Agent,
+  AgentSkillDetail,
   AgentSkillSummary,
   DeleteAgentSkillResult,
   Skill,
@@ -31,6 +32,17 @@ export function listInstalledAgentSkills(
   );
 }
 
+export function getInstalledAgentSkill(
+  agentId: string,
+  directoryName: string,
+  signal?: AbortSignal,
+): Promise<AgentSkillDetail> {
+  return requestJson<AgentSkillDetail>(
+    `${agentsPath}/${encodeURIComponent(agentId)}/skills/${encodeURIComponent(directoryName)}`,
+    { signal },
+  );
+}
+
 export function bringInAgentSkill(
   agentId: string,
   directoryName: string,
@@ -53,6 +65,11 @@ export function deleteInstalledAgentSkill(
 
 export const agentSkillsQueryKey = (agentId: string | null) =>
   ['agents', agentId, 'skills'] as const;
+
+export const agentSkillDetailQueryKey = (
+  agentId: string,
+  directoryName: string,
+) => ['agents', agentId, 'skills', directoryName] as const;
 
 export const batchInstalledSkillsMutationKey = (agentId: string) =>
   ['agent-skills-batch', agentId] as const;

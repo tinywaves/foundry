@@ -19,13 +19,15 @@ export function MainLayout() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const skillDetail = useMatch('/library/skills/:name');
+  const agentSkillDetail = useMatch('/agents/:agentId/skills/:name');
+  const isSkillWorkspace = skillDetail !== null || agentSkillDetail !== null;
 
   return (
     <PageHeaderActionsProvider>
       <SidebarProvider className="h-svh pb-6">
         <AppSidebar className="pb-6" />
         <SidebarInset
-          className={skillDetail
+          className={isSkillWorkspace
             ? 'h-full min-w-0 overflow-hidden'
             : 'min-w-0'}
         >
@@ -46,12 +48,20 @@ export function MainLayout() {
                 "
               />
               <PageBreadcrumb
-                items={skillDetail
+                items={agentSkillDetail
                   ? [
-                      { label: t('nav.skills'), to: '/library/skills' },
-                      { label: skillDetail.params.name ?? '' },
+                      {
+                        label: t('nav.skills'),
+                        to: `/agents/${encodeURIComponent(agentSkillDetail.params.agentId ?? '')}/skills`,
+                      },
+                      { label: agentSkillDetail.params.name ?? '' },
                     ]
-                  : [{ label: t(getPageTitleKey(pathname)) }]}
+                  : (skillDetail
+                      ? [
+                          { label: t('nav.skills'), to: '/library/skills' },
+                          { label: skillDetail.params.name ?? '' },
+                        ]
+                      : [{ label: t(getPageTitleKey(pathname)) }])}
               />
             </div>
             <PageHeaderActionsSlot />

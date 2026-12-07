@@ -1,4 +1,5 @@
 import { isValidSkillName } from './skills';
+import type { SkillFileNode } from './skills';
 
 export interface AgentCapabilities {
   instructions: { file: string };
@@ -41,6 +42,11 @@ export interface AgentSkillSummary {
   isManaged: boolean;
   // The direct target of a symbolic-link skill.
   originPath?: string;
+}
+
+export interface AgentSkillDetail extends AgentSkillSummary {
+  content: string;
+  files: SkillFileNode[];
 }
 
 export type AgentSkillBringInBlockReason = 'managed' | 'invalid-name' | 'name-mismatch';

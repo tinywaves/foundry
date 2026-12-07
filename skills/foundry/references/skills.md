@@ -367,3 +367,17 @@ Right-click opens the same actions. Edit reuses the creation dialog with
 prefilled metadata and stays on the list after saving; Delete requires
 confirmation and refreshes the list. File history is not implemented yet. The shared editor recognizes registered Monaco languages
 from file paths so future file entries can reuse the same editor.
+
+The detail toolbar keeps the save status, replaces the Save label with an icon,
+shows the same agent toggle group as list rows, and adds a Delete icon with the
+same confirmation as the list menu. Deleting returns to `#/library/skills`.
+
+**Skills in your agents** opens `#/agents/:agentId/skills` and switches tabs by
+changing the route. Selecting an installed row opens
+`#/agents/:agentId/skills/:directoryName` in the same file-navigation and Monaco
+layout, using that agent directory's files. This view is read-only: file
+creation, deletion, overview editing, and saving are unavailable. The first
+breadcrumb item returns to the agent drawer route. The toolbar shows Bring in
+when the entry is unmanaged and a Delete icon; both match the row menu. A
+successful Bring in opens `#/library/skills/<name>`, while Delete returns to
+`#/agents/:agentId/skills`.

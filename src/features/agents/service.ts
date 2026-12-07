@@ -3,6 +3,7 @@ import path from 'node:path';
 import type {
   Agent,
   AgentInstructionsRecord,
+  AgentSkillDetail,
   AgentSkillSummary,
 } from '@dhzh/foundry-shared';
 
@@ -13,7 +14,8 @@ import { AgentError } from './contracts';
 import { getAgentDefinitions } from './definitions';
 import type { AgentDefinition } from './definitions';
 import { writeAgentInstructionDocument } from './external-file';
-import { readInstalledSkills } from './installed-skills';
+import { readInstalledSkillDetail, readInstalledSkills } from './installed-skills';
+import { SkillNotFoundError } from '../skills/contracts';
 import {
   getAgentRecord,
   defaultAgentRecord,
@@ -88,6 +90,26 @@ export class AgentsService {
       definition.skillsDirectoryPath,
       path.join(this.storage.path, STORAGE_DIRECTORIES.skills),
     );
+  }
+
+  getInstalledSkill(agentId: string, directoryName: string): AgentSkillDetail {
+    const definition = this.requireDefinition(agentId);
+    if (!definition.skillsDirectoryPath) {
+      throw new AgentError(
+        'AGENT_SKILLS_NOT_SUPPORTED',
+        `Agent does not support skills: ${agentId}`,
+        404,
+      );
+    }
+    const detail = readInstalledSkillDetail(
+      definition.skillsDirectoryPath,
+      directoryName,
+      path.join(this.storage.path, STORAGE_DIRECTORIES.skills),
+    );
+    if (!detail) {
+      throw new SkillNotFoundError(directoryName);
+    }
+    return detail;
   }
 
   updateInstructions(agentId: string, instructionIds: string[]): Agent {

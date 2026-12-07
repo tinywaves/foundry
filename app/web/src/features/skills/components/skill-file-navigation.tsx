@@ -1,11 +1,28 @@
 import type { SkillFileNode } from '@dhzh/foundry-shared';
-import { ChevronRightIcon, FileTextIcon, FolderIcon, FilesIcon, PlusIcon, SlidersHorizontalIcon } from 'lucide-react';
+import {
+  ChevronRightIcon,
+  FileTextIcon,
+  FolderIcon,
+  FilesIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+} from 'lucide-react';
 import { createContext, use, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -14,10 +31,25 @@ import { SkillFileActions, SkillFileMenuItems } from './skill-file-actions';
 import type { SkillFileAction } from './skill-file-actions';
 
 type Creation = Extract<SkillFileAction, { type: 'create' }>;
-const InlineEntryContext = createContext<{ creation: Creation | null; render: () => React.ReactNode }>({ creation: null, render: () => null });
+const InlineEntryContext = createContext<{
+  creation: Creation | null;
+  render: () => React.ReactNode;
+}>({
+  creation: null,
+  render: () => null,
+});
 InlineEntryContext.displayName = 'InlineEntryContext';
 
-export function SkillFileNavigation({ files: entries, selectedPath, onSelect, onOverview, onAction, onCreate, overviewDisabled = false }: {
+export function SkillFileNavigation({
+  files: entries,
+  selectedPath,
+  onSelect,
+  onOverview,
+  onAction,
+  onCreate,
+  overviewDisabled = false,
+  readOnly = false,
+}: {
   files: SkillFileNode[];
   selectedPath: string;
   onSelect: (path: string) => void;
@@ -25,6 +57,7 @@ export function SkillFileNavigation({ files: entries, selectedPath, onSelect, on
   onAction: (action: SkillFileAction) => void;
   onCreate: (entry: SkillFileNode, parent: string) => void;
   overviewDisabled?: boolean;
+  readOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -49,7 +82,7 @@ export function SkillFileNavigation({ files: entries, selectedPath, onSelect, on
         md:gap-1.5 md:pl-6.5
       "
       aria-haspopup="dialog"
-      disabled={overviewDisabled}
+      disabled={overviewDisabled || readOnly}
       onClick={() => {
         setIsOpen(false);
         onOverview();
@@ -82,6 +115,7 @@ export function SkillFileNavigation({ files: entries, selectedPath, onSelect, on
           parent=""
           entries={entries}
           selectedPath={selectedPath}
+          readOnly={readOnly}
           onSelect={(path) => {
             setIsOpen(false);
             onSelect(path);
@@ -89,12 +123,14 @@ export function SkillFileNavigation({ files: entries, selectedPath, onSelect, on
           onAction={handleAction}
         />
       </InlineEntryContext>
-      <ContextMenu>
-        <ContextMenuTrigger render={<div className="min-h-16 flex-1" />} />
-        <ContextMenuContent>
-          <SkillFileMenuItems Item={ContextMenuItem} onAction={handleAction} />
-        </ContextMenuContent>
-      </ContextMenu>
+      {!readOnly && (
+        <ContextMenu>
+          <ContextMenuTrigger render={<div className="min-h-16 flex-1" />} />
+          <ContextMenuContent>
+            <SkillFileMenuItems Item={ContextMenuItem} onAction={handleAction} />
+          </ContextMenuContent>
+        </ContextMenu>
+      )}
     </>
   );
   return (
@@ -138,22 +174,24 @@ export function SkillFileNavigation({ files: entries, selectedPath, onSelect, on
                 pb-3
               "
             >
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={(
-                    <Button
-                      variant="outline"
-                      className="w-full shrink-0 justify-start"
-                    />
-                  )}
-                >
-                  <PlusIcon />
-                  <span>{t('skills.newEntry')}</span>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <SkillFileMenuItems Item={DropdownMenuItem} onAction={handleAction} />
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {!readOnly && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={(
+                      <Button
+                        variant="outline"
+                        className="w-full shrink-0 justify-start"
+                      />
+                    )}
+                  >
+                    <PlusIcon />
+                    <span>{t('skills.newEntry')}</span>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <SkillFileMenuItems Item={DropdownMenuItem} onAction={handleAction} />
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               {files}
             </nav>
           </SheetContent>
@@ -163,28 +201,39 @@ export function SkillFileNavigation({ files: entries, selectedPath, onSelect, on
   );
 }
 
-function FileEntries({ entries, parent, selectedPath, onSelect, onAction }: {
+function FileEntries({ entries, parent, selectedPath, onSelect, onAction, readOnly }: {
   entries: SkillFileNode[];
   parent: string;
   selectedPath: string;
   onSelect: (path: string) => void;
   onAction: (action: SkillFileAction) => void;
+  readOnly: boolean;
 }) {
   const inline = use(InlineEntryContext);
   const children = entries.toSorted((a, b) => Boolean(a.children) === Boolean(b.children) ? a.path.localeCompare(b.path) : (a.children ? -1 : 1));
   return (
     <ul className="min-w-0 shrink-0">
       {inline.creation?.parent === parent && <li>{inline.render()}</li>}
-      {children.map((entry) => <FileEntry key={entry.path} entry={entry} selectedPath={selectedPath} onSelect={onSelect} onAction={onAction} />)}
+      {children.map((entry) => (
+        <FileEntry
+          key={entry.path}
+          entry={entry}
+          selectedPath={selectedPath}
+          onSelect={onSelect}
+          onAction={onAction}
+          readOnly={readOnly}
+        />
+      ))}
     </ul>
   );
 }
 
-function FileEntry({ entry, selectedPath, onSelect, onAction }: {
+function FileEntry({ entry, selectedPath, onSelect, onAction, readOnly }: {
   entry: SkillFileNode;
   selectedPath: string;
   onSelect: (path: string) => void;
   onAction: (action: SkillFileAction) => void;
+  readOnly: boolean;
 }) {
   const [isExpanded, setIsExpanded] = useState(true);
   const isDirectory = entry.children !== undefined;
@@ -193,6 +242,7 @@ function FileEntry({ entry, selectedPath, onSelect, onAction }: {
       <SkillFileActions
         entry={entry}
         isActive={selectedPath === entry.path}
+        readOnly={readOnly}
         onAction={(action) => {
           if (action.type === 'create') {
             setIsExpanded(true);
@@ -238,7 +288,14 @@ function FileEntry({ entry, selectedPath, onSelect, onAction }: {
       </SkillFileActions>
       {isDirectory && isExpanded && (
         <div className="ml-3 border-l pl-1">
-          <FileEntries parent={entry.path} entries={entry.children} selectedPath={selectedPath} onSelect={onSelect} onAction={onAction} />
+          <FileEntries
+            parent={entry.path}
+            entries={entry.children}
+            selectedPath={selectedPath}
+            onSelect={onSelect}
+            onAction={onAction}
+            readOnly={readOnly}
+          />
         </div>
       )}
     </li>

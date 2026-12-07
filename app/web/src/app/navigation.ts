@@ -69,7 +69,9 @@ const pageTitleKeys = new Map<string, TranslationKey>([
 ]);
 
 export function getPageTitleKey(pathname: string): TranslationKey {
-  return pathname.startsWith('/library/skills/') ? 'nav.skills' : pageTitleKeys.get(pathname) ?? 'nav.dashboard';
+  return pathname.startsWith('/library/skills/') || pathname.startsWith('/agents/')
+    ? 'nav.skills'
+    : pageTitleKeys.get(pathname) ?? 'nav.dashboard';
 }
 
 const navigationPaths = mainNavigation.flatMap((item) => [

@@ -60,6 +60,7 @@ assignments first.
 | `PUT /api/agents/:id/enabled` | Apply or remove the block; body `{ "enabled": boolean }` |
 | `POST /api/agents/:id/reapply` | Rewrite the block for an enabled agent |
 | `GET /api/agents/:id/skills` | List installed agent skills with `isManaged` and optional `originPath` |
+| `GET /api/agents/:id/skills/:directoryName` | Read an installed skill's metadata, body, and complete file tree without changing it |
 | `POST /api/agents/:id/skills/:directoryName/bring-in` | Copy an installed skill into Foundry if needed and replace the agent entry with a Foundry symlink |
 | `DELETE /api/agents/:id/skills/:directoryName` | Unlink a symbolic-link entry or delete an ordinary file or folder, then clear the agent's saved assignment |
 
@@ -172,6 +173,15 @@ to a Skill directory inside the Foundry library. Ordinary directories and links
 elsewhere remain unmanaged.
 Missing directories return an empty list; entries without valid frontmatter are
 ignored. Unknown agent IDs return `AGENT_NOT_FOUND` (`404`).
+
+`GET /api/agents/:id/skills/:directoryName` returns one installed entry's
+`directoryName`, metadata, `isManaged`/`originPath`, Markdown body, and complete
+`files` tree in the same shape as `/api/skills/:name`. It reads the installed
+directory directly, follows a symbolic-link entry, and ignores nested symbolic
+links. Missing entries return `SKILL_NOT_FOUND` (`404`). The Web UI uses this
+read-only contract for `#/agents/:agentId/skills/:directoryName`; the drawer
+opens at `#/agents/:agentId/skills`.
+
 The CLI exposes the same scan through `foundry agents skills installed [agent]`.
 It returns an array of `{ id, name, icon, directory, skills }` entries and does
 not read or change saved assignment state.

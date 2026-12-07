@@ -26,6 +26,17 @@ export function createAgentRoutes(
     }
   });
 
+  app.get('/:id/skills/:directoryName', (c) => {
+    try {
+      return c.json(service.getInstalledSkill(
+        c.req.param('id'),
+        c.req.param('directoryName'),
+      ));
+    } catch (error) {
+      return error instanceof AgentError ? agentError(c, error) : skillError(c, error);
+    }
+  });
+
   app.post('/:id/skills/:directoryName/bring-in', async (c) => {
     try {
       return c.json(await skillsService.bringIn(

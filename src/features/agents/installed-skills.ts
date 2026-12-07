@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from 'node:fs';
 import type { Dirent } from 'node:fs';
 import path from 'node:path';
-import { SKILL_FILE_MAX_BYTES } from '@dhzh/foundry-shared';
-import type { AgentSkillSummary } from '@dhzh/foundry-shared';
+import { isSkillEntryPath, SKILL_FILE_MAX_BYTES } from '@dhzh/foundry-shared';
+import type { AgentSkillDetail, AgentSkillSummary, SkillFileNode } from '@dhzh/foundry-shared';
 import { parse } from 'yaml';
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
@@ -63,6 +63,42 @@ export function readInstalledSkills(
   return skills.toSorted((left, right) => left.name.localeCompare(right.name));
 }
 
+export function readInstalledSkillDetail(
+  directory: string,
+  directoryName: string,
+  managedRoot?: string,
+): AgentSkillDetail | undefined {
+  if (!isSkillEntryPath(directoryName) || directoryName.includes('/')) {
+    return undefined;
+  }
+  const skill = readInstalledSkills(directory, managedRoot)
+    .find((entry) => entry.directoryName === directoryName);
+  if (!skill) {
+    return undefined;
+  }
+
+  const root = path.join(directory, directoryName);
+  let markdown: string;
+  try {
+    const metadataFile = statSync(path.join(root, 'SKILL.md'));
+    if (!metadataFile.isFile() || metadataFile.size > SKILL_FILE_MAX_BYTES) {
+      return undefined;
+    }
+    markdown = readFileSync(path.join(root, 'SKILL.md'), 'utf8');
+  } catch {
+    return undefined;
+  }
+  const match = FRONTMATTER_PATTERN.exec(markdown);
+  if (!match) {
+    return undefined;
+  }
+  return {
+    ...skill,
+    content: markdown.slice(match[0].length),
+    files: readInstalledSkillFiles(root, ''),
+  };
+}
+
 export function readInstalledSkillOrigins(directory: string): string[] {
   let entries: Dirent[];
   try {
@@ -81,6 +117,37 @@ export function readInstalledSkillOrigins(directory: string): string[] {
       return origin !== null && isDirectory(origin) ? origin : null;
     })
     .filter((origin): origin is string => origin !== null);
+}
+
+function readInstalledSkillFiles(directory: string, parent: string): SkillFileNode[] {
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(directory, { withFileTypes: true, encoding: 'utf8' });
+  } catch {
+    return [];
+  }
+  return entries.toSorted((left, right) => left.name.localeCompare(right.name))
+    .flatMap((entry): SkillFileNode[] => {
+      const relative = parent ? `${parent}/${entry.name}` : entry.name;
+      if (!isSkillEntryPath(relative) || entry.isSymbolicLink()) {
+        return [];
+      }
+      const filename = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        return [{ path: relative, children: readInstalledSkillFiles(filename, relative) }];
+      }
+      if (!entry.isFile()) {
+        return [];
+      }
+      let content: string | null = null;
+      if (statSync(filename).size <= SKILL_FILE_MAX_BYTES) {
+        try {
+          const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(filename));
+          content = text.includes('\0') ? null : text;
+        } catch { /* Keep binary files opaque, matching the library editor. */ }
+      }
+      return [{ path: relative, content }];
+    });
 }
 
 function readSkillMetadata(

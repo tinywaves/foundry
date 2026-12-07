@@ -5,16 +5,37 @@ import type { ComponentType, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, buttonVariants } from '@/components/ui/button';
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { SkillEntryPopover } from './skill-entry-popover';
 
-export type SkillFileAction = { type: 'create'; parent: string; kind: 'file' | 'directory' } | { type: 'delete'; entry: SkillFileNode };
+export type SkillFileAction = {
+  type: 'create';
+  parent: string;
+  kind: 'file' | 'directory';
+} | {
+  type: 'delete';
+  entry: SkillFileNode;
+};
 
 export function SkillFileMenuItems({ entry, Item, onAction }: {
   entry?: SkillFileNode;
-  Item: ComponentType<{ onClick?: () => void; variant?: 'default' | 'destructive'; children?: ReactNode }>;
+  Item: ComponentType<{
+    onClick?: () => void;
+    variant?: 'default' | 'destructive';
+    children?: ReactNode;
+  }>;
   onAction: (action: SkillFileAction) => void;
 }) {
   const { t } = useTranslation();
@@ -43,11 +64,18 @@ export function SkillFileMenuItems({ entry, Item, onAction }: {
   );
 }
 
-export function SkillFileActions({ entry, onAction, children, isActive = false }: {
+export function SkillFileActions({
+  entry,
+  onAction,
+  children,
+  isActive = false,
+  readOnly = false,
+}: {
   entry?: SkillFileNode;
   onAction: (action: SkillFileAction) => void;
   children: ReactNode;
   isActive?: boolean;
+  readOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -63,7 +91,7 @@ export function SkillFileActions({ entry, onAction, children, isActive = false }
     group/file relative flex w-full min-w-0 justify-start p-0
     data-active:bg-muted data-active:text-foreground
   `);
-  if (entry?.path === 'SKILL.md') {
+  if (readOnly || entry?.path === 'SKILL.md') {
     return (
       <div className={rowClassName} data-active={isActive || undefined}>
         {children}

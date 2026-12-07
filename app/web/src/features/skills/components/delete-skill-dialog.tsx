@@ -9,7 +9,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 import { deleteSkill, skillQueryKey, skillsQueryKey } from '../api';
 
-export function DeleteSkillDialog({ skill, onClose }: { skill: Skill; onClose: () => void }) {
+export function DeleteSkillDialog({ skill, onClose, onDeleted }: {
+  skill: Skill;
+  onClose: () => void;
+  onDeleted?: () => void;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const mutation = useMutation({
@@ -19,6 +23,7 @@ export function DeleteSkillDialog({ skill, onClose }: { skill: Skill; onClose: (
       void queryClient.invalidateQueries({ queryKey: skillsQueryKey });
       toast.success(t('skills.deleted'));
       onClose();
+      onDeleted?.();
     },
     onError: () => toast.error(t('skills.deleteError')),
   });

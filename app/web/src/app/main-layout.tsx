@@ -8,6 +8,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useMatch } from 'react-router-dom';
 
+import { useDocumentTitle } from '@/hooks/use-document-title';
+
 import { getPageTitleKey } from './navigation';
 import { PageBreadcrumb } from './page-breadcrumb';
 import {
@@ -21,6 +23,11 @@ export function MainLayout() {
   const skillDetail = useMatch('/library/skills/:name');
   const agentSkillDetail = useMatch('/agents/:agentId/skills/:name');
   const isSkillWorkspace = skillDetail !== null || agentSkillDetail !== null;
+  const pageTitle = agentSkillDetail?.params.name
+    ?? skillDetail?.params.name
+    ?? t(getPageTitleKey(pathname));
+
+  useDocumentTitle(pageTitle);
 
   return (
     <PageHeaderActionsProvider>

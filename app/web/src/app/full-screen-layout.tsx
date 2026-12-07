@@ -8,6 +8,8 @@ import {
   useNavigate,
 } from 'react-router-dom';
 
+import { useDocumentTitle } from '@/hooks/use-document-title';
+
 import { getPageTitleKey } from './navigation';
 
 export interface FullScreenNavigationState {
@@ -19,6 +21,9 @@ export function FullScreenLayout() {
   const { pathname, state }: { pathname: string; state: unknown } = useLocation();
   const navigate = useNavigate();
   const backTo = isFullScreenNavigationState(state) ? state.backTo : '/dashboard';
+  const pageTitle = t(getPageTitleKey(pathname));
+
+  useDocumentTitle(pageTitle);
 
   const handleBack = () => {
     void navigate(backTo);
@@ -53,7 +58,7 @@ export function FullScreenLayout() {
             "
           />
           <span className="text-sm font-medium">
-            {t(getPageTitleKey(pathname))}
+            {pageTitle}
           </span>
         </div>
       </header>

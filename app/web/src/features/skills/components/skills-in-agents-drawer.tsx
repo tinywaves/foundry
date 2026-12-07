@@ -227,7 +227,7 @@ function AgentSkillsTab({
       <div className="flex items-center gap-2">
         <TabsList
           aria-label={t('skills.inAgents')}
-          className="grid min-w-0 flex-1 grid-cols-2"
+          className="grid h-7 min-w-0 flex-1 grid-cols-2"
         >
           {agents.map((agent) => (
             <TabsTrigger
@@ -255,10 +255,7 @@ function AgentSkillsTab({
         <Button
           type="button"
           variant="outline"
-          className="
-            h-8
-            max-sm:w-7 max-sm:px-0
-          "
+          className="max-sm:w-7 max-sm:px-0"
           title={selectAllLabel}
           aria-pressed={isAllSelected}
           disabled={isSelectionDisabled || !query.isSuccess || query.data.length === 0}

@@ -134,7 +134,6 @@ export function BatchInstalledSkillsPopover({
             <Button
               type="button"
               variant="outline"
-              className="h-8"
               disabled={disabled || isPending}
             />
           )}

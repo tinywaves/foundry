@@ -27,10 +27,21 @@ pnpm build
 pnpm start:desktop
 ```
 
-`pnpm build:desktop` builds only the Electron main process in
-`apps/desktop/dist/main.mjs`. The built window also needs the Server and
+`pnpm build:desktop` compiles the main process to `dist/main.mjs` and the
+sandboxed preload to `dist/preload.cjs` under `apps/desktop`.
+The built window also needs the Server and
 Web builds. It loads the UI from the local server. These commands produce
 no installer.
+
+## macOS icons
+
+Edit [foundry.icon](assets/foundry.icon) in Icon Composer. With Xcode 26
+or later selected, `pnpm pack:desktop` compiles this project into the macOS
+app bundle. Other macOS build environments use the exported light PNG.
+
+In a native icon build, System leaves the Dock appearance to macOS.
+Light and Dark select the corresponding PNG. Development and PNG builds
+use the resolved theme for all three settings.
 
 ## Window behavior
 

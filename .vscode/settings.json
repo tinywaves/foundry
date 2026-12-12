@@ -8,6 +8,7 @@
     "dgst",
     "esac",
     "esbuild",
+    "favicons",
     "llms",
     "nsis",
     "prek",
@@ -15,6 +16,7 @@
     "tsdown",
     "unbuilt",
     "unplugin",
+    "unstub",
     "vitest",
     "xstyle"
   ],

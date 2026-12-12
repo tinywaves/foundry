@@ -10,6 +10,8 @@ export default defineConfig({
   })],
   // The whole app runs in the browser. Astryx client directives need no server boundary.
   build: { rolldownOptions: { checks: { moduleLevelDirective: false } } },
+  // Let the browser warmup load optimized dependencies while Vite crawls static imports.
+  optimizeDeps: { holdUntilCrawlEnd: false },
   server: {
     host: '127.0.0.1',
     port: Number(process.env.FOUNDRY_WEB_PORT ?? 5173),

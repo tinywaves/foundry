@@ -9,11 +9,19 @@ const electron: string = createRequire(new URL('../apps/desktop/package.json', i
 process.once('disconnect', () => process.exit(0));
 process.once('SIGINT', () => process.exit(130));
 process.once('SIGTERM', () => process.exit(143));
+const builds = new Map<string, AbortSignal>();
 await build({
   cwd,
   outDir: 'node_modules/.foundry-dev',
   watch: true,
-  onSuccess(_, signal) {
+  onSuccess({ format }, buildSignal) {
+    builds.set(format, buildSignal);
+    const main = builds.get('es');
+    const preload = builds.get('cjs');
+    if (!main || !preload || main.aborted || preload.aborted) {
+      return;
+    }
+    const signal = AbortSignal.any([main, preload]);
     const child = spawn(electron, ['node_modules/.foundry-dev/main.mjs'], {
       cwd,
       stdio: ['inherit', 'inherit', 'inherit', 'ipc'],

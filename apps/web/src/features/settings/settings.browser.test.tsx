@@ -27,11 +27,14 @@ async function mount(path = appearance) {
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   queryClient.clear();
 });
 
 it('navigates by URL and applies persisted values to the dialog', async () => {
+  const setTheme = vi.fn();
+  vi.stubGlobal('foundryDesktop', { setTheme });
   const settings = settingKey.options.map((key) => ({ key, value: 'system', updatedAt: null }));
   vi
     .spyOn(client.settings, 'list')
@@ -44,12 +47,16 @@ it('navigates by URL and applies persisted values to the dialog', async () => {
   const router = await mount('/settings');
   await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
   expect(router.state.location.pathname).toBe(appearance);
+  expect(setTheme).toHaveBeenLastCalledWith(expect.stringMatching(/^(light|dark)$/), true);
   await page.getByRole('button', { name: 'Profile', exact: true }).click();
   await expect.element(page.getByText('No settings available yet.')).toBeVisible();
   expect(router.state.location.pathname).toBe('/settings/account/profile');
   await router.navigate(-1);
   await page.getByText('Dark', { exact: true }).click();
   await expect.element(page.getByRole('checkbox', { name: 'Dark' })).toBeChecked();
+  expect(document.head.querySelector('link[rel="icon"][type="image/png"]')?.getAttribute('href'))
+    .toBe('/favicon-dark.png');
+  expect(setTheme).toHaveBeenLastCalledWith('dark', false);
   expect(save).toHaveBeenCalledWith({ key: colorTheme, value: 'dark' });
   await page.getByRole('combobox', { name: 'Mono font' }).click();
   await page.getByRole('option', { name: 'JetBrains Mono' }).click();
@@ -87,4 +94,6 @@ it('keeps the last saved choice when a pending write fails', async () => {
     .toBeVisible();
   await expect.element(page.getByRole('checkbox', { name: 'Light' })).toBeChecked();
   await expect.element(page.getByRole('checkbox', { name: 'Dark' })).toBeEnabled();
+  expect(document.head.querySelector('link[rel="icon"][type="image/png"]')?.getAttribute('href'))
+    .toBe('/favicon-light.png');
 });

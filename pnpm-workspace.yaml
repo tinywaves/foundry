@@ -39,6 +39,7 @@ allowBuilds:
   '@astryxdesign/core': false
   better-sqlite3: false
   electron: true
+  electron-winstaller: false
   esbuild: true
 
 minimumReleaseAge: 0

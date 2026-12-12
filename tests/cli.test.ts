@@ -35,6 +35,15 @@ it('discovers commands offline and persists CLI changes across temporary server 
     return JSON.parse(result.stdout) as unknown;
   }
 
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  for (const flag of ['--version', '-v']) {
+    const { stdout } = await execute(
+      process.execPath,
+      ['--import', 'tsx', 'apps/cli/src/dev.ts', flag],
+      { env },
+    );
+    expect(stdout.trim()).toBe(pkg.version);
+  }
   expect(await cli('settings', '--schema')).toMatchObject({ oneOf: expect.any(Array) });
   expect(await cli('--llms')).toHaveProperty('commands');
   await expect(cli('settings', 'set', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_COMMAND') });

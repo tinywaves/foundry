@@ -1,0 +1,176 @@
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.release.outputs.channel }}
+      published: ${{ steps.release.outputs.published }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+          cache: pnpm
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'JS' >> "$GITHUB_OUTPUT"
+          import { readFileSync } from 'node:fs'
+          import { releaseInfo } from './scripts/release-info.ts'
+          import pkg from './package.json' with { type: 'json' }
+          const { channel, notes, version } = releaseInfo(process.env.GITHUB_REF_NAME)
+          if (!readFileSync(notes, 'utf8').trim()) throw Error('Empty release notes')
+          if (version !== pkg.version) throw Error('Tag and package version differ')
+          console.log('channel=' + channel)
+          JS
+          if gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft' > "$RUNNER_TEMP/draft" && grep -qx false "$RUNNER_TEMP/draft"; then
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm test:browser
+      - run: pnpm build:npm
+      - working-directory: dist/npm
+        run: |
+          npm pack
+          mkdir "$RUNNER_TEMP/smoke"
+          npm install --prefix "$RUNNER_TEMP/smoke" ./*.tgz
+          cd "$RUNNER_TEMP/smoke"
+          export HOME="$PWD/home" FOUNDRY_HOME="$PWD/data"
+          export FOUNDRY_PORT=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
+          node_modules/.bin/foundry settings get workspace.appearance.default.color-theme --json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm
+          path: dist/npm/*.tgz
+          if-no-files-found: error
+          overwrite: true
+
+  desktop:
+    needs: verify
+    if: needs.verify.outputs.published != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm pack:desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.os }}
+          if-no-files-found: error
+          overwrite: true
+          path: |
+            dist/installers/*.dmg
+            dist/installers/*.exe
+            dist/installers/*.AppImage
+            dist/installers/*.deb
+
+  draft:
+    needs: [verify, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: desktop-*
+          path: assets
+          merge-multiple: true
+      - run: |
+          (cd assets && sha256sum Foundry-* > SHA256SUMS)
+          node scripts/release-body.ts "$GITHUB_REF_NAME" > body.md
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ needs.verify.outputs.channel }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          flags=(--title "$tag" --notes-file body.md)
+          if [[ "$CHANNEL" != latest ]]; then flags+=(--prerelease); fi
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
+            [[ "$draft" == true ]] || exit 1
+            gh release edit "$tag" "${flags[@]}"
+          else
+            gh release create "$tag" --verify-tag --draft "${flags[@]}"
+          fi
+          gh release upload "$tag" assets/* --clobber
+
+  npm:
+    needs: [verify, draft]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm
+      - env:
+          CHANNEL: ${{ needs.verify.outputs.channel }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          status=$(curl -sS -o metadata.json -w '%{http_code}' "https://registry.npmjs.org/@dhzh%2ffoundry/$version")
+          case "$status" in
+            404) npm publish ./*.tgz --access public --provenance --tag "$CHANNEL" ;;
+            200)
+              integrity="sha512-$(openssl dgst -sha512 -binary ./*.tgz | openssl base64 -A)"
+              [[ "$(jq -r .dist.integrity metadata.json)" == "$integrity" ]] || { echo 'Published npm tarball differs'; exit 1; }
+              ;;
+            *) echo "Unexpected npm registry status $status"; exit 1 ;;
+          esac
+
+  publish:
+    needs: [verify, npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CHANNEL: ${{ needs.verify.outputs.channel }}
+        run: |
+          latest=false
+          if [[ "$CHANNEL" == latest ]]; then latest=true; fi
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest="$latest"

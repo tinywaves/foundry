@@ -1,4 +1,5 @@
 {
+  "private": true,
   "name": "@dhzh/foundry",
   "type": "module",
   "version": "11.10.0",
@@ -15,31 +16,9 @@
       "onFail": "download"
     }
   },
-  "description": "An AI-native local personal workbench",
-  "author": {
-    "name": "tinywaves",
-    "email": "dhzhme@gmail.com"
-  },
-  "license": "Apache-2.0",
-  "homepage": "https://github.com/tinywaves/foundry",
-  "keywords": [
-    "agent",
-    "ai"
-  ],
   "bin": {
     "foundry": "./dist/index.mjs"
   },
-  "exports": {
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "dist"
-  ],
-  "repository": {
-    "url": "git+https://github.com/tinywaves/foundry.git",
-    "type": "git"
-  },
-  "sideEffects": false,
   "scripts": {
     "build": "pnpm run build:cli && pnpm run build:web",
     "build:cli": "tsdown",
@@ -48,10 +27,6 @@
     "dev:web": "pnpm --filter web dev",
     "lint": "eslint",
     "lint-fix": "eslint --fix",
-    "prepack": "pnpm build",
-    "prepare": "prek install --hook-type pre-commit --hook-type commit-msg",
-    "release": "bumpp",
-    "release:publish": "pnpm release && pnpm publish --access public",
     "start": "node dist/index.mjs",
     "test": "vitest run",
     "test:coverage": "pnpm run test --coverage",
@@ -60,19 +35,13 @@
     "version:update:w": "taze major -w"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
     "@dhzh/eslint-config": "^3.1.3",
     "@dhzh/foundry-shared": "workspace:*",
-    "@j178/prek": "^0.5.7",
     "@types/node": "catalog:",
     "@types/yauzl": "^3.4.0",
     "@types/yazl": "^3.3.1",
     "@vitest/coverage-v8": "^5.0.5",
-    "bumpp": "^12.3.0",
-    "changelogithub": "^15.0.5",
     "eslint": "^10.13.0",
-    "lint-staged": "^17.6.0",
     "taze": "^21.3.0",
     "tsdown": "^0.23.2",
     "tsx": "^4.23.15",

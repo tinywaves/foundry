@@ -1,0 +1,3 @@
+{
+  "*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,json,yaml,yml}": "eslint --fix --no-warn-ignored --ignore-pattern legacy-impl/**"
+}

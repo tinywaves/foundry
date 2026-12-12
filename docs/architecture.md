@@ -36,7 +36,11 @@ All business tables include created_at, updated_at and nullable deleted_at as in
 
 Cross-device sync is a business-layer concern. Use a change feed and explicit per-resource conflict policies when a remote provider is selected. Keep device paths, credentials, logs and runtime state local. Do not copy a live SQLite file between devices. Local SSE currently distributes invalidations to connected clients only. Database migration revisions, HTTP protocol versions and future remote sync revisions evolve independently.
 
-Distribution is a separate step from building. A future desktop installer needs Desktop, Server, Web and native assets. An npm distribution needs CLI, Server, Web and native assets. Neither packaging nor a remote provider is implemented yet.
+Distribution is separate from the application builds. Both packages preserve
+the relative paths to Server, its migrations, and Web. The npm package adds
+CLI and declares runtime dependencies. The desktop installer adds Electron
+and installs runtime dependencies in an isolated staging directory. See the
+[release guide](releasing.md) for the tag and publication workflow.
 
 ## Example request flow
 

@@ -1,5 +1,6 @@
 import process from 'node:process';
 import { defineCommand, runCommand, runMain } from 'citty';
+import { version } from '../../../package.json';
 import { failure } from './lib/output';
 import { manifest, settingSchema } from './lib/discovery';
 import { ping } from './commands/ping';
@@ -20,6 +21,7 @@ export async function runCli(startWeb: (url: string) => Promise<string>, devEntr
   const command = defineCommand({
     meta: {
       name: 'foundry',
+      version,
       description: 'Manage a local Foundry workspace',
     },
     subCommands,

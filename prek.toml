@@ -1,0 +1,17 @@
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "check-staged-files"
+name = "Lint staged files"
+language = "system"
+entry = "pnpm exec lint-staged"
+stages = [ "pre-commit" ]
+pass_filenames = false
+
+[[repos.hooks]]
+id = "check-commit-message"
+name = "Validate the commit message"
+language = "system"
+entry = "pnpm exec commitlint --edit"
+stages = [ "commit-msg" ]

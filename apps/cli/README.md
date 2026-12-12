@@ -5,6 +5,8 @@
 Use the CLI to launch the Web UI, probe a running server, or manage settings
 from a terminal or an agent. Run the examples from the repository root.
 
+Run `foundry --version` or `foundry -v` to print the installed version offline.
+
 ## Discover commands
 
 Both commands work offline. The first prints the command catalog, including

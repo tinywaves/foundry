@@ -19,8 +19,9 @@ You see the change in every connected window without a reload.
 
 ## Quick start
 
-Use Node.js 24.15.0 or later and pnpm 11.18.0. Foundry also supports
-Node.js 22.x starting at 22.23.1.
+Development uses pnpm 11.18.0 and Node.js 24.22.1. The workspace pins both
+tools in `devEngines`. The published CLI supports Node.js 22.x from 22.23.1
+and Node.js 24.15.0 or later.
 
 ```sh
 git clone https://github.com/tinywaves/foundry.git
@@ -73,6 +74,15 @@ run `pnpm start`. Each app builds into its own `apps/<name>/dist` directory.
 See [configuration and local data](packages/runtime/README.md#configuration)
 to change ports or run a second instance.
 
+### Desktop code signing
+
+Early desktop builds are planned to ship without a Developer ID signature
+or notarization on macOS and without a publisher signature on Windows.
+Your operating system may warn you or block the app from opening.
+Only download installers from [Foundry releases](https://github.com/tinywaves/foundry/releases).
+If you need a signed build, use the source setup above until signed installers
+are available.
+
 ## Packages
 
 | Reference | Where to start |
@@ -100,5 +110,13 @@ pnpm build
 git diff --check
 ```
 
+The install step sets up Git hooks with prek. Before each commit, lint-staged
+runs ESLint on staged files and commitlint checks the message against
+Conventional Commits. Keep body lines within 100 characters.
+
 Use `pnpm lint-fix` for automatic ESLint fixes. See the
 [Web credits](apps/web/README.md#astryx-templates) for the Astryx templates and license.
+
+## License
+
+[Apache-2.0](LICENSE)

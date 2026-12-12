@@ -274,7 +274,7 @@ git diff --check
 Use temporary `HOME` storage for mutating CLI or import tests. For UI changes,
 verify the affected behavior in a browser as well as running static checks.
 
-## Storage and packaging
+## Storage and build output
 
 Runtime data lives in `<home>/.foundry`, outside the repository and `dist`:
 
@@ -300,13 +300,8 @@ dist/
 `-- web/
 ```
 
-The published payload is `dist` plus package metadata and standard root files
-included by the package manager. `bin` points to `dist/index.mjs`; `exports`
-exposes only `./package.json`. Verify with `pnpm pack --dry-run`.
-
 ## Documentation
 
-- [Development constraints](AGENTS.md): architecture, storage, and verification
 - [Web development](app/web/README.md) and [design rules](app/web/DESIGN.md)
 - [Instructions implementation](docs/instructions.md): Web list, view, edit, API, CLI, and file format
 - [Agent orchestration](docs/agents.md): fixed agent files, drag state, CLI/API, and managed block rules
@@ -315,7 +310,3 @@ exposes only `./package.json`. Verify with `pnpm pack --dry-run`.
 - [Foundry Skill](skills/foundry/SKILL.md): installed CLI usage for agents
 - [ADRs](docs/adr/): decisions with current backend and historical UI scope identified
 - [Chatbot research](docs/research/chatbot-api-and-persistence.md): historical proposal
-
-## License
-
-[Apache-2.0](LICENSE)

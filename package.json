@@ -14,6 +14,7 @@
     "build": "pnpm --filter \"./apps/*\" run build",
     "build:cli": "pnpm --filter @foundry/cli build",
     "build:desktop": "pnpm --filter @foundry/desktop build",
+    "build:npm": "pnpm --filter @foundry/cli --filter @foundry/server --filter @foundry/web run build && tsx scripts/build-npm.ts",
     "build:server": "pnpm --filter @foundry/server build",
     "build:web": "pnpm --filter @foundry/web build",
     "db:generate": "pnpm --filter @foundry/core db:generate",
@@ -25,6 +26,9 @@
     "dev:web": "tsx scripts/dev.ts web",
     "lint": "eslint .",
     "lint-fix": "eslint . --fix",
+    "pack:desktop": "pnpm build:desktop && pnpm build:server && pnpm build:web && tsx scripts/pack-desktop.ts",
+    "prepare": "prek install --hook-type pre-commit --hook-type commit-msg",
+    "release": "tsx scripts/release.ts",
     "start": "pnpm start:web",
     "start:cli": "pnpm --filter @foundry/cli start",
     "start:desktop": "pnpm --filter @foundry/desktop start",
@@ -35,10 +39,16 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@dhzh/eslint-config": "4.0.2",
+    "@j178/prek": "0.6.1",
     "@types/node": "^26.6.12",
     "@vitest/browser-playwright": "catalog:test",
+    "bumpp": "catalog:build",
+    "electron-builder": "catalog:build",
     "eslint": "10.17.0",
+    "lint-staged": "17.7.0",
     "playwright": "catalog:test",
     "tsdown": "catalog:build",
     "tsx": "catalog:build",
@@ -46,5 +56,36 @@
     "vite": "catalog:build",
     "vitest": "catalog:test"
   },
-  "description": "A local-first agentic development environment built for humans and AI agents."
+  "description": "A local-first agentic development environment built for humans and AI agents.",
+  "author": {
+    "name": "tinywaves",
+    "email": "dhzhme@gmail.com"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "agentic-development",
+    "ade",
+    "ai-agents",
+    "local-first"
+  ],
+  "homepage": "https://github.com/tinywaves/foundry",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinywaves/foundry.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tinywaves/foundry/issues"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "11.18.0",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "24.22.1",
+      "onFail": "download"
+    }
+  }
 }

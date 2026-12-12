@@ -7,8 +7,7 @@ below records proposals and repository observations from the Electron/SQLite
 version. Current Foundry runs as a CLI with a Hono server and React Web UI, stores
 its own data in JSON, and currently exposes Settings in the Web UI and CLI.
 Chat-provider streaming and chat persistence described here are not implemented
-product capabilities. Use the [README](../../README.md) and
-[development guide](../../AGENTS.md) for current architecture and scope.
+product capabilities. See the [README](../../README.md) for architecture and scope.
 
 ## Conclusions
 

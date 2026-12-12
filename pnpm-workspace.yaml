@@ -40,3 +40,5 @@ allowBuilds:
   better-sqlite3: false
   electron: true
   esbuild: true
+
+minimumReleaseAge: 0

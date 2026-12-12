@@ -35,6 +35,9 @@ The GitHub Release title is the exact tag, such as `v12.1.0`. Omit the title
 from the file. Write the following body in English, in order, skipping empty
 sections and avoiding repetition. A patch may need only a short summary and fixes.
 
+Keep each prose paragraph and list item on one source line. Let GitHub wrap text
+to the available width. Preserve line breaks in code blocks and tables.
+
 - Open with a concise summary of what changed for users.
 - `## Highlights` covers the most important outcomes in larger releases.
 - `## Breaking Changes` explains who is affected and what stops working.
@@ -46,7 +49,7 @@ sections and avoiding repetition. A patch may need only a short summary and fixe
 Reserve the following footer for CI, outside the authored file. Append
 `## Installation` with links to actual desktop assets by platform and
 architecture and the version-pinned npm install command, then a Full Changelog
-link using the comparison range above and Resources links to documentation,
+link labeled with the comparison range (e.g. `v11.10.0...v12.0.0-beta.1`) and Resources links to documentation,
 npm, and the issue tracker. Never promise unbuilt artifacts.
 
 ## Hand off for review

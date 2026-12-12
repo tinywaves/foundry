@@ -15,6 +15,8 @@ const stable = tags.find((candidate) => (/^v\d+\.\d+\.\d+$/).test(candidate));
 const previous = channel === 'latest'
   ? stable
   : tags.find((candidate) => candidate.startsWith(`v${base}-${channel}.`)) ?? stable;
+const range = previous ? `${previous}...${tag}` : tag;
+const changelog = previous ? `${homepage}/compare/${range}` : `${homepage}/commits/${tag}`;
 const assets = [
   ['macOS', 'Apple Silicon', 'mac-arm64.dmg'],
   ['macOS', 'Intel', 'mac-x64.dmg'],
@@ -50,6 +52,6 @@ npm install -g ${name}@${version}
 
 ---
 
-${previous ? `[Full Changelog](${homepage}/compare/${previous}...${tag})` : `[Full Changelog](${homepage}/commits/${tag})`}
+**Full Changelog**: [${range}](${changelog})
 
 **Resources** · [Documentation](${homepage}/tree/${tag}#readme) · [npm](https://www.npmjs.com/package/${name}/v/${version}) · [Report an Issue](${homepage}/issues)`);

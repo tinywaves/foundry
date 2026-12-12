@@ -1,0 +1,18 @@
+{
+  "name": "@foundry/cli",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@foundry/client": "workspace:*",
+    "@foundry/contracts": "workspace:*",
+    "@foundry/runtime": "workspace:*",
+    "citty": "0.2.2",
+    "open": "^11.0.0"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsx src/dev.ts",
+    "start": "node dist/index.mjs"
+  },
+  "description": "Foundry command-line interface"
+}

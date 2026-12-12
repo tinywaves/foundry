@@ -1,0 +1,28 @@
+import { settingsPath, settingsResponse, settingResponse } from '@foundry/contracts';
+import type { SettingChange, SettingKey } from '@foundry/contracts';
+import type { Transport } from '../transport';
+
+const path = (key: SettingKey) => `${settingsPath}/${encodeURIComponent(key)}`;
+export function settingsClient(request: Transport) {
+  return {
+    async list() {
+      return settingsResponse.parse(await request(settingsPath));
+    },
+    async get(key: SettingKey) {
+      return settingResponse.parse(await request(path(key)));
+    },
+    async set({ key, value }: SettingChange) {
+      return settingResponse.parse(await request(
+        path(key),
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ value }),
+        },
+      ));
+    },
+    async reset(key: SettingKey) {
+      return settingResponse.parse(await request(path(key), { method: 'DELETE' }));
+    },
+  };
+}

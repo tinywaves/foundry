@@ -1,0 +1,20 @@
+{
+  "name": "@foundry/server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@foundry/contracts": "workspace:*",
+    "@foundry/core": "workspace:*",
+    "@foundry/runtime": "workspace:*",
+    "@hono/node-server": "2.1.11",
+    "better-sqlite3": "catalog:database",
+    "hono": "5.0.2",
+    "pino": "10.4.0"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "node --watch --import tsx src/dev.ts",
+    "start": "node dist/index.mjs"
+  },
+  "description": "Foundry HTTP server"
+}

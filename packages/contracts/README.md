@@ -1,0 +1,48 @@
+# @foundry/contracts
+
+[Foundry](../../README.md) · [HTTP API](../../apps/server/README.md#http-api) · [TypeScript client](../client/README.md)
+
+This package defines the paths, Zod schemas, and TypeScript types shared
+by the server and its clients. Keep the [public exports](src/index.ts)
+usable in the browser.
+
+## Appearance settings
+
+A setting has a stable `module.panel.card.row` key. Use `default` for the
+card segment when a row has no named card. Display labels can change
+without changing the key.
+
+| Control | Key | Accepted values |
+| --- | --- | --- |
+| Color theme | `workspace.appearance.default.color-theme` | `system`, `light`, `dark` |
+| Interface font | `workspace.appearance.typography.interface-font` | `system`, `serif`, `mono` |
+| Mono font | `workspace.appearance.typography.mono-font` | `system`, `jetbrains-mono`, `ibm-plex-mono` |
+
+All three default to `system`. The [settings catalog](src/settings.ts)
+exports the keys as `colorTheme`, `interfaceFont`, and `monoFont`.
+Use `definitions[key]` to read the choices and default programmatically.
+Agents can discover the same catalog with `pnpm dev:cli --llms`.
+
+## Schemas
+
+| Source | Exports | Purpose |
+| --- | --- | --- |
+| [Connectivity](src/connectivity.ts) | `pingPath`, `pingResponse` | Check the service identity, status, and API version. |
+| [Settings](src/settings.ts) | `settingKey`, `settingValue`, `settingChange` | Validate a key, a PUT body, or a complete change. |
+| [Settings](src/settings.ts) | `settingResponse`, `settingsResponse` | Validate one effective setting or a list. |
+| [Events](src/events.ts) | `eventsPath`, `settingsEvent` | Identify a changed key so clients can refresh. |
+| [Errors](src/errors.ts) | `errorResponse` | Read a structured error code and message. |
+
+A `SettingChange` contains `key` and `value`. In an HTTP PUT request, the
+key goes in the URL and the value goes in the body. A `Setting` also has
+`updatedAt`, an integer Unix timestamp in milliseconds. A missing or reset
+row returns its default value with `updatedAt: null`.
+
+## Add a setting
+
+1. Define a stable key in [settings.ts](src/settings.ts) and include it in `settingKey`.
+2. Add its choices and default to `definitions`. The [CLI schema](../../apps/cli/src/lib/discovery.ts) reads these definitions.
+3. Add the [Web control and search entry](../../apps/web/README.md#where-to-make-changes). Check the [API](../../tests/settings.test.ts), [CLI](../../tests/cli.test.ts), and [browser](../../apps/web/src/features/settings/settings.browser.test.tsx) behavior.
+
+A new key that uses the existing text value format fits the current
+[settings table](../core/README.md#settings-storage).

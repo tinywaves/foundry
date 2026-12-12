@@ -1,0 +1,54 @@
+# @foundry/core
+
+[Foundry](../../README.md) · [Settings reference](../contracts/README.md#appearance-settings) · [Local data](../runtime/README.md#local-data)
+
+Core runs inside [Server](../../apps/server/README.md). It owns business
+rules, SQLite access, and change notifications. Web and the CLI reach
+these operations through the [HTTP client](../client/README.md).
+
+## Service lifecycle
+
+[createCore](src/create-core.ts) receives paths for the database, backups,
+and migrations. It opens the database and exposes `ping`, `settings`,
+`subscribe`, and `close`. The server calls `close()` on shutdown.
+
+Keep each feature's service and repository together in [biz](src/biz).
+Shared [database code](src/infra/database) and [events](src/infra/events)
+live in `infra`.
+
+## Settings storage
+
+The [settings table](src/infra/database/schema/settings.ts) uses
+`(module, panel, card, row)` as its primary key and stores the value as
+text. All application tables use [integer Unix milliseconds](src/infra/database/schema/timestamps.ts)
+for `created_at`, `updated_at`, and nullable `deleted_at`.
+
+| Operation | Behavior |
+| --- | --- |
+| Read | Return the active record or the default from Contracts. |
+| Set | Insert or update the row. Reactivate a deleted row by clearing `deleted_at`. |
+| Repeat a saved value | Keep the timestamp and skip the event. |
+| Reset | Mark the active row as deleted and return the default. Repeating a reset has no effect. |
+
+The [service](src/biz/settings/service.ts) validates changes and publishes
+`settings.changed` after the [repository](src/biz/settings/repository.ts)
+writes a row. Explicitly saving a default creates a record. Resetting it
+removes the saved choice, so a future default change can take effect.
+
+## Database migrations
+
+At startup, [Core checks the migration history](src/infra/database/migrate.ts)
+against the bundled Drizzle migrations. It initializes an empty database,
+backs up a recognized database before an upgrade, and rejects an unknown
+history. The [connection](src/infra/database/connection.ts) enables SQLite
+write-ahead logging.
+
+For a table change, work from the repository root.
+
+1. Edit the [Drizzle schema](src/infra/database/schema).
+2. Run `pnpm db:generate --name=<change>` with a descriptive migration name.
+3. Review the SQL and metadata in [migrations](migrations) together. Keep released migrations unchanged.
+4. Run `pnpm test`. The [database tests](src/infra/database/database.test.ts) use temporary databases to check persistence, resets, backups, and migration history.
+
+The [Server build](../../apps/server/tsdown.config.ts) copies the migrations
+into its output. Never push a schema directly to a user's database.

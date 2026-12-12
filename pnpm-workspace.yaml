@@ -1,0 +1,40 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalogs:
+  build:
+    tsdown: 0.23.10
+    tsx: 4.23.15
+    typescript: ~6.0.3
+    vite: 8.4.2
+
+  database:
+    '@types/better-sqlite3': 9.6.0
+    better-sqlite3: 13.2.0
+    drizzle-kit: 0.31.11
+    drizzle-orm: 0.45.4
+
+  react:
+    '@types/react': 19.3.3
+    '@types/react-dom': 19.3.0
+    react: 19.3.1
+    react-dom: 19.3.1
+
+  test:
+    '@vitest/browser-playwright': 5.1.2
+    playwright: 1.66.0
+    vitest: 5.1.2
+    vitest-browser-react: 2.3.0
+
+  ui:
+    '@astryxdesign/core': 0.7.23
+    '@astryxdesign/theme-neutral': 0.7.23
+    '@stylexjs/stylex': 0.19.2
+    '@stylexjs/unplugin': 0.19.2
+
+allowBuilds:
+  '@astryxdesign/core': false
+  better-sqlite3: false
+  electron: true
+  esbuild: true

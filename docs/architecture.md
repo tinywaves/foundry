@@ -1,0 +1,49 @@
+# Foundry architecture
+
+Foundry is a local-first desktop and browser application with the same operations available to automation. A single local HTTP server owns a data directory. The renderer and CLI never open SQLite. The shell and settings dialog use Astryx directly, with its Neutral theme and the template's responsive layouts. There is no separate UI package.
+
+## Runtime and builds
+
+| Application | Development | Built output |
+| --- | --- | --- |
+| Server | Watched Node process, loopback API on 11111 | Hono, API and Web static assets |
+| Web | Vite on 5173, proxies /api including SSE | Static bundle served by Server |
+| Desktop | Watched Electron main process and Vite renderer | Sandboxed Electron window on Server |
+| CLI | Citty commands run through tsx | Node executable |
+
+Each application builds into its own dist directory. Build dependencies before launching built clients. The root scripts coordinate processes and shut down only the ones they started. A foreground launcher owns its server. A connectivity probe never starts one. For development, keep the API and Vite ports distinct. Use a separate FOUNDRY_HOME and ports for parallel test runs.
+
+## Dependency boundaries
+
+- packages/contracts publishes Zod schemas, stable identifiers, paths and event types. Browser-safe code only.
+- packages/client owns HTTP transport, response validation, structured errors and event subscriptions. Both CLI and UI use this SDK.
+- packages/runtime owns home paths, server discovery, startup and lifecycle. It checks compatibility through the shared client.
+- packages/core composes services in create-core.ts. Organize domain code under biz/<feature>, including its repository. Put shared infrastructure under infra, including SQLite and events.
+- apps/server adapts HTTP to Core. Keep validation and status codes at the boundary. Emit an event only after a successful change. Log operations without request bodies or setting values.
+- apps/cli registers commands by file under commands. Keep output, errors and common options under lib. JSON is machine-readable on stdout. Diagnostics go to stderr. Failed operations exit nonzero.
+- apps/web keeps routes and providers under app and business UI under features. React Router owns the active settings panel. TanStack Query owns server state. SSE invalidates affected queries, including after a reconnect.
+- apps/desktop owns windows and platform capabilities. Add a restricted preload bridge only when a native interaction requires it.
+
+## Settings and storage
+
+The data home defaults to ~/.foundry. Only the new data, logs, backups and runtime locations belong to this application. Do not import older JSON files, rewrite existing links or scan other resource directories. Run tracked Drizzle migrations on startup before accepting requests. Generate and review SQL with pnpm db:generate. Ship the SQL and journal with Server. Keep released migrations immutable. Back up an existing DB before an upgrade and reject unknown migration history. Never run schema push on a user's database.
+
+A setting's identity is the composite primary key (module, panel, card, row). Use stable lowercase identifiers independent of display labels. Joined with dots, these form the public setting key. Use `default` for the card segment whenever a setting has no named card. For example, Color theme uses `workspace.appearance.default.color-theme`.
+
+All business tables include created_at, updated_at and nullable deleted_at as integer Unix milliseconds. Store raw Date.now() values. Localize only for display. Reset writes a tombstone. A subsequent write reactivates the row. Missing and deleted rows resolve to the contract default.
+
+## Evolution
+
+Cross-device sync is a business-layer concern. Use a change feed and explicit per-resource conflict policies when a remote provider is selected. Keep device paths, credentials, logs and runtime state local. Do not copy a live SQLite file between devices. Local SSE currently distributes invalidations to connected clients only. Database migration revisions, HTTP protocol versions and future remote sync revisions evolve independently.
+
+Distribution is a separate step from building. A future desktop installer needs Desktop, Server, Web and native assets. An npm distribution needs CLI, Server, Web and native assets. Neither packaging nor a remote provider is implemented yet.
+
+## Example request flow
+
+1. The Appearance form or Citty receives a setting key and a proposed value. Both use the same catalog in `packages/contracts/src/settings.ts`.
+2. The client sends `PUT /api/v1/settings/:key` with a JSON body such as `{"value":"dark"}`. The server rejects an unknown address with 404, an invalid value with 400 and a foreign browser origin with 403.
+3. The settings service validates the value, skips identical writes and upserts the row in SQLite. A changed row emits `settings.changed` with the key. Neither events nor logs include the value.
+4. The API returns the effective `{key, value, updatedAt}`. The client checks the response schema. The CLI emits a result or a structured error. Connected windows subscribe to `GET /api/v1/events` and refetch the current settings on notification.
+5. `GET /api/v1/settings` lists effective settings, including defaults. `GET /api/v1/settings/:key` reads one. `DELETE /api/v1/settings/:key` resets one. A default without an active row has a null `updatedAt`.
+
+A UI-only action, such as opening a dialog, lives in the renderer. A durable change must also be reachable through the CLI. For a new setting, add its stable key, choices and default to the catalog, add its control to the matching panel and cover the API, CLI and UI. New rows in the current value model require no schema migration.

@@ -1,0 +1,17 @@
+{
+  "name": "@foundry/desktop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsx ../../scripts/dev.ts desktop",
+    "start": "electron dist/main.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  },
+  "dependencies": {
+    "@foundry/runtime": "workspace:*"
+  },
+  "description": "Foundry Electron desktop application"
+}

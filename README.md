@@ -1,0 +1,104 @@
+# Foundry
+
+A local-first agentic development environment built for humans and AI agents.
+
+[Quick start](#quick-start) · [CLI for agents](apps/cli/README.md) · [Applications](#applications) · [Packages](#packages) · [Architecture](docs/architecture.md) · [Contributing](#contributing)
+
+Foundry's desktop app, browser UI, and CLI share one local server. An agent
+can discover commands, change a setting, and read back the result as JSON.
+You see the change in every connected window without a reload.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/appearance-dark.png">
+  <img src="docs/images/appearance-light.png" alt="Foundry Appearance settings with color theme, interface font, and mono font controls" width="100%">
+</picture>
+
+> **Early development.** You can test the local connection and customize
+> Appearance. The sidebar conversations and other settings panels are
+> placeholders. Foundry does not yet run agent sessions or sync across devices.
+
+## Quick start
+
+Use Node.js 24.15.0 or later and pnpm 11.18.0. Foundry also supports
+Node.js 22.x starting at 22.23.1.
+
+```sh
+git clone https://github.com/tinywaves/foundry.git
+cd foundry
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open [Foundry](http://127.0.0.1:5173) and click **Test connection**.
+You should see **Connected to Foundry**. To open the desktop app alongside
+the browser, run `pnpm dev:desktop` in another terminal.
+
+### Try the CLI with the app open
+
+Open [Settings > Workspace > Appearance](http://127.0.0.1:5173/settings/workspace/appearance).
+In another terminal at the repository root, run these commands.
+
+```sh
+pnpm dev:cli ping --json
+pnpm dev:cli settings set workspace.appearance.default.color-theme dark --json
+```
+
+**Dark** becomes selected in the app. Choose **Light** in the app and
+read the saved value back in the terminal.
+
+```sh
+pnpm dev:cli settings get workspace.appearance.default.color-theme --json
+```
+
+The result includes `"value":"light"`. Choose **System** to follow your
+operating system's theme again.
+
+## Applications
+
+Run commands from the repository root. Each application guide covers its
+own startup requirements and usage.
+
+| Guide | Run from source | Build | Run built output |
+| --- | --- | --- | --- |
+| [Web UI and settings](apps/web/README.md) | `pnpm dev:web` | `pnpm build:web` | `pnpm start:web` |
+| [Desktop and Electron](apps/desktop/README.md) | `pnpm dev:desktop` | `pnpm build:desktop` | `pnpm start:desktop` |
+| [CLI commands and JSON output](apps/cli/README.md) | `pnpm dev:cli ping` | `pnpm build:cli` | `pnpm start:cli ping` |
+| [Server and HTTP API](apps/server/README.md) | `pnpm dev:server` | `pnpm build:server` | `pnpm start:server` |
+
+`pnpm dev` starts Web and the API directly from source. Use `pnpm dev:all`
+to launch Desktop and Web together. The CLI runs on demand.
+
+To try the built app, stop the development server, run `pnpm build`, then
+run `pnpm start`. Each app builds into its own `apps/<name>/dist` directory.
+See [configuration and local data](packages/runtime/README.md#configuration)
+to change ports or run a second instance.
+
+## Packages
+
+| Reference | Where to start |
+| --- | --- |
+| [Contracts](packages/contracts/README.md) | Look up setting keys, allowed values, and API schemas. |
+| [Client](packages/client/README.md) | Call the API from TypeScript and subscribe to changes. |
+| [Core](packages/core/README.md) | Trace a write, inspect the SQLite schema, or generate a migration. |
+| [Runtime](packages/runtime/README.md) | Find local files and understand which process owns the server. |
+
+The [architecture guide](docs/architecture.md) explains the module boundaries
+and [traces a settings change](docs/architecture.md#example-request-flow)
+through the system.
+
+## Contributing
+
+Read the [repository guidelines](AGENTS.md) and [set up the browser tests](apps/web/README.md#browser-tests).
+Run the following checks before submitting changes.
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:browser
+pnpm build
+git diff --check
+```
+
+Use `pnpm lint-fix` for automatic ESLint fixes. See the
+[Web credits](apps/web/README.md#astryx-templates) for the Astryx templates and license.

@@ -1,0 +1,50 @@
+{
+  "name": "@dhzh/foundry",
+  "version": "11.10.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": "^22.23.1 || >=24.15.0"
+  },
+  "bin": {
+    "foundry": "apps/cli/dist/index.mjs"
+  },
+  "scripts": {
+    "build": "pnpm --filter \"./apps/*\" run build",
+    "build:cli": "pnpm --filter @foundry/cli build",
+    "build:desktop": "pnpm --filter @foundry/desktop build",
+    "build:server": "pnpm --filter @foundry/server build",
+    "build:web": "pnpm --filter @foundry/web build",
+    "db:generate": "pnpm --filter @foundry/core db:generate",
+    "dev": "pnpm dev:web",
+    "dev:all": "tsx scripts/dev.ts all",
+    "dev:cli": "pnpm --filter @foundry/cli dev",
+    "dev:desktop": "tsx scripts/dev.ts desktop",
+    "dev:server": "pnpm --filter @foundry/server dev",
+    "dev:web": "tsx scripts/dev.ts web",
+    "lint": "eslint .",
+    "lint-fix": "eslint . --fix",
+    "start": "pnpm start:web",
+    "start:cli": "pnpm --filter @foundry/cli start",
+    "start:desktop": "pnpm --filter @foundry/desktop start",
+    "start:server": "pnpm --filter @foundry/server start",
+    "start:web": "pnpm --filter @foundry/cli start web",
+    "test": "vitest run",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@dhzh/eslint-config": "4.0.2",
+    "@types/node": "^26.6.12",
+    "@vitest/browser-playwright": "catalog:test",
+    "eslint": "10.17.0",
+    "playwright": "catalog:test",
+    "tsdown": "catalog:build",
+    "tsx": "catalog:build",
+    "typescript": "catalog:build",
+    "vite": "catalog:build",
+    "vitest": "catalog:test"
+  },
+  "description": "A local-first agentic development environment built for humans and AI agents."
+}

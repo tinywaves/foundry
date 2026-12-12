@@ -1,0 +1,43 @@
+# Foundry Desktop
+
+[Foundry](../../README.md) · [Web UI](../web/README.md) · [Server lifecycle](../../packages/runtime/README.md#server-lifecycle)
+
+Electron owns the desktop window and native behavior. The window loads
+the same [React app](../web/src/app/app.tsx) as the browser. Change shared
+layouts, routes, and controls in [Web](../web/README.md).
+
+## Run Desktop
+
+Run `pnpm dev:desktop` from the repository root. The launcher starts or
+reuses the local API and Vite, then opens the desktop window. You can
+start Desktop with no prior build.
+
+To work in both clients, use `pnpm dev:all`. When the launcher starts
+Vite, it also opens a browser. If Vite is already running, open its URL
+manually. Change **Color theme** in one window to check that the other
+window updates.
+
+## Run a build
+
+Stop the development launcher first. From the repository root, run the
+following commands.
+
+```sh
+pnpm build
+pnpm start:desktop
+```
+
+`pnpm build:desktop` builds only the Electron main process in
+`apps/desktop/dist/main.mjs`. The built window also needs the Server and
+Web builds. It loads the UI from the local server. These commands produce
+no installer.
+
+## Window behavior
+
+- The [development watcher](../../scripts/desktop.ts) rebuilds the main process and restarts Electron when its code changes. Vite handles renderer updates.
+- The [main process](src/index.ts) creates a sandboxed window with context isolation and Node integration disabled in the renderer.
+- The window blocks new windows and navigation to other origins. Closing the last window quits the app.
+
+For a startup error, check the [ports and server log](../../packages/runtime/README.md#configuration).
+When switching between development and built output, stop the launcher
+that owns the old server.

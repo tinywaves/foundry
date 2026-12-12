@@ -1,0 +1,13 @@
+import process from 'node:process';
+import { fork } from 'node:child_process';
+import { startWeb } from './web';
+
+const mode = process.argv[2];
+const url = await startWeb(undefined, mode === 'all');
+if (mode === 'desktop' || mode === 'all') {
+  const desktop = fork(new URL('desktop.ts', import.meta.url), [], {
+    execArgv: ['--import', 'tsx'],
+    env: { ...process.env, FOUNDRY_DEV_WEB_PORT: new URL(url).port },
+  });
+  desktop.once('exit', (code) => process.exit(code ?? 1));
+}

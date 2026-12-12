@@ -1,0 +1,22 @@
+{
+  "name": "@foundry/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@foundry/contracts": "workspace:*",
+    "better-sqlite3": "catalog:database",
+    "drizzle-orm": "catalog:database"
+  },
+  "description": "Foundry business services",
+  "devDependencies": {
+    "@types/better-sqlite3": "catalog:database",
+    "drizzle-kit": "catalog:database"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate"
+  }
+}

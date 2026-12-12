@@ -1,0 +1,34 @@
+{
+  "name": "@foundry/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "start": "vite preview"
+  },
+  "devDependencies": {
+    "@stylexjs/unplugin": "catalog:ui",
+    "@types/react": "catalog:react",
+    "@types/react-dom": "catalog:react",
+    "unplugin": "^2.3.11",
+    "vite": "catalog:build",
+    "vitest-browser-react": "catalog:test"
+  },
+  "dependencies": {
+    "@astryxdesign/core": "catalog:ui",
+    "@astryxdesign/theme-neutral": "catalog:ui",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@foundry/client": "workspace:*",
+    "@foundry/contracts": "workspace:*",
+    "@heroicons/react": "2.2.0",
+    "@stylexjs/stylex": "catalog:ui",
+    "@tanstack/react-query": "5.108.7",
+    "lucide-react": "1.91.0",
+    "react": "catalog:react",
+    "react-dom": "catalog:react",
+    "react-router": "8.5.4"
+  },
+  "description": "Foundry Web UI"
+}

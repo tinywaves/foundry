@@ -1,0 +1,80 @@
+# Foundry CLI
+
+[Foundry](../../README.md) · [Settings reference](../../packages/contracts/README.md#appearance-settings) · [Server lifecycle](../../packages/runtime/README.md#server-lifecycle)
+
+Use the CLI to launch the Web UI, probe a running server, or manage settings
+from a terminal or an agent. Run the examples from the repository root.
+
+## Discover commands
+
+Both commands work offline. The first prints the command catalog, including
+setting keys, choices, and defaults. The second prints the JSON Schema for
+a settings change.
+
+```sh
+pnpm dev:cli --llms
+pnpm dev:cli settings --schema
+```
+
+## Commands
+
+Prefix these commands with `pnpm dev:cli` to run from source. Use
+`pnpm start:cli` after building. Pass `--port <number>` to select the API
+port for one invocation.
+
+| Command | Behavior |
+| --- | --- |
+| `web [--no-open]` | Start or reuse Web and print the URL. Use `--no-open` to skip opening a browser. |
+| `ping` | Check a running server's identity and API version without starting one. |
+| `settings list` | List all settings with their effective values. |
+| `settings get <key>` | Read one setting. |
+| `settings set <key> <value>` | Save a value and notify connected windows if the record changes. |
+| `settings reset <key>` | Clear the saved value and return the default. |
+
+Settings commands reuse a running server or start one for the duration of
+the command. The saved values persist after that process exits.
+
+```sh
+pnpm dev:cli settings list --json
+pnpm dev:cli settings set workspace.appearance.typography.mono-font jetbrains-mono --json
+pnpm dev:cli settings get workspace.appearance.typography.mono-font --json
+pnpm dev:cli settings reset workspace.appearance.typography.mono-font --json
+```
+
+## JSON output
+
+Use `--json` with `ping` and `settings`. For scripts that parse stdout, invoke
+the built entry point directly. Run `pnpm build` first and keep a server
+running for this probe.
+
+```sh
+node apps/cli/dist/index.mjs ping --json
+```
+
+On success, the CLI exits with status `0` and wraps the result in `data`.
+
+```json
+{"data":{"service":"foundry","status":"ok","apiVersion":1}}
+```
+
+On failure, the CLI exits with status `1`. Branch on `error.code` and use
+`error.message` for diagnostics. For example, an invalid color theme returns
+the following error.
+
+```json
+{"error":{"code":"INVALID_SETTING","message":"Expected one of: system, light, dark"}}
+```
+
+If `ping` reports `PING_FAILED`, check the [API port](../../packages/runtime/README.md#configuration)
+and confirm that the server is running. A successful `settings list` alone
+does not tell you whether a long-lived server exists.
+
+## Build and extend the CLI
+
+`pnpm build:cli` produces `apps/cli/dist/index.mjs`. To start a server on
+demand, build Server too. The `web` command also needs the Web build.
+
+Register each Citty command in [command.ts](src/command.ts). Keep handlers
+in [commands](src/commands) and shared options, output, and errors in
+[lib](src/lib). Update the [command catalog](src/lib/discovery.ts) and the
+[CLI tests](../../tests/cli.test.ts) when you add a command.

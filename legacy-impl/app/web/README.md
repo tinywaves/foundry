@@ -18,8 +18,8 @@ required name and Markdown content fields, backed by the local Monaco editor. Se
 Settings uses the shared full-screen layout. Each full-screen route declares its
 `handle.backTo` target; Settings returns to Dashboard.
 
-Settings includes Appearance, Language & Region, and Advanced. Categories use
-`#/settings?panel=appearance`, `#/settings?panel=language-region`, and
+Settings defaults to Language & Region. Categories use
+`#/settings?panel=language-region` and
 `#/settings?panel=advanced`. The selected category survives reload and supports
 browser back/forward. See [Settings implementation](../../docs/settings.md).
 

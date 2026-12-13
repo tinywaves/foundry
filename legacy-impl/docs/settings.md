@@ -23,15 +23,14 @@ The category is URL state owned by `SettingsPage`:
 
 | Hash route | Category |
 | --- | --- |
-| `#/settings` or an unrecognized `panel` | Appearance |
-| `#/settings?panel=appearance` | Appearance |
+| `#/settings` or an unrecognized `panel` | Language & Region |
 | `#/settings?panel=language-region` | Language & Region |
 | `#/settings?panel=advanced` | Advanced |
 
 Category changes push history entries and preserve other search parameters
 and location state.
-Browser back/forward therefore also traverses category changes. The default
-Appearance category applies within Settings, not to the application's root route.
+Browser back/forward therefore also traverses category changes. The application
+root still opens Dashboard.
 
 ## Data ownership and synchronization
 
@@ -53,9 +52,9 @@ coalesced with a short debounce and published through the existing event hub.
 The watcher starts with the server and closes when the server closes. CLI
 settings actions use feature services directly and do not start a server or watcher.
 
-`SettingsProvider` applies resolved theme and language to the document. System
-theme changes are subscribed through `useSyncExternalStore`. Timezone labels use
-the selected UI language; persisted values use the shared timezone enum.
+`SettingsProvider` applies the selected language to the document and follows
+the system color scheme through `useSyncExternalStore`. Timezone labels use
+the selected UI language. Persisted values use the shared timezone enum.
 
 ## CLI and API representations
 
@@ -64,7 +63,6 @@ API and persisted settings keep the same preferences nested under `workspace`. `
 
 | CLI key | API response field | PATCH field |
 | --- | --- | --- |
-| `color-theme` | `workspace.appearance["color-theme"]` | `theme` |
 | `language` | `workspace["language-region"].language` | `language` |
 | `time-zone` | `workspace["language-region"]["time-zone"]` | `timezone` |
 | `time-format` | `workspace["language-region"]["time-format"]` | `timeFormat` |
@@ -85,7 +83,7 @@ from reads, writes, export, and import. The persisted settings object contains
 
 - Export and Import call the separate data-export and data-import features. The
   current dataset contains normalized settings; the pipeline is not restricted
-  to the four fields exposed by CLI get/set.
+  to the three editable preferences exposed by CLI get/set.
 - Config Folder shows the server's absolute configuration directory in monospace.
   Copy uses the browser clipboard; Open asks the backend to open that directory.
 - Download Skill uses the existing `/api/settings/skill-copy` GET/POST routes.

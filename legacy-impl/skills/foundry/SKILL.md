@@ -16,7 +16,7 @@ Use this Skill when the user wants to:
 - List, read, create, edit Skill metadata and files, delete, or assign Skills.
 - Make ChatGPT or Claude Code follow selected instructions.
 - Reorder, enable, disable, or reapply an agent's instruction set.
-- Read or change appearance, language, time zone, or time format.
+- Read or change language, time zone, or time format.
 - Export or replace Foundry data with an encrypted backup.
 - Open Foundry's data folder or install this Skill for other agents.
 - Start the local Web UI for visual inspection.
@@ -158,7 +158,6 @@ foundry agents instructions enable chatgpt
 
 ```bash
 foundry settings get
-foundry settings set color-theme dark
 foundry settings set language zh-CN
 ```
 

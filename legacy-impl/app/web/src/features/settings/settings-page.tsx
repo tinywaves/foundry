@@ -1,4 +1,4 @@
-import { LanguagesIcon, MenuIcon, PaintbrushIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { LanguagesIcon, MenuIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
@@ -19,7 +19,6 @@ import { ConfigFolderItem } from './sections/advanced/config-folder-item';
 import { DownloadSkillItem } from './sections/advanced/download-skill-item';
 import { ExportItem } from './sections/advanced/export-item';
 import { ImportItem } from './sections/advanced/import-item';
-import { ColorThemeItem } from './sections/appearance/color-theme-item';
 import { LanguageItem } from './sections/language-region/language-item';
 import { TimeFormatItem } from './sections/language-region/time-format-item';
 import { TimeZoneItem } from './sections/language-region/time-zone-item';
@@ -28,7 +27,7 @@ import { useSettings } from './state/use-settings';
 import type { TranslationKey } from '@/i18n/resources';
 import type { LucideIcon } from 'lucide-react';
 
-type SettingsSection = 'appearance' | 'language-region' | 'advanced';
+type SettingsSection = 'language-region' | 'advanced';
 
 const settingsSections: Array<{
   id: SettingsSection;
@@ -36,12 +35,6 @@ const settingsSections: Array<{
   ariaKey: TranslationKey;
   icon: LucideIcon;
 }> = [
-  {
-    id: 'appearance',
-    labelKey: 'settings.appearance',
-    ariaKey: 'settings.appearanceAria',
-    icon: PaintbrushIcon,
-  },
   {
     id: 'language-region',
     labelKey: 'settings.languageRegion',
@@ -60,8 +53,8 @@ export function SettingsPage() {
   const { t } = useTranslation();
   const { state } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeSection = settingsSections.find(({ id }) => id === searchParams.get('panel'))?.id
-    ?? settingsSections[0].id;
+  const active = settingsSections.find(({ id }) => id === searchParams.get('panel'))
+    ?? settingsSections[0];
   const setActiveSection = (section: SettingsSection) => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
@@ -71,23 +64,15 @@ export function SettingsPage() {
   };
   const {
     settings,
-    theme,
     language,
     timeFormat,
     timeZone,
     isLoading,
     isUpdating,
-    setTheme,
     setLanguage,
     setTimeFormat,
     setTimeZone,
   } = useSettings();
-  const activeSectionAria = settingsSections.find(
-    (section) => section.id === activeSection,
-  )?.ariaKey ?? 'settings.appearanceAria';
-  const activeSectionLabel = settingsSections.find(
-    (section) => section.id === activeSection,
-  )?.labelKey ?? 'settings.appearance';
 
   return (
     <div
@@ -103,13 +88,13 @@ export function SettingsPage() {
         "
       >
         <SettingsNavigation
-          activeSection={activeSection}
+          activeSection={active.id}
           onSectionChange={setActiveSection}
         />
       </aside>
 
       <section
-        aria-label={t(activeSectionAria)}
+        aria-label={t(active.ariaKey)}
         className="min-h-0 overflow-y-auto p-4"
       >
         <div
@@ -141,7 +126,7 @@ export function SettingsPage() {
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{t('settings.workspace')}</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
-                  value={activeSection}
+                  value={active.id}
                   onValueChange={(value) => {
                     const section = settingsSections.find(({ id }) => id === value);
                     if (section) {
@@ -160,7 +145,7 @@ export function SettingsPage() {
             </DropdownMenuContent>
           </DropdownMenu>
           <span className="min-w-0 truncate text-sm font-medium">
-            {t(activeSectionLabel)}
+            {t(active.labelKey)}
           </span>
         </div>
 
@@ -175,23 +160,10 @@ export function SettingsPage() {
               "
             >
               <Skeleton className="h-4 w-24" />
-              <div className="flex items-center gap-6">
-                <Skeleton className="h-4 w-16" />
-                <Skeleton className="h-4 w-10" />
-                <Skeleton className="h-4 w-10" />
-              </div>
+              <Skeleton className="h-8 w-52" />
             </div>
           )}
-          {!isLoading && activeSection === 'appearance' && (
-            <ColorThemeItem
-              value={theme}
-              onValueChange={(nextTheme) => {
-                setTheme(nextTheme);
-              }}
-              disabled={isUpdating || !settings}
-            />
-          )}
-          {!isLoading && activeSection === 'language-region' && (
+          {!isLoading && active.id === 'language-region' && (
             <div className="divide-y">
               <LanguageItem
                 value={language}
@@ -216,7 +188,7 @@ export function SettingsPage() {
               />
             </div>
           )}
-          {!isLoading && activeSection === 'advanced' && (
+          {!isLoading && active.id === 'advanced' && (
             <div className="divide-y">
               <ExportItem disabled={isUpdating || !settings} />
               <ImportItem disabled={isUpdating || !settings} />

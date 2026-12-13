@@ -61,8 +61,10 @@ it('navigates by URL and applies persisted values to the dialog', async () => {
     .toBe('/favicon-dark.png');
   expect(setTheme).toHaveBeenLastCalledWith('dark', false);
   expect(save).toHaveBeenCalledWith({ key: colorTheme, value: 'dark' });
-  const body = page.getByText('Weekly digest');
-  const code = page.getByText('foundry ping --json');
+  const body = page.getByText('Check your connection');
+  const code = page.getByRole('code');
+  await expect.element(code).toHaveTextContent('foundry ping --json');
+  await expect.element(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
   expect(getComputedStyle(body.element()).fontFamily).toContain('system-ui');
   expect(getComputedStyle(code.element()).fontFamily).toContain('ui-monospace');
   await page.getByRole('combobox', { name: 'Interface font' }).click();

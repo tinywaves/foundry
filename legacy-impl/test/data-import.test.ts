@@ -33,7 +33,7 @@ it('imports in one request, fully replaces current data, and preserves data on a
   const source = openFoundryStorage(path.join(directory, 'source'));
   const target = openFoundryStorage(path.join(directory, 'target'));
   try {
-    updateSettings({ theme: 'dark', language: 'zh-CN', timezone: 'UTC', timeFormat: 'HH:mm:ss' }, source);
+    updateSettings({ language: 'zh-CN', timezone: 'UTC', timeFormat: 'HH:mm:ss' }, source);
     const expected = source.readSettings();
     const exported = await createApiApp(source).request('/api/data-export', {
       method: 'POST',
@@ -86,7 +86,7 @@ it('round-trips instructions and agent assignments without rewriting external ag
   const target = openFoundryStorage(path.join(directory, 'target'));
   try {
     updateSettings(
-      { theme: 'dark', language: 'zh-CN', timezone: 'UTC' },
+      { language: 'zh-CN', timezone: 'UTC' },
       source,
     );
     const sourceInstructions = new InstructionsService(source);
@@ -182,8 +182,8 @@ it('lets independent tabs import backups and keeps the last successful import', 
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-last-write-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    const firstSettings = normalizeSettings({ workspace: { appearance: { 'color-theme': 'dark' } } });
-    const secondSettings = normalizeSettings({ workspace: { appearance: { 'color-theme': 'light' } } });
+    const firstSettings = normalizeSettings({ workspace: { 'language-region': { language: 'zh-CN' } } });
+    const secondSettings = normalizeSettings({ workspace: { 'language-region': { language: 'ja-JP' } } });
     const firstBackup = await makeBackup(directory, { settings: firstSettings });
     const secondBackup = await makeBackup(directory, { settings: secondSettings });
     const app = createApiApp(storage);
@@ -205,8 +205,8 @@ it('accepts simultaneous independent imports and applies each replacement atomic
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-concurrent-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    const first = normalizeSettings({ workspace: { appearance: { 'color-theme': 'dark' } } });
-    const second = normalizeSettings({ workspace: { appearance: { 'color-theme': 'light' } } });
+    const first = normalizeSettings({ workspace: { 'language-region': { language: 'zh-CN' } } });
+    const second = normalizeSettings({ workspace: { 'language-region': { language: 'ja-JP' } } });
     const firstBackup = await makeBackup(directory, { settings: first });
     const secondBackup = await makeBackup(directory, { settings: second });
     const app = createApiApp(storage);
@@ -226,7 +226,7 @@ it('does not report a committed import as failed when a change listener throws',
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
-    const settings = normalizeSettings({ workspace: { appearance: { 'color-theme': 'dark' } } });
+    const settings = normalizeSettings({ workspace: { 'language-region': { language: 'zh-CN' } } });
     const backup = await makeBackup(directory, { settings });
     const eventHub = new FoundryEventHub();
     eventHub.subscribe(() => {
@@ -263,7 +263,7 @@ it('returns success after recovering an already committed import journal', async
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   const originalWrite = storageFiles.writeJsonAtomic;
   try {
-    const settings = normalizeSettings({ workspace: { appearance: { 'color-theme': 'dark' } } });
+    const settings = normalizeSettings({ workspace: { 'language-region': { language: 'zh-CN' } } });
     const backup = await makeBackup(directory, { settings });
     let hasFailedWrite = false;
     const failingWrite = vi.spyOn(storageFiles, 'writeJsonAtomic').mockImplementation((file, value) => {
@@ -294,7 +294,7 @@ it('does not report a successful import as failed if temporary upload cleanup fa
   const retained: string[] = [];
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
-    const settings = normalizeSettings({ workspace: { appearance: { 'color-theme': 'dark' } } });
+    const settings = normalizeSettings({ workspace: { 'language-region': { language: 'zh-CN' } } });
     const backup = await makeBackup(directory, { settings });
     const failingCleanup = vi.spyOn(filePromises, 'rm').mockImplementation(async (target, options) => {
       if (typeof target === 'string' && path.basename(target).startsWith('foundry-import-upload-')) {
@@ -328,7 +328,7 @@ it('normalizes partial or invalid backup settings before replacing current data'
     const app = createApiApp(storage);
     for (const settings of [
       {},
-      { workspace: { appearance: { 'color-theme': 'unknown' } }, arbitrary: true },
+      { workspace: { 'language-region': { language: 'unknown' } }, arbitrary: true },
       { features: { library: { unsupported: true }, agent: { provider: 'retained-provider' } } },
     ]) {
       const archive = await makeBackup(directory, { settings, futureField: [] }, { appVersion: null, createdAt: null });
@@ -336,7 +336,7 @@ it('normalizes partial or invalid backup settings before replacing current data'
       const stored = await readFile(path.join(storage.path, 'settings.json'), 'utf8');
       expect(JSON.parse(stored)).toEqual(normalizeSettings(settings));
       expect(Object.keys(storage.readSettings())).toEqual(['workspace']);
-      expect(storage.readSettings().workspace.appearance['color-theme']).toBe('system');
+      expect(storage.readSettings().workspace['language-region'].language).toBe('system');
     }
   } finally {
     storage.close();

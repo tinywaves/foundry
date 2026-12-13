@@ -2,20 +2,19 @@
 
 ## Overview
 
-Foundry settings control the appearance and regional behavior of the Web UI,
-and expose the location of Foundry's runtime data. The CLI exposes four
-editable preference keys plus a read-only configuration-folder key:
+Foundry settings control the Web UI language, time zone, and time format.
+The CLI exposes the location of Foundry's runtime data along with three
+editable preferences.
 
 | Key | Meaning |
 | --- | --- |
-| `color-theme` | Web UI color theme |
 | `language` | Web UI language |
 | `time-zone` | Time zone used by the Web UI |
 | `time-format` | Date/time display pattern |
 | `config-folder` | Read-only absolute path to Foundry's data folder |
 
 The CLI view is not a raw dump of `settings.json`. The file stores these
-preferences under `workspace`; the CLI presents the four editable keys as a flat
+preferences under `workspace`; the CLI presents the three editable keys as a flat
 view and adds the read-only configuration-folder path.
 
 Use this reference for preference changes, opening the data folder, and
@@ -26,7 +25,7 @@ import.
 
 Use `foundry settings` when the user asks to:
 
-- Read the current theme, language, time zone, or time format.
+- Read the current language, time zone, or time format.
 - Change one of those preferences.
 - Find or open Foundry's configuration/data folder.
 - Install or refresh this Skill for other agents.
@@ -47,7 +46,6 @@ The result is a flat JSON object:
 
 ```json
 {
-  "color-theme": "system",
   "language": "system",
   "time-zone": "America/Los_Angeles",
   "time-format": "YYYY-MM-DD HH:mm:ss",
@@ -58,7 +56,7 @@ The result is a flat JSON object:
 Read one value:
 
 ```bash
-foundry settings get color-theme
+foundry settings get language
 foundry settings get config-folder
 ```
 
@@ -74,30 +72,27 @@ foundry settings set <key> <value>
 ```
 
 ```bash
-foundry settings set color-theme dark
 foundry settings set language zh-CN
 foundry settings set time-zone Asia/Shanghai
 foundry settings set time-format "YYYY-MM-DD HH:mm:ss"
 ```
 
-Quote values containing spaces. The response is:
+Quote values containing spaces. The language command returns the following result.
 
 ```json
-{ "key": "color-theme", "value": "dark" }
+{ "key": "language", "value": "zh-CN" }
 ```
 
 ### Allowed values
 
 | Key | Allowed values |
 | --- | --- |
-| `color-theme` | `system`, `light`, `dark` |
 | `language` | `system`, `en-US`, `zh-CN`, `zh-TW`, `ja-JP` |
 | `time-zone` | `America/Los_Angeles`, `America/New_York`, `Asia/Shanghai`, `Asia/Taipei`, `Asia/Tokyo`, `UTC` |
 | `time-format` | `YYYY-MM-DD HH:mm:ss`, `YYYY-MM-DD`, `YYYY/MM/DD HH:mm:ss`, `DD/MM/YYYY HH:mm:ss`, `MM/DD/YYYY hh:mm:ss A`, `HH:mm:ss` |
 
 `system` language uses the operating system locale with an `en-US` fallback.
-`system` theme follows the operating system appearance. Run
-`foundry settings set --help` to confirm the installed version's values.
+Run `foundry settings set --help` to confirm the installed version's values.
 
 ### Validation and errors
 
@@ -139,11 +134,10 @@ Settings deep links:
 
 | Panel | URL |
 | --- | --- |
-| Appearance | `#/settings?panel=appearance` |
 | Language and region | `#/settings?panel=language-region` |
 | Advanced | `#/settings?panel=advanced` |
 
-Omitted or invalid panels show Appearance. The application root opens
+Omitted or invalid panels show Language & Region. The application root opens
 Dashboard. Settings and [Instructions](instructions.md) are the implemented Web
 features; other main navigation pages remain placeholders. The Settings
 full-screen back button returns one browser history entry.

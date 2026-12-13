@@ -26,9 +26,9 @@ it('streams repeated external settings replacements and releases the watcher on 
   })();
   try {
     await vi.waitFor(() => expect(events).toContain('event: ready'));
-    updateSettings({ theme: 'dark' }, external);
+    updateSettings({ language: 'zh-CN' }, external);
     await vi.waitFor(() => expect(events).toContain('"type":"settings.changed"'));
-    expect(storage.readSettings().workspace.appearance['color-theme']).toBe('dark');
+    expect(storage.readSettings().workspace['language-region'].language).toBe('zh-CN');
     events = '';
     updateSettings({ language: 'ja-JP', timezone: 'Asia/Tokyo' }, external);
     await vi.waitFor(() => expect(events).toContain('"type":"settings.changed"'));

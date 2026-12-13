@@ -19,7 +19,7 @@ it('starts with default JSON data without importing old files', async () => {
     const sqlitePath = path.join(directory, 'foundry.sqlite');
     await writeFile(sqlitePath, 'old SQLite data is not opened');
     const storage = openFoundryStorage(directory);
-    expect(storage.readSettings().workspace.appearance['color-theme']).toBe('system');
+    expect(storage.readSettings().workspace['language-region'].language).toBe('system');
     expect(storage.all('providers')).toEqual([]);
     const providerData = JSON.parse(await readFile(path.join(directory, 'providers.json'), 'utf8'));
     expect(providerData).toEqual([]);
@@ -38,12 +38,12 @@ it('reads external file changes on the next request without reopening storage', 
   try {
     const app = createApiApp(storage);
     const initialResponse = await app.request('/api/settings');
-    expect(await initialResponse.json()).toMatchObject({ workspace: { appearance: { 'color-theme': 'system' } } });
+    expect(await initialResponse.json()).toMatchObject({ workspace: { 'language-region': { language: 'system' } } });
     const settings = storage.readSettings();
-    settings.workspace.appearance['color-theme'] = 'dark';
+    settings.workspace['language-region'].language = 'zh-CN';
     await writeFile(path.join(directory, 'settings.json'), JSON.stringify(settings));
     const updatedResponse = await app.request('/api/settings');
-    expect(await updatedResponse.json()).toMatchObject({ workspace: { appearance: { 'color-theme': 'dark' } } });
+    expect(await updatedResponse.json()).toMatchObject({ workspace: { 'language-region': { language: 'zh-CN' } } });
 
     const providers = new ProviderRepository(storage);
     const saved = providers.save({ name: 'Before', protocol: 'openai-responses', baseURL: 'https://example.test/v1', apiKey: '', customModels: [] });
@@ -66,14 +66,14 @@ it('keeps separate handles consistent and rolls back a failed transaction', asyn
   const storage = openFoundryStorage(directory);
   const other = openFoundryStorage(storage.path);
   try {
-    updateSettings({ theme: 'dark' }, storage);
+    updateSettings({ timezone: 'UTC' }, storage);
     updateSettings({ language: 'zh-CN' }, other);
-    expect(storage.readSettings().workspace).toMatchObject({ 'appearance': { 'color-theme': 'dark' }, 'language-region': { language: 'zh-CN' } });
+    expect(storage.readSettings().workspace).toMatchObject({ 'language-region': { 'language': 'zh-CN', 'time-zone': 'UTC' } });
     expect(() => storage.transaction(() => {
-      updateSettings({ theme: 'light', language: 'ja-JP' }, storage);
+      updateSettings({ timezone: 'Asia/Tokyo', language: 'ja-JP' }, storage);
       throw new Error('abort');
     })).toThrow('abort');
-    expect(other.readSettings().workspace).toMatchObject({ 'appearance': { 'color-theme': 'dark' }, 'language-region': { language: 'zh-CN' } });
+    expect(other.readSettings().workspace).toMatchObject({ 'language-region': { 'language': 'zh-CN', 'time-zone': 'UTC' } });
     expect(existsSync(path.join(directory, 'foundry.sqlite'))).toBe(false);
     const files = JSON.parse(await readFile(path.join(storage.path, 'settings.json'), 'utf8')) as unknown;
     expect(files).toEqual(storage.readSettings());
@@ -174,8 +174,8 @@ it.each([false, true])('recovers a dead-process lock (interrupted recovery: %s)'
       await writeFile(path.join(recoveryPath, 'owner.json'), JSON.stringify({ pid: 2_147_483_647 }));
     }
     const reopened = openFoundryStorage(storePath);
-    updateSettings({ theme: 'dark' }, reopened);
-    expect(reopened.readSettings().workspace.appearance['color-theme']).toBe('dark');
+    updateSettings({ language: 'zh-CN' }, reopened);
+    expect(reopened.readSettings().workspace['language-region'].language).toBe('zh-CN');
     expect(existsSync(path.join(storePath, '.lock'))).toBe(false);
     reopened.close();
   } finally {
@@ -186,12 +186,12 @@ it('completes an interrupted committed file transaction before reads', async () 
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-recovery-'));
   const storage = openFoundryStorage(directory);
   const settings = storage.readSettings();
-  settings.workspace.appearance['color-theme'] = 'dark';
+  settings.workspace['language-region'].language = 'zh-CN';
   storage.close();
   try {
     await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes: [{ file: 'settings.json', value: settings }] }));
     const reopened = openFoundryStorage(directory);
-    expect(reopened.readSettings().workspace.appearance['color-theme']).toBe('dark');
+    expect(reopened.readSettings().workspace['language-region'].language).toBe('zh-CN');
     expect(existsSync(path.join(reopened.path, '.transaction.json'))).toBe(false);
     reopened.close();
   } finally {
@@ -202,7 +202,7 @@ it('recovers committed records from a retired collection before reading current 
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-retired-recovery-'));
   const storage = openFoundryStorage(directory);
   const settings = storage.readSettings();
-  settings.workspace.appearance['color-theme'] = 'dark';
+  settings.workspace['language-region'].language = 'zh-CN';
   storage.close();
   const recordHash = createHash('sha256').update('record').digest('hex');
   const file = path.join('retired-records', `${recordHash}.json`);
@@ -213,7 +213,7 @@ it('recovers committed records from a retired collection before reading current 
     ] }));
     const reopened = openFoundryStorage(directory);
     try {
-      expect(reopened.readSettings().workspace.appearance['color-theme']).toBe('dark');
+      expect(reopened.readSettings().workspace['language-region'].language).toBe('zh-CN');
       const recovered = await readFile(path.join(directory, file), 'utf8');
       expect(JSON.parse(recovered)).toEqual({ id: 'record', committed: true });
       expect(existsSync(path.join(directory, '.transaction.json'))).toBe(false);

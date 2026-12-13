@@ -13,7 +13,6 @@ import { SkillDetailPage } from './features/skills/skill-detail-page';
 import { AgentSkillDetailPage } from './features/skills/agent-skill-detail-page';
 import { SettingsPage } from './features/settings/settings-page';
 import { SettingsProvider } from './features/settings/state/settings-provider';
-import { useSettings } from './features/settings/state/use-settings';
 import { queryClient } from './lib/query-client';
 
 function EmptyPage() {
@@ -81,21 +80,11 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <SettingsProvider>
-          <AppContent />
+          <RouterProvider router={router} />
+          <Toaster position="top-center" />
         </SettingsProvider>
       </TooltipProvider>
     </QueryClientProvider>
-  );
-}
-
-function AppContent() {
-  const { theme } = useSettings();
-
-  return (
-    <>
-      <RouterProvider router={router} />
-      <Toaster theme={theme} position="top-center" />
-    </>
   );
 }
 

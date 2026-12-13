@@ -20,7 +20,7 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-data-export-test-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    updateSettings({ theme: 'dark', language: 'zh-CN' }, storage);
+    updateSettings({ language: 'zh-CN' }, storage);
     new ProviderRepository(storage).save({
       name: 'Excluded provider',
       protocol: 'openai-responses',
@@ -165,7 +165,7 @@ it('exports settings according to the same normalization rules as import and run
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-export-normalized-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   const settings = {
-    workspace: { appearance: { 'color-theme': 'custom' } },
+    workspace: { 'language-region': { language: 'custom' } },
     features: {
       library: { unsupported: true },
       agent: { provider: 'retained-provider' },
@@ -174,7 +174,7 @@ it('exports settings according to the same normalization rules as import and run
   };
   try {
     await writeFile(path.join(storage.path, 'settings.json'), JSON.stringify(settings));
-    expect(storage.readSettings().workspace.appearance['color-theme']).toBe('system');
+    expect(storage.readSettings().workspace['language-region'].language).toBe('system');
     const response = await createApiApp(storage).request('/api/data-export', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

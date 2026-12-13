@@ -40,7 +40,7 @@ it('uses JSON error envelopes for API routes', async () => {
       const errorResponse = await app.request('/api/settings', {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ theme: 'dark' }),
+        body: JSON.stringify({ language: 'zh-CN' }),
       });
       expect(errorResponse.status).toBe(500);
       expect(errorResponse.headers.get('content-type')).toContain('application/json');

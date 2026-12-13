@@ -11,10 +11,10 @@ The current Web UI implements Instructions, Skills, and Settings. The CLI expose
 supports creating, editing, deleting, and listing Markdown instruction files
 from the Web UI or CLI, and the Web page and CLI assign them to ChatGPT and
 Claude Code.
-Settings covers appearance, language and region, and Advanced actions, including
+Settings covers Language & Region and Advanced actions, including
 encrypted backups and bundled Skill installation. The main layout and sidebar
 remain available, with placeholder routes for features not implemented yet. The
-root route opens Dashboard; opening Settings without a category shows Appearance.
+root route opens Dashboard. Settings opens Language & Region by default.
 
 Skills supports manual creation, metadata editing, and deletion from the list,
 with file navigation and a Monaco editor for Skill files on its detail page. The creation CLI action is
@@ -81,8 +81,7 @@ does not build implicitly.
 
 ```bash
 foundry settings get
-foundry settings get color-theme
-foundry settings set color-theme dark
+foundry settings get language
 foundry settings set language zh-CN
 foundry settings set time-zone Asia/Shanghai
 foundry settings set time-format "YYYY-MM-DD HH:mm:ss"
@@ -90,7 +89,7 @@ foundry settings get config-folder
 foundry settings config-folder open
 ```
 
-`get` returns a flat JSON object containing the four editable settings and the
+`get` returns a flat JSON object containing the three editable settings and the
 read-only `config-folder`. `get <key>` returns a JSON string, and
 `set <key> <value>` returns `{ "key": "...", "value": "..." }`. Invalid values
 are rejected. Use `foundry settings set --help` or the
@@ -102,12 +101,11 @@ nonzero exit code. Help, version, and Web startup output are human-readable.
 Web clients receive settings changes from other tabs and CLI processes while
 the server is running. Settings categories can be opened directly:
 
-- `#/settings?panel=appearance`
 - `#/settings?panel=language-region`
 - `#/settings?panel=advanced`
 
-Omitted or invalid `panel` values select Appearance. Timezone names are localized;
-the stored values remain IANA timezone identifiers. The full-screen Settings back
+Omitted or invalid `panel` values select Language & Region. Localized timezone
+names use IANA timezone identifiers for storage. The full-screen Settings back
 button returns one step through browser history.
 
 ## Instructions

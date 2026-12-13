@@ -77,7 +77,7 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
   app.route(
     '/api/data-import',
     createDataImportRoutes(options.dataImportService ?? new DataImportService(storage), () => {
-      options.eventHub?.publish(SETTINGS_CHANGED_EVENT, { fields: ['theme', 'language', 'timeFormat', 'timezone'] });
+      options.eventHub?.publish(SETTINGS_CHANGED_EVENT, { fields: ['language', 'timeFormat', 'timezone'] });
     }),
   );
   app.route(

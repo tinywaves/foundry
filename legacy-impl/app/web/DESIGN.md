@@ -36,8 +36,7 @@ expanded, `3rem` collapsed, and an `18rem` mobile sheet below `768px`.
 Settings uses the shared full-screen layout with a back button and title. Each
 full-screen page route declares an explicit `handle.backTo` target; Settings
 returns to Dashboard rather than relying on browser history. Root and unknown
-routes open Dashboard. A missing Settings category defaults to Appearance; it
-does not change the app's root destination.
+routes open Dashboard. Settings defaults to Language & Region.
 
 ## Instructions
 
@@ -79,14 +78,13 @@ Markdown source before saving.
 
 Use a `260px` category column with the existing content host. Below `680px`,
 replace the category column with the dropdown category picker. Controls stack
-below labels at that breakpoint. Categories remain Appearance, Language &
-Region, and Advanced, with selection represented by the `panel` query parameter.
+below labels at that breakpoint. The `panel` query parameter selects
+Language & Region or Advanced.
 Navigation hover, selected, and keyboard focus states must be distinguishable.
 
-Appearance uses System, Light, and Dark radio options. Language & Region uses
-selects for language, timezone, and time format. Timezone names are localized;
-the values remain shared timezone identifiers. System theme follows OS changes.
-Theme and UI language apply throughout the app, including the shell and toasts.
+Language & Region uses selects for language, timezone, and time format.
+Timezone names are localized and use shared timezone identifiers. The shell
+and toasts follow the system color scheme and the selected UI language.
 
 Advanced contains Export, Import, Config Folder, and Download Skill. Paths are
 selectable monospace text and wrap at narrow widths. Config Folder copy shows

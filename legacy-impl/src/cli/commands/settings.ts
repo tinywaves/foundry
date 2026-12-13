@@ -1,5 +1,5 @@
 import { defineCommand } from 'citty';
-import { LANGUAGE_MODES, THEME_MODES, TIME_FORMATS, TIME_ZONES } from '@dhzh/foundry-shared';
+import { LANGUAGE_MODES, TIME_FORMATS, TIME_ZONES } from '@dhzh/foundry-shared';
 import type { SettingsPayload } from '@dhzh/foundry-shared';
 import { parseSettingsPatch } from '../../features/settings/contracts';
 import { parseBundledSkillCopyInput } from '../../features/settings/skill-copy-contracts';
@@ -7,7 +7,6 @@ import { CliInputError, runCliAction } from '../shared';
 import { exportCommand, importBackup } from './backups';
 
 const editableSettings = {
-  'color-theme': { field: 'theme', values: THEME_MODES },
   'language': { field: 'language', values: LANGUAGE_MODES },
   'time-zone': { field: 'timezone', values: TIME_ZONES },
   'time-format': { field: 'timeFormat', values: TIME_FORMATS },
@@ -20,7 +19,6 @@ const valuesHelp = Object.entries(editableSettings)
 
 function selectSettings(settings: SettingsPayload) {
   return {
-    'color-theme': settings.workspace.appearance['color-theme'],
     ...settings.workspace['language-region'],
     'config-folder': settings.configFolder,
   };

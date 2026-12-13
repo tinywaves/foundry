@@ -17,16 +17,15 @@ function getSystemTheme() {
 
 export function SettingsProvider({ children }: PropsWithChildren) {
   useSettingsRealtime();
-  const { theme, language } = useSettings();
+  const { language } = useSettings();
   const systemTheme = useSyncExternalStore(subscribeSystemTheme, getSystemTheme);
-  const resolvedTheme = theme === 'system' ? systemTheme : theme;
   const resolvedLanguage = language === 'system' ? getSystemLanguage() : language;
 
   useLayoutEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('dark', resolvedTheme === 'dark');
-    root.style.colorScheme = resolvedTheme;
-  }, [resolvedTheme]);
+    root.classList.toggle('dark', systemTheme === 'dark');
+    root.style.colorScheme = systemTheme;
+  }, [systemTheme]);
 
   useLayoutEffect(() => {
     void i18n.changeLanguage(resolvedLanguage);

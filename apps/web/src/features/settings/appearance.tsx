@@ -1,5 +1,6 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
+import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import { Selector, SelectorOption } from '@astryxdesign/core/Selector';
 import type { SelectorOptionData } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
@@ -101,9 +102,9 @@ export function AppearancePanel() {
           detail={(
             <Card padding={3} width="100%">
               <VStack gap={1}>
-                <Text type="label">Weekly digest</Text>
+                <Text type="label">Check your connection</Text>
                 <Text type="supporting" color="secondary">
-                  Eight threads moved while you were away, and three are waiting on you.
+                  Run the command below to see if the local Foundry server is running.
                 </Text>
               </VStack>
             </Card>
@@ -115,9 +116,7 @@ export function AppearancePanel() {
           description="Code and terminal output."
           control={selector(monospaceFont, 'Monospace font')}
           detail={(
-            <Card padding={3} width="100%">
-              <Text type="code">foundry ping --json</Text>
-            </Card>
+            <CodeBlock code="foundry ping --json" language="shell" hasLanguageLabel={false} width="100%" />
           )}
         />
       </SettingsCard>

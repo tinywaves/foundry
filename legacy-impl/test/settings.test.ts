@@ -78,7 +78,7 @@ it('returns and persists only supported workspace settings', async () => {
   const app = createApiApp(storage);
   try {
     await writeFile(join(directory, 'settings.json'), JSON.stringify({
-      ...settings,
+      workspace: { ...settings.workspace, unsupported: true },
       features: {
         library: { unsupported: true },
         agent: { provider: 'retained-provider' },
@@ -86,18 +86,20 @@ it('returns and persists only supported workspace settings', async () => {
     }));
     const response = await app.request('/api/settings');
     const payload = await response.json() as SettingsPayload;
+    expect(Object.keys(payload.workspace)).toEqual(['language-region']);
     expect(Object.keys(payload).toSorted((left, right) => left.localeCompare(right))).toEqual(['configFolder', 'workspace']);
 
     const updated = await app.request('/api/settings', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ theme: 'dark' }),
+      body: JSON.stringify({ language: 'zh-CN' }),
     });
     expect(updated.status).toBe(200);
     const stored = JSON.parse(await readFile(join(directory, 'settings.json'), 'utf8')) as unknown;
     expect(stored).toEqual({
-      ...settings,
-      workspace: { ...settings.workspace, appearance: { 'color-theme': 'dark' } },
+      workspace: {
+        'language-region': { ...settings.workspace['language-region'], language: 'zh-CN' },
+      },
     });
   } finally {
     storage.close();
@@ -120,20 +122,20 @@ it('persists workspace settings and publishes changes', async () => {
     const initialResponse = await app.request('/api/settings');
     expect(initialResponse.status).toBe(200);
     const initial = await initialResponse.json() as SettingsPayload;
-    expect(initial.workspace.appearance['color-theme']).toBe('system');
+    expect(initial.workspace['language-region'].language).toBe('system');
     expect(Object.keys(initial).toSorted((left, right) => left.localeCompare(right))).toEqual(['configFolder', 'workspace']);
 
     const updateResponse = await app.request('/api/settings', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        theme: 'dark',
         language: 'zh-CN',
+        timezone: 'UTC',
       }),
     });
     expect(updateResponse.status).toBe(200);
     const updated = await updateResponse.json() as SettingsPayload;
-    expect(updated.workspace.appearance['color-theme']).toBe('dark');
+    expect(updated.workspace['language-region']['time-zone']).toBe('UTC');
     expect(updated.workspace['language-region'].language).toBe('zh-CN');
     expect(Object.keys(updated).toSorted((left, right) => left.localeCompare(right))).toEqual(['configFolder', 'workspace']);
     const settingsFile = await readFile(join(database.path, 'settings.json'), 'utf8');
@@ -141,7 +143,7 @@ it('persists workspace settings and publishes changes', async () => {
     expect(events).toEqual(expect.arrayContaining([
       expect.objectContaining({
         type: SETTINGS_CHANGED_EVENT,
-        data: { fields: ['theme', 'language'] },
+        data: { fields: ['language', 'timezone'] },
       }),
     ]));
 

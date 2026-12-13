@@ -98,7 +98,7 @@ foundry instructions list
 foundry agents instructions list
 ```
 
-Confirm the expected theme, language, time zone, and time format. If the import
+Confirm the expected language, time zone, and time format. If the import
 was initiated from the Web UI, the page reloads without the hash route and the
 normal root route opens Dashboard.
 

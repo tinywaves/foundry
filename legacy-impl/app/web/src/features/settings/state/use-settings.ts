@@ -43,7 +43,6 @@ export function useSettings() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: settingsQueryKey }),
   });
   const settings = query.data ?? null;
-  const theme = settings?.workspace.appearance['color-theme'] ?? 'system';
   const language = settings?.workspace['language-region'].language ?? 'system';
   const timeFormat = settings?.workspace['language-region']['time-format'] ?? 'YYYY-MM-DD HH:mm:ss';
   const timeZone = settings?.workspace['language-region']['time-zone'] ?? 'America/Los_Angeles';
@@ -57,17 +56,11 @@ export function useSettings() {
 
   return {
     settings,
-    theme,
     language,
     timeFormat,
     timeZone,
     isLoading: query.isPending,
     isUpdating,
-    setTheme: (next: typeof theme) => {
-      if (next !== theme) {
-        update({ theme: next });
-      }
-    },
     setLanguage: (next: typeof language) => {
       if (next !== language) {
         update({ language: next });
@@ -87,12 +80,10 @@ export function useSettings() {
 }
 
 function applyOptimisticPatch(settings: SettingsPayload, patch: SettingsPatch): SettingsPayload {
-  const workspace = settings.workspace;
-  const region = workspace['language-region'];
+  const region = settings.workspace['language-region'];
   return {
     ...settings,
     workspace: {
-      'appearance': { 'color-theme': patch.theme ?? workspace.appearance['color-theme'] },
       'language-region': {
         'language': patch.language ?? region.language,
         'time-format': patch.timeFormat ?? region['time-format'],
@@ -103,9 +94,6 @@ function applyOptimisticPatch(settings: SettingsPayload, patch: SettingsPatch): 
 }
 
 function getUpdateErrorKey(patch: SettingsPatch): TranslationKey {
-  if (patch.theme !== undefined) {
-    return 'settings.errors.theme';
-  }
   if (patch.language !== undefined) {
     return 'settings.errors.language';
   }

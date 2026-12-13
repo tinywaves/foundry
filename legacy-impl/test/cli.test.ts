@@ -75,18 +75,17 @@ it('reads and sets only the current settings keys', async () => {
   stubHome(directory);
   try {
     expect(await runJsonCommand(['settings', 'get'])).toEqual({
-      'color-theme': 'system',
       'language': 'system',
       'time-zone': 'America/Los_Angeles',
       'time-format': 'YYYY-MM-DD HH:mm:ss',
       'config-folder': join(directory, '.foundry'),
     });
-    for (const [key, value] of [['color-theme', 'dark'], ['language', 'zh-CN'], ['time-zone', 'Asia/Shanghai'], ['time-format', 'HH:mm:ss']]) {
+    for (const [key, value] of [['language', 'zh-CN'], ['time-zone', 'Asia/Shanghai'], ['time-format', 'HH:mm:ss']]) {
       expect(await runJsonCommand(['settings', 'set', key, value])).toEqual({ key, value });
       expect(await runJsonCommand(['settings', 'get', key])).toBe(value);
     }
-    const stored = JSON.parse(await readFile(join(directory, '.foundry', 'settings.json'), 'utf8')) as { workspace: { appearance: { 'color-theme': string } } };
-    expect(stored.workspace.appearance['color-theme']).toBe('dark');
+    const stored = JSON.parse(await readFile(join(directory, '.foundry', 'settings.json'), 'utf8')) as { workspace: { 'language-region': { language: string } } };
+    expect(stored.workspace['language-region'].language).toBe('zh-CN');
     expect(await runJsonCommand(['settings', 'get', 'config-folder'])).toBe(join(directory, '.foundry'));
   } finally {
     vi.unstubAllEnvs();
@@ -108,7 +107,7 @@ it('rejects unknown keys, read-only settings and invalid values without writing'
       [['settings', 'get', 'unknown-setting'], 'UNKNOWN_SETTING', 'Available keys'],
       [['settings', 'set', 'unknown-setting', 'value'], 'UNKNOWN_SETTING', 'Editable keys'],
       [['settings', 'set', 'config-folder', '/tmp'], 'READ_ONLY_SETTING', 'read-only'],
-      [['settings', 'set', 'color-theme', 'invalid'], 'INVALID_SETTINGS_INPUT', 'system | light | dark'],
+      [['settings', 'set', 'language', 'invalid'], 'INVALID_SETTINGS_INPUT', 'system | en-US | zh-CN | zh-TW | ja-JP'],
     ] as const) {
       errors.length = 0;
       process.exitCode = undefined;
@@ -118,7 +117,7 @@ it('rejects unknown keys, read-only settings and invalid values without writing'
     }
     expect(log).not.toHaveBeenCalled();
     const settings = await readFile(join(directory, '.foundry', 'settings.json'), 'utf8');
-    expect(settings).toContain('"color-theme": "system"');
+    expect(settings).toContain('"language": "system"');
   } finally {
     log.mockRestore();
     error.mockRestore();
@@ -1137,7 +1136,7 @@ it('exports and imports a backup through the CLI', async () => {
   vi.stubEnv('FOUNDRY_PASSPHRASE', 'cli backup passphrase');
 
   try {
-    await runJsonCommand(['settings', 'set', 'color-theme', 'dark']);
+    await runJsonCommand(['settings', 'set', 'time-zone', 'UTC']);
     await runJsonCommand(['settings', 'set', 'language', 'zh-CN']);
     const instruction = await runJsonCommand(['instructions', 'new', '--name', 'Backup instruction', '--content', '# CLI backup']) as { id: string };
     await runJsonCommand(['agents', 'instructions', 'assign', 'chatgpt', '--instructions', instruction.id]);
@@ -1159,7 +1158,7 @@ it('exports and imports a backup through the CLI', async () => {
     const backupStat = await stat(backupPath);
     expect(backupStat.mode & 0o777).toBe(0o600);
 
-    await runJsonCommand(['settings', 'set', 'color-theme', 'light']);
+    await runJsonCommand(['settings', 'set', 'time-zone', 'Asia/Tokyo']);
     await runJsonCommand(['settings', 'set', 'language', 'en-US']);
     const imported = await runJsonCommand([
       'settings',
@@ -1168,7 +1167,7 @@ it('exports and imports a backup through the CLI', async () => {
     ]) as { status: string };
     expect(imported).toEqual({ status: 'imported' });
     expect(await runJsonCommand(['settings', 'get'])).toMatchObject({
-      'color-theme': 'dark',
+      'time-zone': 'UTC',
       'language': 'zh-CN',
     });
     expect(await readFile(agentFile, 'utf8')).toBe(originalDocument);

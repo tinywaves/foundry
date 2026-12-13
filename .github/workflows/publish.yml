@@ -86,6 +86,9 @@ jobs:
       - run: pnpm pack:desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify macOS app signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose dist/installers/mac*/Foundry.app
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.os }}

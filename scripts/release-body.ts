@@ -44,6 +44,8 @@ ${rows.join('\n')}
 
 [SHA256 checksums](${download}/SHA256SUMS)
 
+**macOS** builds are ad hoc signed and lack Apple notarization. If macOS cannot verify the developer, check the DMG checksum above and follow the [first launch instructions](${homepage}/blob/${tag}/README.md#desktop-code-signing).
+
 ### CLI
 
 \`\`\`sh

@@ -50,6 +50,7 @@ await build({
     asar: false,
     npmRebuild: false,
     mac: {
+      identity: '-',
       icon: macIcon(),
       target: 'dmg',
       category: 'public.app-category.developer-tools',

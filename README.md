@@ -76,12 +76,16 @@ to change ports or run a second instance.
 
 ### Desktop code signing
 
-Early desktop builds are planned to ship without a Developer ID signature
-or notarization on macOS and without a publisher signature on Windows.
-Your operating system may warn you or block the app from opening.
 Only download installers from [Foundry releases](https://github.com/tinywaves/foundry/releases).
-If you need a signed build, use the source setup above until signed installers
-are available.
+Check the installer's SHA-256 hash against the release's `SHA256SUMS` file.
+
+macOS builds use an ad hoc signature without Developer ID or Apple notarization.
+If macOS cannot verify the developer on first launch, open **System Settings →
+Privacy & Security** and choose **Open Anyway** for Foundry if available.
+If macOS reports that the app is damaged, stop and check the download.
+
+Windows builds lack a publisher signature, so Windows may warn you or block
+the app from opening.
 
 ## Packages
 

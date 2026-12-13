@@ -14,6 +14,7 @@
 - Read [the architecture](docs/architecture.md) before changing module boundaries.
 - Reply in Simplified Chinese. Write repository content, identifiers, UI text, logs, tests and commit messages in English.
 - Confirm cross-module refactors, new dependencies, data contracts, business flow changes and destructive operations first. Commit, publish or push only on explicit request.
+- Before any change, including fixes, refactors and removals, trace its impact end to end across contracts, Core, persistence and migrations, API, client, CLI (including discovery), Web, Desktop and live updates. Update and verify each affected path, including its tests and documentation. Leave unaffected paths unchanged.
 - Keep each CLI command in commands/, shared helpers in lib/, HTTP routes in routes/, and domain services and repositories in packages/core/src/biz/. Shared infrastructure goes in infra/. Never access SQLite from the CLI or renderer.
 - Start a business feature with contracts. Wire Core, API, client, CLI and Web to the same behavior. Use structured CLI errors, nonzero failure exits and JSON output. Invalidate live clients after committed writes.
 - Use Astryx defaults and the existing templates. Preserve URL navigation, keyboard access and narrow layouts. Keep user settings independent of presentation labels.

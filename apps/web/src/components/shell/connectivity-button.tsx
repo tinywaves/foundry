@@ -1,6 +1,6 @@
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
-import { client } from './app/client';
+import { client } from '../../app/client';
 import { useState } from 'react';
 
 export function ConnectivityButton() {

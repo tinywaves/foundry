@@ -22,6 +22,13 @@
 - Run servers and CLI integration tests with a fresh temporary FOUNDRY_HOME, isolated HOME and unused ports. Never move, reset, import or migrate real user data during development. Preserve existing ~/.foundry resources and agent symlinks.
 - Run pnpm lint, pnpm typecheck, pnpm test, pnpm test:browser for Web changes, pnpm build and git diff --check. Exercise affected Web states in a real browser. Report checks and limitations accurately.
 
+## Web component organization
+
+- Keep shared UI in `apps/web/src/components/` and feature-specific UI in `apps/web/src/features/`. Keep shell layout, navigation and title bar behavior together in `components/shell/`.
+- Split components by responsibility. Keep the parent entry point focused on composition and place private child components alongside it.
+- Use kebab-case for component files and directories. Keep a single-file component flat, such as `account-section.tsx`, with short StyleX definitions in the same file.
+- When a component needs multiple files, create a directory named after it and use `index.tsx` as its entry point. Extract long StyleX definitions to `index.stylex.ts` in that directory. For example, pair `navigation/index.tsx` with `navigation/index.stylex.ts`.
+
 ## Dependency versions
 
 - Use `workspace:*` for internal `@foundry/*` packages.

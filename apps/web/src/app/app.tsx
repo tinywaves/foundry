@@ -10,7 +10,7 @@ import { Favicon } from './favicon';
 import { useSettings, settingsQuery } from '../features/settings/state';
 import { SettingsDialog } from '../features/settings/dialog';
 import { panelPath } from '../features/settings/panels';
-import ShellSideNav from '../shell';
+import Shell from '../components/shell';
 
 export function App() {
   const { value } = useSettings();
@@ -34,7 +34,7 @@ export function App() {
       <DesktopTheme isSystem={color === 'system'} />
       <Favicon />
       <LayerProvider>
-        <ShellSideNav />
+        <Shell />
         <Routes>
           <Route path="/" element={null} />
           <Route path="/settings/:module/:panel" element={<SettingsDialog />} />

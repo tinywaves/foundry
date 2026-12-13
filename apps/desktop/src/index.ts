@@ -27,6 +27,10 @@ async function start() {
   }
   const window = new BrowserWindow({
     icon,
+    ...(process.platform === 'darwin' && {
+      titleBarStyle: 'hidden',
+      trafficLightPosition: { x: 14, y: 17 },
+    }),
     width: 1200,
     height: 800,
     webPreferences: {

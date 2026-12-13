@@ -1,0 +1,42 @@
+html[data-titlebar='hidden'] {
+  /* Native window controls are 16px high with a 16px inset on each side. */
+  --titlebar-height: 48px;
+
+  .titlebar-toggle {
+    position: fixed;
+    top: 0;
+    left: 86px;
+    height: var(--titlebar-height);
+    display: flex;
+    align-items: center;
+    z-index: 1;
+  }
+
+  .astryx-app-shell:has(.titlebar-toggle) .shell-content {
+    padding-block-start: var(--titlebar-height);
+  }
+
+  .shell-heading {
+    display: none;
+  }
+
+  nav.astryx-side-nav {
+    padding-block-start: calc(var(--titlebar-height) - var(--spacing-2));
+  }
+
+  nav.astryx-side-nav .shell-account {
+    padding-block-end: 0;
+  }
+
+  #root::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: var(--titlebar-height);
+    app-region: drag;
+  }
+
+  :is(a, button, input, select, textarea, [role='button']) {
+    app-region: no-drag;
+  }
+}

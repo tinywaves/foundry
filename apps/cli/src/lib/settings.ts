@@ -19,7 +19,7 @@ export function settingsRunner(devEntry?: URL) {
   type SettingsClient = ReturnType<typeof createClient>['settings'];
   return async (
     args: { port?: string; json?: boolean },
-    action: (client: SettingsClient) => Promise<Setting | Setting[]>,
+    action: (client: SettingsClient) => Promise<Setting | Setting[] | string[]>,
   ) => {
     let child;
     try {
@@ -27,7 +27,9 @@ export function settingsRunner(devEntry?: URL) {
       child = await ensureServer(url, devEntry);
       const result = await action(createClient(url).settings);
       const rows = Array.isArray(result) ? result : [result];
-      output(result, args.json, rows.map((item) => `${item.key} = ${item.value}`).join('\n'));
+      output(result, args.json, rows.map((item) =>
+        (typeof item === 'string' ? item : `${item.key} = ${item.value}`),
+      ).join('\n'));
     } catch (error) {
       failure(error, args.json, 'SETTINGS_FAILED');
     } finally {

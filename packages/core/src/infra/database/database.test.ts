@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import SQLite from 'better-sqlite3';
-import { expect, it } from 'vitest';
-import { monoFont, settingAddress } from '@foundry/contracts';
+import { assert, expect, it } from 'vitest';
+import { monospaceFont, settingAddress } from '@foundry/contracts';
 import { temporaryDatabase } from '../../../../../tests/fixture';
 import { createCore } from '../../create-core';
 
@@ -12,7 +12,8 @@ it(
     onTestFinished(dispose);
     const core = await createCore(options);
     const before = Date.now();
-    const saved = core.settings.set({ key: monoFont, value: 'ibm-plex-mono' });
+    const saved = await core.settings.set({ key: monospaceFont, value: 'system' });
+    assert.isNotNull(saved);
     core.close();
 
     const reopened = await createCore(options);
@@ -22,22 +23,23 @@ it(
       reopened.close();
     });
     expect(db.pragma('journal_mode', { simple: true })).toBe('wal');
-    expect(reopened.settings.get(monoFont)).toEqual(saved);
+    expect(reopened.settings.get(monospaceFont)).toEqual(saved);
     const select = db.prepare('SELECT * FROM settings');
     expect(saved.updatedAt).toBeGreaterThanOrEqual(before);
     expect(saved.updatedAt).toBeLessThanOrEqual(Date.now());
     expect(select.all()).toEqual([{
-      ...settingAddress(monoFont),
+      ...settingAddress(monospaceFont),
       value: saved.value,
       created_at: saved.updatedAt,
       updated_at: saved.updatedAt,
       deleted_at: null,
     }]);
-    reopened.settings.reset(monoFont);
+    reopened.settings.reset(monospaceFont);
     expect(select.get()).toMatchObject({ deleted_at: expect.any(Number) });
-    const next = reopened.settings.set({ key: monoFont, value: 'jetbrains-mono' });
+    const next = await reopened.settings.set({ key: monospaceFont, value: 'system' });
+    assert.isNotNull(next);
     expect(select.all()).toEqual([{
-      ...settingAddress(monoFont),
+      ...settingAddress(monospaceFont),
       value: next.value,
       created_at: saved.updatedAt,
       updated_at: next.updatedAt,

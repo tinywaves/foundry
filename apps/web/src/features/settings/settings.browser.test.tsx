@@ -1,15 +1,14 @@
-import '@astryxdesign/theme-neutral/fonts.css';
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import '@astryxdesign/theme-neutral/theme.css';
 import '../../app/fonts.css';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { Setting } from '@foundry/contracts';
-import { colorTheme, settingKey, monoFont } from '@foundry/contracts';
+import { colorTheme, settingKey, interfaceFont, monospaceFont } from '@foundry/contracts';
 import { App } from '../../app/app';
 import { client, queryClient } from '../../app/client';
 
@@ -25,6 +24,10 @@ async function mount(path = appearance) {
   );
   return router;
 }
+
+beforeEach(() => {
+  vi.spyOn(client.settings, 'fonts').mockResolvedValue(['Example Sans', 'Example Mono']);
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -58,11 +61,29 @@ it('navigates by URL and applies persisted values to the dialog', async () => {
     .toBe('/favicon-dark.png');
   expect(setTheme).toHaveBeenLastCalledWith('dark', false);
   expect(save).toHaveBeenCalledWith({ key: colorTheme, value: 'dark' });
-  await page.getByRole('combobox', { name: 'Mono font' }).click();
-  await page.getByRole('option', { name: 'JetBrains Mono' }).click();
+  const body = page.getByText('Weekly digest');
   const code = page.getByText('foundry ping --json');
-  await expect.poll(() => getComputedStyle(code.element()).fontFamily).toContain('JetBrains Mono');
-  expect(save).toHaveBeenCalledWith({ key: monoFont, value: 'jetbrains-mono' });
+  expect(getComputedStyle(body.element()).fontFamily).toContain('system-ui');
+  expect(getComputedStyle(code.element()).fontFamily).toContain('ui-monospace');
+  await page.getByRole('combobox', { name: 'Interface font' }).click();
+  const systemLabel = page.getByRole('option', { name: 'System' }).getByText('System');
+  const sansLabel = page.getByRole('option', { name: 'Example Sans' }).getByText('Example Sans');
+  await expect.element(systemLabel).toBeVisible();
+  expect(getComputedStyle(systemLabel.element()).fontFamily).toContain('system-ui');
+  expect(getComputedStyle(sansLabel.element()).fontFamily).toContain('Example Sans');
+  await page.getByRole('option', { name: 'Example Mono' }).click();
+  await expect.poll(() => getComputedStyle(body.element()).fontFamily).toContain('Example Mono');
+  expect(save).toHaveBeenCalledWith({ key: interfaceFont, value: 'Example Mono' });
+  expect(getComputedStyle(code.element()).fontFamily).toContain('ui-monospace');
+  await page.getByRole('combobox', { name: 'Monospace font' }).click();
+  await expect.element(systemLabel).toBeVisible();
+  expect(getComputedStyle(systemLabel.element()).fontFamily).toContain('ui-monospace');
+  expect(getComputedStyle(sansLabel.element()).fontFamily).toContain('Example Sans');
+  await page.getByRole('option', { name: 'Example Sans' }).click();
+  await expect.poll(() => getComputedStyle(code.element()).fontFamily).toContain('Example Sans');
+  expect(save).toHaveBeenCalledWith({ key: monospaceFont, value: 'Example Sans' });
+  const selected = page.getByRole('combobox', { name: 'Monospace font' }).getByText('Example Sans');
+  expect(getComputedStyle(selected.element()).fontFamily).toContain('Example Sans');
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   expect(router.state.location.pathname).toBe('/');
 });
@@ -96,4 +117,20 @@ it('keeps the last saved choice when a pending write fails', async () => {
   await expect.element(page.getByRole('checkbox', { name: 'Dark' })).toBeEnabled();
   expect(document.head.querySelector('link[rel="icon"][type="image/png"]')?.getAttribute('href'))
     .toBe('/favicon-light.png');
+});
+
+it('keeps System available when font discovery fails or returns no fonts', async () => {
+  vi.spyOn(client.settings, 'list').mockResolvedValue([]);
+  const fonts = Promise.withResolvers<string[]>();
+  vi.spyOn(client.settings, 'fonts').mockReturnValueOnce(fonts.promise).mockResolvedValue([]);
+  await mount();
+  const selector = page.getByRole('combobox', { name: 'Interface font' });
+  await expect.element(selector).toBeDisabled();
+  fonts.reject(new Error('Discovery failed'));
+  await expect.element(page.getByText('Could not load installed fonts.')).toBeVisible();
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+  await selector.click();
+  await expect.element(page.getByRole('option', { name: 'System' })).toBeVisible();
+  expect(page.getByRole('option').all()).toHaveLength(1);
 });

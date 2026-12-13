@@ -5,6 +5,7 @@ export const manifest = {
     'web [--no-open]',
     'ping',
     'settings list',
+    'settings fonts',
     'settings get <key>',
     'settings set <key> <value>',
     'settings reset <key>',
@@ -25,7 +26,9 @@ export function settingSchema() {
         key: { const: key },
         value: {
           type: 'string',
-          enum: definitions[key].choices,
+          ...('choices' in definitions[key]
+            ? { enum: definitions[key].choices }
+            : { minLength: 1, description: 'Use system or a family from foundry settings fonts.' }),
           default: definitions[key].defaultValue,
         },
       },

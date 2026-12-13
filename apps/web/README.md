@@ -29,8 +29,14 @@ development. Each settings panel has a bookmarkable `/settings/:module/:panel`
 URL. React Router keeps the active panel in sync with browser history.
 
 - **Color theme** follows your operating system or uses a fixed light or dark theme.
-- **Interface font** controls the UI text. Choose **Monospace** to use the selected mono font throughout the app.
-- **Mono font** controls code text. The preview shows the current choice.
+- **Interface font** controls menus, labels, headings, and other UI text.
+- **Monospace font** controls code and terminal text.
+
+Both selectors offer **System** and the same list of installed font families.
+Each name previews its own font in the list and after selection.
+You can choose any family for either role. **System** lets the platform pick
+the UI or monospace font. If a saved font is unavailable, text falls back to
+the system font and the selector marks the saved family as unavailable.
 
 Changes save immediately. If a write fails, the panel keeps the saved
 selection and displays an error. Other windows refresh their settings

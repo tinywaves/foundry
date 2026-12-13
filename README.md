@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="apps/desktop/assets/icons/mac-dark.png">
+  <img src="apps/desktop/assets/icons/mac-light.png" alt="Foundry icon" align="right" width="112" height="112">
+</picture>
+
 # Foundry
 
 A local-first agentic development environment built for humans and AI agents.
@@ -7,11 +12,6 @@ A local-first agentic development environment built for humans and AI agents.
 Foundry's desktop app, browser UI, and CLI share one local server. An agent
 can discover commands, change a setting, and read back the result as JSON.
 You see the change in every connected window without a reload.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/appearance-dark.png">
-  <img src="docs/images/appearance-light.png" alt="Foundry Appearance settings with color theme, interface font, and mono font controls" width="100%">
-</picture>
 
 > **Early development.** You can test the local connection and customize
 > Appearance. The sidebar conversations and other settings panels are

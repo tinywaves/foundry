@@ -24,6 +24,8 @@ import { useSettingsSearch } from './use-settings-search';
 import type { SettingsSearch } from './use-settings-search';
 import { AppearancePanel } from './appearance';
 
+const dialogHeight = 'min(800px, calc(100dvh - 2 * var(--dialog-block-margin, 1rem)))';
+
 const styles = stylex.create({
   sideNav: {
     flexShrink: 0,
@@ -41,9 +43,6 @@ const styles = stylex.create({
     display: 'flex',
     backgroundColor: 'var(--color-background-surface)',
     borderRadius: 'var(--radius-element)',
-  },
-  shell: {
-    height: 'min(800px, calc(100dvh - 2rem))',
   },
 });
 function SettingsPanelBody({ panel }: { panel: PanelId }) {
@@ -282,11 +281,11 @@ export function SettingsDialog() {
       }}
       purpose="form"
       width={1120}
-      maxHeight="min(800px, calc(100dvh - 2rem))"
+      maxHeight={dialogHeight}
       padding={0}
       aria-labelledby={titleId}
     >
-      <VStack xstyle={styles.shell}>
+      <VStack height={dialogHeight}>
         {isNarrow
           ? <SettingsNarrowShell {...props} onClose={close} />
           : (

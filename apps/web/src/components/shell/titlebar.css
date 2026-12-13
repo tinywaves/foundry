@@ -21,6 +21,10 @@ nav.astryx-side-nav .shell-account {
 }
 
 html[data-titlebar='hidden'] {
+  #root {
+    --dialog-block-margin: var(--titlebar-height);
+  }
+
   .titlebar-toggle {
     left: 86px;
   }

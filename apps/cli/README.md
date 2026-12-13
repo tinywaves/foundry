@@ -29,6 +29,7 @@ port for one invocation.
 | `web [--no-open]` | Start or reuse Web and print the URL. Use `--no-open` to skip opening a browser. |
 | `ping` | Check a running server's identity and API version without starting one. |
 | `settings list` | List all settings with their effective values. |
+| `settings fonts` | List installed font families for both font settings. |
 | `settings get <key>` | Read one setting. |
 | `settings set <key> <value>` | Save a value and notify connected windows if the record changes. |
 | `settings reset <key>` | Clear the saved value and return the default. |
@@ -36,11 +37,16 @@ port for one invocation.
 Settings commands reuse a running server or start one for the duration of
 the command. The saved values persist after that process exits.
 
+Use `system` for the platform default or pass an exact family name from
+`settings fonts`. Quote names containing spaces. The example assumes
+the machine has Arial installed.
+
 ```sh
 pnpm dev:cli settings list --json
-pnpm dev:cli settings set workspace.appearance.typography.mono-font jetbrains-mono --json
-pnpm dev:cli settings get workspace.appearance.typography.mono-font --json
-pnpm dev:cli settings reset workspace.appearance.typography.mono-font --json
+pnpm dev:cli settings fonts --json
+pnpm dev:cli settings set workspace.appearance.typography.monospace-font Arial --json
+pnpm dev:cli settings get workspace.appearance.typography.monospace-font --json
+pnpm dev:cli settings reset workspace.appearance.typography.monospace-font --json
 ```
 
 ## JSON output

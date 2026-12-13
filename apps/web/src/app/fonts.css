@@ -1,21 +1,6 @@
-@import '@fontsource/jetbrains-mono/latin-400.css';
-@import '@fontsource/ibm-plex-mono/latin-400.css';
-
-html[data-mono-font='jetbrains-mono'],
-html[data-mono-font='jetbrains-mono'] [data-astryx-theme] {
-  --font-family-code: 'JetBrains Mono', monospace;
-}
-html[data-mono-font='ibm-plex-mono'],
-html[data-mono-font='ibm-plex-mono'] [data-astryx-theme] {
-  --font-family-code: 'IBM Plex Mono', monospace;
-}
-html[data-interface-font='serif'],
-html[data-interface-font='serif'] [data-astryx-theme] {
-  --font-family-body: Georgia, 'Times New Roman', serif;
+html,
+html [data-astryx-theme] {
+  --font-family-body: var(--interface-font, system-ui);
   --font-family-heading: var(--font-family-body);
-}
-html[data-interface-font='mono'],
-html[data-interface-font='mono'] [data-astryx-theme] {
-  --font-family-body: var(--font-family-code);
-  --font-family-heading: var(--font-family-code);
+  --font-family-code: var(--monospace-font, monospace);
 }

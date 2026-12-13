@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { Route, Routes, Navigate } from 'react-router';
-import { colorTheme, interfaceFont, monoFont } from '@foundry/contracts';
+import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
 import { LayerProvider } from '@astryxdesign/core/Layer';
 import { Theme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
@@ -8,6 +8,7 @@ import { client, queryClient } from './client';
 import { DesktopTheme } from './desktop-theme';
 import { Favicon } from './favicon';
 import { useSettings, settingsQuery } from '../features/settings/state';
+import { fontFamily } from '../features/settings/font-family';
 import { SettingsDialog } from '../features/settings/dialog';
 import { panelPath } from '../features/settings/panels';
 import Shell from '../components/shell';
@@ -16,14 +17,14 @@ export function App() {
   const { value } = useSettings();
   const color = value(colorTheme);
   const face = value(interfaceFont);
-  const mono = value(monoFont);
+  const mono = value(monospaceFont);
   useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.dataset.interfaceFont = face;
-    root.dataset.monoFont = mono;
+    const { style } = document.documentElement;
+    style.setProperty('--interface-font', fontFamily(interfaceFont, face));
+    style.setProperty('--monospace-font', fontFamily(monospaceFont, mono));
     return () => {
-      delete root.dataset.interfaceFont;
-      delete root.dataset.monoFont;
+      style.removeProperty('--interface-font');
+      style.removeProperty('--monospace-font');
     };
   }, [face, mono]);
   useEffect(() => client.subscribe(() => {

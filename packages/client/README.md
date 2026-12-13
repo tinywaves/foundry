@@ -28,6 +28,7 @@ handles [server startup](../runtime/README.md#server-lifecycle).
 | --- | --- |
 | `ping()` | The validated service identity, status, and API version |
 | `settings.list()` | All effective settings |
+| `settings.fonts()` | Installed font family names for both font settings |
 | `settings.get(key)` | The current setting or its default |
 | `settings.set({ key, value })` | The setting after the write |
 | `settings.reset(key)` | The default with a null timestamp |

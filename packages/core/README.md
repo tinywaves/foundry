@@ -35,6 +35,13 @@ The [service](src/biz/settings/service.ts) validates changes and publishes
 writes a row. Explicitly saving a default creates a record. Resetting it
 removes the saved choice, so a future default change can take effect.
 
+## Local fonts
+
+[Font discovery](src/infra/fonts.ts) reads family names through AppKit on
+macOS, Windows PowerShell and PresentationCore on Windows, or Fontconfig's
+`fc-list` on Linux. Both font settings accept any listed family. Saving
+`system` and resetting a font work even if discovery fails.
+
 ## Database migrations
 
 At startup, [Core checks the migration history](src/infra/database/migrate.ts)

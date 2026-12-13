@@ -35,6 +35,7 @@ The default base URL is `http://127.0.0.1:11111`. Replace `:key` with a
 | --- | --- | --- |
 | GET | `/api/v1/ping` | Service identity, status, and API version |
 | GET | `/api/v1/settings` | All effective settings, including defaults |
+| GET | `/api/v1/settings/fonts` | Sorted, unique font family names installed on the server host |
 | GET | `/api/v1/settings/:key` | One effective setting |
 | PUT | `/api/v1/settings/:key` | Saved setting. Send only `{"value":"dark"}` for the dark theme. |
 | DELETE | `/api/v1/settings/:key` | Default value with `updatedAt: null` |

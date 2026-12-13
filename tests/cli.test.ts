@@ -6,7 +6,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
-import { settingKey } from '../packages/contracts/src';
+import { interfaceFont, monospaceFont, settingKey } from '../packages/contracts/src';
 import { temporaryDatabase } from './fixture';
 
 const execute = promisify(execFile);
@@ -44,13 +44,25 @@ it('discovers commands offline and persists CLI changes across temporary server 
     );
     expect(stdout.trim()).toBe(pkg.version);
   }
-  expect(await cli('settings', '--schema')).toMatchObject({ oneOf: expect.any(Array) });
-  expect(await cli('--llms')).toHaveProperty('commands');
+  const schema = await cli('settings', '--schema');
+  const manifest = await cli('--llms');
+  expect(manifest).toMatchObject({ commands: expect.arrayContaining(['settings fonts']) });
+  for (const key of [interfaceFont, monospaceFont]) {
+    expect(manifest).toMatchObject({ settings: { [key]: { source: 'fonts', defaultValue: 'system' } } });
+    const value = expect.objectContaining({ type: 'string', default: 'system' });
+    const option = expect.objectContaining({ properties: { key: { const: key }, value } });
+    expect(schema).toMatchObject({ oneOf: expect.arrayContaining([option]) });
+  }
   await expect(cli('settings', 'set', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_COMMAND') });
   expect(readdirSync(options.root)).toEqual([]);
   await expect(cli('ping', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('PING_FAILED') });
   expect(await cli('settings', 'set', colorTheme, 'dark', '--json')).toMatchObject({ data: { key: colorTheme, value: 'dark' } });
   expect(await cli('settings', 'get', colorTheme, '--json')).toMatchObject({ data: { key: colorTheme, value: 'dark' } });
+  const fonts = await cli('settings', 'fonts', '--json');
+  expect(fonts).toMatchObject({ data: expect.any(Array) });
+  await expect(cli('settings', 'set', monospaceFont, 'Missing Foundry Test Font', '--json'))
+    .rejects
+    .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
   const list = await cli('settings', 'list', '--json');
   expect(list).toHaveProperty('data.length', settingKey.options.length);
   await expect(cli('settings', 'set', colorTheme, 'invalid', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });

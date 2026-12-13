@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { settingsPath, colorTheme, monoFont, interfaceFont } from '../packages/contracts/src';
+import { settingsPath, colorTheme, monospaceFont, interfaceFont } from '../packages/contracts/src';
+import * as fonts from '../packages/core/src/infra/fonts';
 import { openTestApp } from './fixture';
 
 it('validates settings and publishes only committed changes', async ({ onTestFinished }) => {
@@ -8,7 +9,7 @@ it('validates settings and publishes only committed changes', async ({ onTestFin
   const changed = vi.fn();
   const unsubscribe = core.subscribe(changed);
   const defaults = await app.request(settingsPath);
-  expect(await defaults.json()).toEqual([colorTheme, interfaceFont, monoFont].map((key) => ({ key, value: 'system', updatedAt: null })));
+  expect(await defaults.json()).toEqual([colorTheme, interfaceFont, monospaceFont].map((key) => ({ key, value: 'system', updatedAt: null })));
   const url = `${settingsPath}/${colorTheme}`;
   const put = { method: 'PUT', body: JSON.stringify({ value: 'dark' }) };
   const external = await app.request(url, { ...put, headers: { origin: 'https://example.com' } });
@@ -35,4 +36,36 @@ it('validates settings and publishes only committed changes', async ({ onTestFin
   unsubscribe();
   await app.request(url, put);
   expect(changed).toHaveBeenCalledTimes(2);
+});
+
+it('uses the same installed families for both fonts and accepts system without discovery', async ({ onTestFinished }) => {
+  const families = ['Example Sans', 'Example Mono'];
+  const discovery = vi.spyOn(fonts, 'listFonts').mockResolvedValue(families);
+  onTestFinished(() => discovery.mockRestore());
+  const { app, core, close } = await openTestApp();
+  onTestFinished(close);
+  const changed = vi.fn();
+  core.subscribe(changed);
+  const list = await app.request(`${settingsPath}/fonts`);
+  expect(await list.json()).toEqual(families);
+  const put = (key: string, value: string) => app.request(`${settingsPath}/${key}`, {
+    method: 'PUT',
+    body: JSON.stringify({ value }),
+  });
+  for (const key of [interfaceFont, monospaceFont] as const) {
+    const missing = await put(key, 'Missing');
+    expect(missing.status).toBe(400);
+    expect(core.settings.get(key).value).toBe('system');
+    for (const value of families) {
+      const saved = await put(key, value);
+      expect(await saved.json()).toMatchObject({ key, value });
+    }
+  }
+  expect(changed).toHaveBeenCalledTimes(4);
+  discovery.mockRejectedValue(new Error('Unavailable'));
+  const failed = await app.request(`${settingsPath}/fonts`);
+  expect(failed.status).toBe(500);
+  const system = await put(interfaceFont, 'system');
+  expect(await system.json()).toMatchObject({ value: 'system' });
+  expect(core.settings.reset(monospaceFont)).toMatchObject({ value: 'system', updatedAt: null });
 });

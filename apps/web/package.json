@@ -18,8 +18,6 @@
   "dependencies": {
     "@astryxdesign/core": "catalog:ui",
     "@astryxdesign/theme-neutral": "catalog:ui",
-    "@fontsource/ibm-plex-mono": "5.3.2",
-    "@fontsource/jetbrains-mono": "5.3.1",
     "@foundry/client": "workspace:*",
     "@foundry/contracts": "workspace:*",
     "@heroicons/react": "2.2.0",

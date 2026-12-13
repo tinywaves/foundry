@@ -22,7 +22,7 @@ const SEARCHABLE_SETTINGS = [
     icon: DocumentTextIcon,
   },
   {
-    title: 'Mono font',
+    title: 'Monospace font',
     description: 'Monospace typography for code',
     panel: 'appearance',
     icon: CodeBracketIcon,

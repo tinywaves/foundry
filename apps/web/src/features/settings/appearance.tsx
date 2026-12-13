@@ -1,25 +1,27 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { Selector } from '@astryxdesign/core/Selector';
+import { Selector, SelectorOption } from '@astryxdesign/core/Selector';
+import type { SelectorOptionData } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { CodeBracketIcon, DocumentTextIcon, PaintBrushIcon } from '@heroicons/react/24/outline';
-import { colorTheme, interfaceFont, monoFont, definitions } from '@foundry/contracts';
+import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
 import type { SettingKey } from '@foundry/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { client } from '../../app/client';
+import { fontFamily } from './font-family';
 import { SettingsCard, SettingsRow } from './rows';
 import { ThemeChoiceCards } from './theme-choices';
 import { useSettings, useSaveSetting } from './state';
 
-const labels = {
-  'system': 'System',
-  'serif': 'Serif',
-  'mono': 'Monospace',
-  'jetbrains-mono': 'JetBrains Mono',
-  'ibm-plex-mono': 'IBM Plex Mono',
-};
 export function AppearancePanel() {
   const { query, value } = useSettings();
   const save = useSaveSetting();
+  const fonts = useQuery({
+    queryKey: ['fonts'],
+    queryFn: () => client.settings.fonts(),
+    retry: false,
+  });
   if (query.isPending) {
     return <Text role="status">Loading settings…</Text>;
   }
@@ -36,20 +38,35 @@ export function AppearancePanel() {
       save.mutate({ key, value: next });
     }
   }
-  function selector(key: typeof interfaceFont | typeof monoFont, label: string) {
+  const options = [
+    { value: 'system', label: 'System' },
+    ...(fonts.data ?? []).map((name) => ({ value: name, label: name })),
+  ];
+  function selector(key: typeof interfaceFont | typeof monospaceFont, label: string) {
+    const selected = value(key);
+    const isAvailable = options.some((option) => option.value === selected);
+    function renderFont(option: SelectorOptionData) {
+      return (
+        <SelectorOption
+          label={<span style={{ fontFamily: fontFamily(key, option.value) }}>{option.label}</span>}
+        />
+      );
+    }
     return (
       <Selector
         label={label}
         isLabelHidden
         size="sm"
         width={192}
-        value={value(key)}
-        isDisabled={save.isPending}
+        value={selected}
+        renderOption={renderFont}
+        renderValue={renderFont}
+        isLoading={fonts.isPending}
+        isDisabled={save.isPending || fonts.isPending}
         onChange={(next) => change(key, next)}
-        options={definitions[key].choices.map((option) => ({
-          value: option,
-          label: labels[option],
-        }))}
+        options={isAvailable
+          ? options
+          : [...options, { value: selected, label: `${selected} (unavailable)`, disabled: true }]}
       />
     );
   }
@@ -69,6 +86,12 @@ export function AppearancePanel() {
           )}
         />
       </SettingsCard>
+      {fonts.isError && (
+        <VStack gap={2}>
+          <Text role="alert">Could not load installed fonts.</Text>
+          <Button label="Retry" isLoading={fonts.isFetching} onClick={() => void fonts.refetch()} />
+        </VStack>
+      )}
       <SettingsCard title="Typography">
         <SettingsRow
           title="Interface font"
@@ -87,10 +110,10 @@ export function AppearancePanel() {
           )}
         />
         <SettingsRow
-          title="Mono font"
+          title="Monospace font"
           icon={CodeBracketIcon}
           description="Code and terminal output."
-          control={selector(monoFont, 'Mono font')}
+          control={selector(monospaceFont, 'Monospace font')}
           detail={(
             <Card padding={3} width="100%">
               <Text type="code">foundry ping --json</Text>

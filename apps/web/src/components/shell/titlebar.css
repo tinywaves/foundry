@@ -16,10 +16,6 @@
   padding-block-start: var(--titlebar-height);
 }
 
-nav.astryx-side-nav {
-  padding-block-start: calc(var(--titlebar-height) - var(--spacing-2));
-}
-
 nav.astryx-side-nav .shell-account {
   padding-block-end: 0;
 }

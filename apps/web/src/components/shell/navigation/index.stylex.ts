@@ -19,7 +19,6 @@ export const styles = stylex.create({
     insetBlock: 0,
     left: 0,
     width: 6,
-    padding: 0,
     borderWidth: 0,
     backgroundColor: {
       'default': null,
@@ -27,6 +26,7 @@ export const styles = stylex.create({
     },
   },
   desktopNav: {
+    paddingBlockStart: 'calc(var(--titlebar-height) - var(--spacing-2))',
     boxShadow: 'inset -1px 0 0 var(--color-border)',
   },
   // SideNav adds padding to its pinned regions and the scroll area.

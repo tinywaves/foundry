@@ -48,9 +48,9 @@ it('navigates by URL and applies persisted values to the dialog', async () => {
   await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
   expect(router.state.location.pathname).toBe(appearance);
   expect(setTheme).toHaveBeenLastCalledWith(expect.stringMatching(/^(light|dark)$/), true);
-  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
   await expect.element(page.getByText('No settings available yet.')).toBeVisible();
-  expect(router.state.location.pathname).toBe('/settings/account/profile');
+  expect(router.state.location.pathname).toBe('/settings/workspace/notifications');
   await router.navigate(-1);
   await page.getByText('Dark', { exact: true }).click();
   await expect.element(page.getByRole('checkbox', { name: 'Dark' })).toBeChecked();

@@ -3,19 +3,22 @@
 [Foundry](../../README.md) · [Server](../../apps/server/README.md) · [CLI](../../apps/cli/README.md)
 
 Runtime resolves local paths and manages the server process for the
-launchers. Its [public API](src/index.ts) exports `serverURL`,
-`ensureServer`, and `getPaths`.
+launchers. Development entry points call [configureDevelopment](src/development.ts)
+before resolving the server URL and data directory.
 
 ## Configuration
 
-| Variable | Default | Used for |
+| Variable | Development | Built and installed |
 | --- | --- | --- |
-| `FOUNDRY_PORT` | `11111` | Local API and built Web UI on `127.0.0.1` |
-| `FOUNDRY_WEB_PORT` | `5173` | Vite development server |
-| `FOUNDRY_HOME` | `~/.foundry` | Root directory for local data |
+| `FOUNDRY_PORT` | `11112` (API only) | `11111` (API and Web) |
+| `FOUNDRY_WEB_PORT` | `5173` (Vite) | Unused |
+| `FOUNDRY_HOME` | `~/.foundry-dev` | `~/.foundry` |
 
-To run a second instance, choose two distinct unused ports and a separate
-absolute data directory. Set the same API port in each client terminal.
+Explicit environment variables override these defaults. Development starts
+with its own settings and leaves existing data in `~/.foundry` untouched.
+
+To run a second development instance, choose two distinct unused ports and
+a separate absolute data directory. Set the same API port in each client terminal.
 The CLI accepts `--port` for a single invocation.
 
 Changing `FOUNDRY_HOME` alone can still connect you to the existing server
@@ -41,8 +44,8 @@ at startup.
 3. If the connection is refused, the launcher starts a child process, waits for readiness, and probes it again.
 
 The launcher owns only the child it starts. Keep that launcher open while
-other windows use its server. Stop it before switching between development
-and built output on the same port.
+other windows use its server. Use distinct API ports for development and
+built apps so a built window always has access to its static files.
 
 The [Web launcher](../../scripts/web.ts) also checks that an existing Vite
 server points to the requested API. If the Web port belongs to a different

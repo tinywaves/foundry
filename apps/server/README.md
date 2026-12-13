@@ -12,7 +12,7 @@ Node watches the source and restarts the server on changes. In a second
 terminal, check the connection.
 
 ```sh
-curl http://127.0.0.1:11111/api/v1/ping
+curl http://127.0.0.1:11112/api/v1/ping
 ```
 
 The HTTP API returns the result directly. The [CLI](../cli/README.md#json-output)
@@ -28,7 +28,8 @@ address, build [Web](../web/README.md) too.
 
 ## HTTP API
 
-The default base URL is `http://127.0.0.1:11111`. Replace `:key` with a
+The default base URL is `http://127.0.0.1:11112` in development and
+`http://127.0.0.1:11111` for the built server. Replace `:key` with a
 [setting key](../../packages/contracts/README.md#appearance-settings).
 
 | Method | Path | Result |

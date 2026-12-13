@@ -6,7 +6,7 @@ Foundry is a local-first desktop and browser application with the same operation
 
 | Application | Development | Built output |
 | --- | --- | --- |
-| Server | Watched Node process, loopback API on 11111 | Hono, API and Web static assets |
+| Server | Watched Node process, loopback API on 11112 | Hono, API and Web static assets on 11111 |
 | Web | Vite on 5173, proxies /api including SSE | Static bundle served by Server |
 | Desktop | Watched Electron main process and Vite renderer | Sandboxed Electron window on Server |
 | CLI | Citty commands run through tsx | Node executable |
@@ -26,7 +26,7 @@ Each application builds into its own dist directory. Build dependencies before l
 
 ## Settings and storage
 
-The data home defaults to ~/.foundry. Only the new data, logs, backups and runtime locations belong to this application. Do not import older JSON files, rewrite existing links or scan other resource directories. Run tracked Drizzle migrations on startup before accepting requests. Generate and review SQL with pnpm db:generate. Ship the SQL and journal with Server. Keep released migrations immutable. Back up an existing DB before an upgrade and reject unknown migration history. Never run schema push on a user's database.
+The data home defaults to `~/.foundry-dev` in development and `~/.foundry` in built and installed apps. Only the new data, logs, backups and runtime locations belong to this application. Do not import older JSON files, rewrite existing links or scan other resource directories. Run tracked Drizzle migrations on startup before accepting requests. Generate and review SQL with pnpm db:generate. Ship the SQL and journal with Server. Keep released migrations immutable. Back up an existing DB before an upgrade and reject unknown migration history. Never run schema push on a user's database.
 
 A setting's identity is the composite primary key (module, panel, card, row). Use stable lowercase identifiers independent of display labels. Joined with dots, these form the public setting key. Use `default` for the card segment whenever a setting has no named card. For example, Color theme uses `workspace.appearance.default.color-theme`.
 

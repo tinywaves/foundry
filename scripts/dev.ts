@@ -1,7 +1,9 @@
 import process from 'node:process';
 import { fork } from 'node:child_process';
+import { configureDevelopment } from '../packages/runtime/src';
 import { startWeb } from './web';
 
+configureDevelopment();
 const mode = process.argv[2];
 const url = await startWeb(undefined, mode === 'all');
 if (mode === 'desktop' || mode === 'all') {

@@ -1,6 +1,11 @@
 import stylex from '@stylexjs/unplugin';
 import process from 'node:process';
 import { defineConfig } from 'vite';
+import { developmentPort } from '../../packages/runtime/src/development.ts';
+
+function apiProxy(defaultPort: string) {
+  return { '/api': { target: `http://127.0.0.1:${process.env.FOUNDRY_PORT ?? defaultPort}` } };
+}
 
 export default defineConfig({
   plugins: [stylex.vite({
@@ -16,8 +21,7 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.FOUNDRY_WEB_PORT ?? 5173),
     strictPort: true,
-    proxy: {
-      '/api': { target: `http://127.0.0.1:${process.env.FOUNDRY_PORT ?? 11_111}` },
-    },
+    proxy: apiProxy(developmentPort),
   },
+  preview: { proxy: apiProxy('11111') },
 });

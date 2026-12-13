@@ -22,7 +22,8 @@ pnpm dev:cli settings --schema
 
 Prefix these commands with `pnpm dev:cli` to run from source. Use
 `pnpm start:cli` after building. Pass `--port <number>` to select the API
-port for one invocation.
+port for one invocation. By default, `pnpm dev:cli` connects to the development
+server on `11112`. The built and installed CLI use `11111`.
 
 | Command | Behavior |
 | --- | --- |

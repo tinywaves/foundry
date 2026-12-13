@@ -1,9 +1,43 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { expect, it } from 'vitest';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { expect, it, vi } from 'vitest';
 import { openTestApp } from './fixture';
 import { createClient } from '../packages/client/src';
-import { serverURL } from '../packages/runtime/src';
+import { configureDevelopment, getPaths, serverURL } from '../packages/runtime/src';
+
+it(
+  'isolates development from the built server and data directory by default',
+  ({ onTestFinished }) => {
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    vi.stubEnv('FOUNDRY_PORT', undefined);
+    vi.stubEnv('FOUNDRY_HOME', undefined);
+    expect(serverURL()).toBe('http://127.0.0.1:11111');
+    expect(getPaths().root).toBe(path.join(homedir(), '.foundry'));
+
+    configureDevelopment();
+    expect(serverURL()).toBe('http://127.0.0.1:11112');
+    expect(getPaths().root).toBe(path.join(homedir(), '.foundry-dev'));
+  },
+);
+
+it(
+  'keeps explicit development overrides and gives the CLI port precedence',
+  ({ onTestFinished }) => {
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    vi.stubEnv('FOUNDRY_PORT', '12120');
+    vi.stubEnv('FOUNDRY_HOME', 'custom-home');
+    configureDevelopment();
+    expect(serverURL()).toBe('http://127.0.0.1:12120');
+    expect(serverURL('12121')).toBe('http://127.0.0.1:12121');
+    expect(getPaths().root).toBe(path.resolve('custom-home'));
+  },
+);
 
 it('checks the actual HTTP response through the shared client', async ({ onTestFinished }) => {
   const { app, close } = await openTestApp();

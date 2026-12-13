@@ -69,8 +69,12 @@ own startup requirements and usage.
 `pnpm dev` starts Web and the API directly from source. Use `pnpm dev:all`
 to launch Desktop and Web together. The CLI runs on demand.
 
-To try the built app, stop the development server, run `pnpm build`, then
-run `pnpm start`. Each app builds into its own `apps/<name>/dist` directory.
+Development uses API port `11112` and `~/.foundry-dev`. Installed and built
+apps use `11111` and `~/.foundry`. You can run both at once. Each environment
+has its own settings and live updates.
+
+To try the built app, run `pnpm build`, then `pnpm start`. Each app builds
+into its own `apps/<name>/dist` directory.
 See [configuration and local data](packages/runtime/README.md#configuration)
 to change ports or run a second instance.
 

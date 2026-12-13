@@ -19,8 +19,9 @@ window updates.
 
 ## Run a build
 
-Stop the development launcher first. From the repository root, run the
-following commands.
+Development and installed windows can start in either order. Development uses
+`11112` and `~/.foundry-dev`, while built and installed windows use `11111`
+and `~/.foundry`. To run a build from the repository root, use these commands.
 
 ```sh
 pnpm build
@@ -50,5 +51,3 @@ use the resolved theme for all three settings.
 - The window blocks new windows and navigation to other origins. Closing the last window quits the app.
 
 For a startup error, check the [ports and server log](../../packages/runtime/README.md#configuration).
-When switching between development and built output, stop the launcher
-that owns the old server.

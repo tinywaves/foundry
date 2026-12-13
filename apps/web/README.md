@@ -18,8 +18,8 @@ Run these commands from the repository root.
 
 During development, open [127.0.0.1:5173](http://127.0.0.1:5173).
 [Vite](../../scripts/web.ts) proxies `/api` requests and the event stream to
-the local server. For built output, run `pnpm build` first. The CLI launches
-[Server](../server/README.md), which serves the UI and API together at
+the development server on `11112`. For built output, run `pnpm build` first.
+The CLI launches [Server](../server/README.md), which serves the UI and API at
 [127.0.0.1:11111](http://127.0.0.1:11111).
 
 ## Appearance

@@ -33,7 +33,4 @@ export const styles = stylex.create({
   desktopDivider: {
     marginBlockEnd: 'calc(-1 * var(--spacing-2))',
   },
-  collapseButton: {
-    marginInline: 'var(--spacing-0-5)',
-  },
 });

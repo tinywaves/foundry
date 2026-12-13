@@ -3,12 +3,9 @@
 'use client';
 
 import { Divider } from '@astryxdesign/core/Divider';
-import { Icon } from '@astryxdesign/core/Icon';
-import { NavIcon } from '@astryxdesign/core/NavIcon';
 import {
   SideNav,
   SideNavCollapseButton,
-  SideNavHeading,
   SideNavItem,
   SideNavSection,
   useSideNavRenderMode,
@@ -19,7 +16,6 @@ import {
   PlusIcon as AddIcon,
   BookOpenIcon as BookIcon,
   SearchIcon,
-  SparklesIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { AccountSection } from '../account-section';
@@ -47,30 +43,13 @@ export function Navigation() {
   );
   const workspaces = <WorkspaceSection isDrawer={isDrawer} />;
 
-  const hasTitlebarToggle = mode === 'default' && document.documentElement.dataset.titlebar === 'hidden';
-  const toggle = (
-    <SideNavCollapseButton
-      size="sm"
-      collapsible={{ isCollapsed: collapsed, onCollapsedChange: toggleSidebar }}
-      xstyle={!hasTitlebarToggle && styles.collapseButton}
-    />
-  );
   const navigation = (
     <SideNav
       xstyle={mode === 'default' && styles.desktopNav}
       collapsible={{ hasButton: false, isCollapsed: false, onCollapsedChange: toggleSidebar }}
       resizable={{ defaultWidth: 300, minWidth: 220, maxWidth: 420 }}
-      header={(
-        <SideNavHeading
-          className="shell-heading"
-          heading="Foundry"
-          icon={<NavIcon icon={<Icon icon={SparklesIcon} size="sm" />} />}
-          headingHref="#"
-        />
-      )}
       topContent={isDrawer ? undefined : menu}
       footer={isDrawer ? undefined : <AccountSection />}
-      footerIcons={isDrawer || hasTitlebarToggle ? undefined : toggle}
     >
       {isDrawer
         ? (
@@ -108,7 +87,12 @@ export function Navigation() {
         }
       }}
     >
-      {hasTitlebarToggle && <div className="titlebar-toggle">{toggle}</div>}
+      <div className="titlebar-toggle">
+        <SideNavCollapseButton
+          size="sm"
+          collapsible={{ isCollapsed: collapsed, onCollapsedChange: toggleSidebar }}
+        />
+      </div>
       <div hidden={isHidden} {...stylex.props(styles.sidebar)}>
         {navigation}
       </div>

@@ -35,7 +35,7 @@ export function AppearancePanel() {
     );
   }
   function change(key: SettingKey, next: string) {
-    if (value(key) !== next) {
+    if (!save.isPending && value(key) !== next) {
       save.mutate({ key, value: next });
     }
   }
@@ -63,7 +63,7 @@ export function AppearancePanel() {
         renderOption={renderFont}
         renderValue={renderFont}
         isLoading={fonts.isPending}
-        isDisabled={save.isPending || fonts.isPending}
+        isDisabled={fonts.isPending}
         onChange={(next) => change(key, next)}
         options={isAvailable
           ? options
@@ -72,7 +72,7 @@ export function AppearancePanel() {
     );
   }
   return (
-    <VStack gap={5}>
+    <VStack gap={5} aria-busy={save.isPending}>
       <SettingsCard>
         <SettingsRow
           title="Color theme"
@@ -81,7 +81,6 @@ export function AppearancePanel() {
           detail={(
             <ThemeChoiceCards
               value={value(colorTheme)}
-              isDisabled={save.isPending}
               onChange={(next) => change(colorTheme, next)}
             />
           )}

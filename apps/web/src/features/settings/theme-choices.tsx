@@ -107,11 +107,9 @@ const THEME_CHOICES: Array<{
 export function ThemeChoiceCards({
   value,
   onChange,
-  isDisabled,
 }: {
   value: string;
   onChange: (value: string) => void;
-  isDisabled: boolean;
 }) {
   return (
     <Grid
@@ -128,7 +126,6 @@ export function ThemeChoiceCards({
             key={choice.value}
             label={choice.label}
             isSelected={isSelected}
-            isDisabled={isDisabled}
             padding={2}
             onChange={() => {
               if (!isSelected) {

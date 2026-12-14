@@ -105,12 +105,17 @@ it('keeps the last saved choice when a pending write fails', async () => {
   const read = Promise.withResolvers<Setting[]>();
   const write = Promise.withResolvers<Setting>();
   vi.spyOn(client.settings, 'list').mockReturnValue(read.promise);
-  vi.spyOn(client.settings, 'set').mockReturnValue(write.promise);
+  const save = vi.spyOn(client.settings, 'set').mockReturnValue(write.promise);
   await mount();
   await expect.element(page.getByText('Loading settings…')).toBeVisible();
   read.resolve([{ key: colorTheme, value: 'light', updatedAt: 1 }]);
   await page.getByText('Dark', { exact: true }).click();
-  await expect.element(page.getByRole('checkbox', { name: 'Dark' })).toBeDisabled();
+  await expect.poll(() => save.mock.calls.length).toBe(1);
+  await expect.element(page.getByRole('checkbox', { name: 'Dark' })).toBeEnabled();
+  await expect.element(page.getByRole('combobox', { name: 'Interface font' })).toBeEnabled();
+  await expect.element(page.getByRole('combobox', { name: 'Monospace font' })).toBeEnabled();
+  await page.getByText('Dark', { exact: true }).click();
+  expect(save).toHaveBeenCalledTimes(1);
   write.reject(new Error('Offline'));
   await expect
     .element(page.getByText('Could not save the setting. Please try again.'))

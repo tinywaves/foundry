@@ -1,5 +1,17 @@
 import { expect, it, vi } from 'vitest';
-import { settingsPath, colorTheme, monospaceFont, interfaceFont } from '../packages/contracts/src';
+import {
+  settingsPath,
+  colorTheme,
+  monospaceFont,
+  interfaceFont,
+  desktopEnabled,
+  desktopSound,
+  desktopPreview,
+  desktopWhen,
+  inAppEnabled,
+  inAppDuration,
+  inAppPosition,
+} from '../packages/contracts/src';
 import * as fonts from '../packages/core/src/infra/fonts';
 import { openTestApp } from './fixture';
 
@@ -9,7 +21,16 @@ it('validates settings and publishes only committed changes', async ({ onTestFin
   const changed = vi.fn();
   const unsubscribe = core.subscribe(changed);
   const defaults = await app.request(settingsPath);
-  expect(await defaults.json()).toEqual([colorTheme, interfaceFont, monospaceFont].map((key) => ({ key, value: 'system', updatedAt: null })));
+  expect(await defaults.json()).toEqual([
+    ...[colorTheme, interfaceFont, monospaceFont].map((key) => ({ key, value: 'system', updatedAt: null })),
+    { key: inAppEnabled, value: 'on', updatedAt: null },
+    { key: inAppPosition, value: 'top-right', updatedAt: null },
+    { key: inAppDuration, value: '3', updatedAt: null },
+    { key: desktopEnabled, value: 'off', updatedAt: null },
+    { key: desktopWhen, value: 'unfocused', updatedAt: null },
+    { key: desktopSound, value: 'off', updatedAt: null },
+    { key: desktopPreview, value: 'on', updatedAt: null },
+  ]);
   const url = `${settingsPath}/${colorTheme}`;
   const put = { method: 'PUT', body: JSON.stringify({ value: 'dark' }) };
   const external = await app.request(url, { ...put, headers: { origin: 'https://example.com' } });

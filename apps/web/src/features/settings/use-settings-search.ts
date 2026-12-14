@@ -3,12 +3,22 @@
 
 import { useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
-import { DocumentTextIcon, CodeBracketIcon, PaintBrushIcon } from '@heroicons/react/24/outline';
+import { BellIcon, DocumentTextIcon, CodeBracketIcon, PaintBrushIcon } from '@heroicons/react/24/outline';
 import { PANELS } from './panels';
 import type { PanelId } from './panels';
 
 const SEARCHABLE_SETTINGS = [
   ...PANELS.map(({ label, description, id, icon }) => ({ title: label, description, panel: id, icon })),
+  ...[
+    ['In-app notifications', 'Show notifications inside Foundry'],
+    ['Position', 'In-app notification placement'],
+    ['Duration', 'In-app notification timeout'],
+    ['Desktop notifications', 'Show system notifications'],
+    ['Notify me when', 'Always or when the app is unfocused'],
+    ['Play sound', 'Desktop notification sound'],
+    ['Show message previews', 'Desktop notification privacy'],
+    ['Test notification', 'Send a test in-app or desktop notification'],
+  ].map(([title, description]) => ({ title, description, panel: 'notifications' as const, icon: BellIcon })),
   {
     title: 'Color theme',
     description: 'Light, dark or system',

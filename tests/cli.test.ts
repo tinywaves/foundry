@@ -6,7 +6,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
-import { interfaceFont, monospaceFont, settingKey } from '../packages/contracts/src';
+import { inAppDuration, interfaceFont, monospaceFont, settingKey } from '../packages/contracts/src';
 import { temporaryDatabase } from './fixture';
 
 const execute = promisify(execFile);
@@ -47,6 +47,14 @@ it('discovers commands offline and persists CLI changes across temporary server 
   const schema = await cli('settings', '--schema');
   const manifest = await cli('--llms');
   expect(manifest).toMatchObject({ commands: expect.arrayContaining(['settings fonts']) });
+  const durations = ['3', '5', '10', 'manual'];
+  expect(manifest).toMatchObject({ settings: { [inAppDuration]: { choices: durations, defaultValue: '3' } } });
+  expect(schema).toMatchObject({ oneOf: expect.arrayContaining([
+    expect.objectContaining({ properties: {
+      key: { const: inAppDuration },
+      value: { type: 'string', enum: durations, default: '3' },
+    } }),
+  ]) });
   for (const key of [interfaceFont, monospaceFont]) {
     expect(manifest).toMatchObject({ settings: { [key]: { source: 'fonts', defaultValue: 'system' } } });
     const value = expect.objectContaining({ type: 'string', default: 'system' });
@@ -58,6 +66,9 @@ it('discovers commands offline and persists CLI changes across temporary server 
   await expect(cli('ping', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('PING_FAILED') });
   expect(await cli('settings', 'set', colorTheme, 'dark', '--json')).toMatchObject({ data: { key: colorTheme, value: 'dark' } });
   expect(await cli('settings', 'get', colorTheme, '--json')).toMatchObject({ data: { key: colorTheme, value: 'dark' } });
+  expect(await cli('settings', 'set', inAppDuration, '5', '--json')).toMatchObject({ data: { value: '5' } });
+  expect(await cli('settings', 'get', inAppDuration, '--json')).toMatchObject({ data: { value: '5' } });
+  expect(await cli('settings', 'reset', inAppDuration, '--json')).toMatchObject({ data: { value: '3', updatedAt: null } });
   const fonts = await cli('settings', 'fonts', '--json');
   expect(fonts).toMatchObject({ data: expect.any(Array) });
   await expect(cli('settings', 'set', monospaceFont, 'Missing Foundry Test Font', '--json'))

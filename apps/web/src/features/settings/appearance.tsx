@@ -10,13 +10,14 @@ import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
 import type { SettingKey } from '@foundry/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { client } from '../../app/client';
+import { useSettings } from '../../app/settings';
 import { fontFamily } from './font-family';
 import { SettingsCard, SettingsRow } from './rows';
 import { ThemeChoiceCards } from './theme-choices';
-import { useSettings, useSaveSetting } from './state';
+import { useSaveSetting } from './state';
 
 export function AppearancePanel() {
-  const { query, value } = useSettings();
+  const query = useSettings();
   const save = useSaveSetting();
   const fonts = useQuery({
     queryKey: ['fonts'],
@@ -26,7 +27,7 @@ export function AppearancePanel() {
   if (query.isPending) {
     return <Text role="status">Loading settings…</Text>;
   }
-  if (query.isError && !query.data) {
+  if (!query.data) {
     return (
       <VStack gap={2}>
         <Text role="alert">Could not load settings.</Text>
@@ -34,8 +35,9 @@ export function AppearancePanel() {
       </VStack>
     );
   }
+  const settings = query.data;
   function change(key: SettingKey, next: string) {
-    if (!save.isPending && value(key) !== next) {
+    if (!save.isPending && settings[key] !== next) {
       save.mutate({ key, value: next });
     }
   }
@@ -44,7 +46,7 @@ export function AppearancePanel() {
     ...(fonts.data ?? []).map((name) => ({ value: name, label: name })),
   ];
   function selector(key: typeof interfaceFont | typeof monospaceFont, label: string) {
-    const selected = value(key);
+    const selected = settings[key];
     const isAvailable = options.some((option) => option.value === selected);
     function renderFont(option: SelectorOptionData) {
       return (
@@ -80,7 +82,7 @@ export function AppearancePanel() {
           description="Applies to all Foundry windows on this device."
           detail={(
             <ThemeChoiceCards
-              value={value(colorTheme)}
+              value={settings[colorTheme]}
               onChange={(next) => change(colorTheme, next)}
             />
           )}

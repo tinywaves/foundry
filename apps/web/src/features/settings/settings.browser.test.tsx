@@ -8,7 +8,7 @@ import { render } from 'vitest-browser-react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { Setting } from '@foundry/contracts';
-import { colorTheme, settingKey, interfaceFont, monospaceFont } from '@foundry/contracts';
+import { definitions, colorTheme, settingKey, interfaceFont, monospaceFont } from '@foundry/contracts';
 import { App } from '../../app/app';
 import { client, queryClient } from '../../app/client';
 
@@ -35,10 +35,8 @@ afterEach(() => {
   queryClient.clear();
 });
 
-it('navigates by URL and applies persisted values to the dialog', async () => {
-  const setTheme = vi.fn();
-  vi.stubGlobal('foundryDesktop', { setTheme });
-  const settings = settingKey.options.map((key) => ({ key, value: 'system', updatedAt: null }));
+function mockSettings() {
+  const settings = settingKey.options.map((key) => ({ key, value: definitions[key].defaultValue, updatedAt: null }));
   vi
     .spyOn(client.settings, 'list')
     .mockImplementation(() => Promise.resolve(structuredClone(settings)));
@@ -47,12 +45,19 @@ it('navigates by URL and applies persisted values to the dialog', async () => {
     Object.assign(settings.find(({ key }) => key === item.key)!, item);
     return Promise.resolve(item);
   });
+  return save;
+}
+
+it('navigates by URL and applies persisted values to the dialog', async () => {
+  const setTheme = vi.fn();
+  vi.stubGlobal('foundryDesktop', { setTheme });
+  const save = mockSettings();
   const router = await mount('/settings');
   await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
   expect(router.state.location.pathname).toBe(appearance);
   expect(setTheme).toHaveBeenLastCalledWith(expect.stringMatching(/^(light|dark)$/), true);
   await page.getByRole('button', { name: 'Notifications', exact: true }).click();
-  await expect.element(page.getByText('No settings available yet.')).toBeVisible();
+  await expect.element(page.getByText('In-app notifications', { exact: true })).toBeVisible();
   expect(router.state.location.pathname).toBe('/settings/workspace/notifications');
   await router.navigate(-1);
   await page.getByText('Dark', { exact: true }).click();
@@ -140,4 +145,95 @@ it('keeps System available when font discovery fails or returns no fonts', async
   await selector.click();
   await expect.element(page.getByRole('option', { name: 'System' })).toBeVisible();
   expect(page.getByRole('option').all()).toHaveLength(1);
+});
+
+const notificationsPath = '/settings/workspace/notifications';
+
+it('shows an independent in-app preview and retains preferences when disabled', async () => {
+  mockSettings();
+  await mount(notificationsPath);
+  const inApp = page.getByRole('switch', { name: 'Show in-app notifications' });
+  const position = page.getByRole('combobox', { name: 'Position' });
+  const duration = page.getByRole('combobox', { name: 'Duration' });
+  const test = page.getByRole('button', { name: 'Send test in-app notification' });
+  await expect.element(inApp).toBeChecked();
+  await expect.element(position).toHaveTextContent('Top right');
+  await expect.element(duration).toHaveTextContent('3 seconds');
+  await test.click();
+  const toast = page.getByText('This is a test notification.', { exact: true }).first();
+  await expect.element(toast).toBeVisible();
+  await expect.element(toast).not.toBeInTheDocument();
+  await position.click();
+  await page.getByRole('option', { name: 'Bottom left' }).click();
+  await expect.element(position).toHaveTextContent('Bottom left');
+  await duration.click();
+  await page.getByRole('option', { name: 'Until dismissed' }).click();
+  await expect.element(duration).toHaveTextContent('Until dismissed');
+  await inApp.click();
+  await expect.element(position).toBeDisabled();
+  await expect.element(test).toBeDisabled();
+  await inApp.click();
+  await expect.element(test).toBeEnabled();
+  await expect.element(duration).toHaveTextContent('Until dismissed');
+  await test.click();
+  await expect.element(toast).toBeVisible();
+});
+
+it('requests desktop permission on enable and honors sound and privacy in tests', async () => {
+  mockSettings();
+  const request = vi.fn().mockResolvedValue('granted');
+  const show = vi.fn();
+  vi.stubGlobal('Notification', class extends EventTarget {
+    static permission = 'default';
+    static requestPermission = () => {
+      this.permission = 'granted';
+      return request();
+    };
+
+    constructor(title: string, options: NotificationOptions) {
+      super();
+      show(title, options);
+    }
+  });
+  await mount(notificationsPath);
+  const desktop = page.getByRole('switch', { name: 'Show desktop notifications' });
+  const sound = page.getByRole('switch', { name: 'Play sound' });
+  const preview = page.getByRole('switch', { name: 'Show message previews' });
+  const test = page.getByRole('button', { name: 'Send test desktop notification' });
+  await expect.element(desktop).not.toBeChecked();
+  await expect.element(sound).not.toBeChecked();
+  await expect.element(sound).toBeDisabled();
+  await expect.element(test).toBeDisabled();
+  expect(request).not.toHaveBeenCalled();
+  await desktop.click();
+  await expect.element(test).toBeEnabled();
+  expect(request).toHaveBeenCalledOnce();
+  expect(show).not.toHaveBeenCalled();
+  await test.click();
+  expect(show).toHaveBeenLastCalledWith('Foundry', { silent: true, body: 'This is a test notification.' });
+  await preview.click();
+  await expect.element(preview).not.toBeChecked();
+  await sound.click();
+  await expect.element(sound).toBeChecked();
+  await test.click();
+  expect(request).toHaveBeenCalledOnce();
+  expect(show).toHaveBeenLastCalledWith('Foundry', { silent: false, body: 'You have a new notification.' });
+});
+
+it('retries loading notifications and keeps desktop off when saving fails', async () => {
+  const read = Promise.withResolvers<Setting[]>();
+  vi.spyOn(client.settings, 'list').mockReturnValueOnce(read.promise).mockResolvedValue([]);
+  vi.spyOn(client.settings, 'set').mockRejectedValue(new Error('Offline'));
+  vi.stubGlobal('foundryDesktop', { isMac: true, setTheme: vi.fn() });
+  const show = vi.fn();
+  vi.stubGlobal('Notification', Object.assign(show, { permission: 'granted' }));
+  await mount(notificationsPath);
+  await expect.element(page.getByText('Loading settings…')).toBeVisible();
+  read.reject(new Error('Offline'));
+  await page.getByRole('button', { name: 'Retry' }).click();
+  const desktop = page.getByRole('switch', { name: 'Show desktop notifications' });
+  await desktop.click();
+  await expect.element(page.getByText('Could not save the setting. Please try again.')).toBeVisible();
+  await expect.element(desktop).not.toBeChecked();
+  expect(show).not.toHaveBeenCalled();
 });

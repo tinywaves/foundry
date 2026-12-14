@@ -44,6 +44,14 @@ In a native icon build, System leaves the Dock appearance to macOS.
 Light and Dark select the corresponding PNG. Development and PNG builds
 use the resolved theme for all three settings.
 
+## Notifications
+
+The renderer uses the same [notification API](../web/README.md#notifications)
+as Web. On macOS, enabling desktop notifications in Settings sends a silent
+confirmation after the preference is saved. This lets macOS handle the
+first authorization request even if Electron already grants renderer access.
+The OS controls whether alerts appear and whether sound is available.
+
 ## Window behavior
 
 - The [development watcher](../../scripts/desktop.ts) rebuilds the main process and restarts Electron when its code changes. Vite handles renderer updates.

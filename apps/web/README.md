@@ -43,6 +43,59 @@ selection and displays an error. Other windows refresh their settings
 when the [client](../../packages/client/README.md#live-updates) receives an
 event or reconnects.
 
+## Reading settings
+
+Each window keeps the [settings cache](src/app/settings.ts) in memory for
+its lifetime. The client validates the server response and the query indexes
+values by setting key. All readers share the same TanStack Query entry.
+
+- Call `useSetting(colorTheme)` in a component to subscribe to one value.
+- Call `getSetting(desktopEnabled)` inside a callback to read the current
+  value synchronously, including after an `await`.
+- Use `useSettings()` in a settings panel to access the full indexed object
+  through `data` and handle loading, errors and retries.
+
+Single-key reads return the catalog default until the first successful
+load. Use `hasLoadedSettings()` when an action needs saved preferences
+before it can run. A successful write updates the cached value from the
+server response. The first SSE connection, subsequent changes and reconnects
+refresh the full snapshot to cover changes made while disconnected.
+If a refresh fails, readers keep the last successful values.
+
+## Notifications
+
+Open [Notifications](http://127.0.0.1:5173/settings/workspace/notifications)
+to configure each channel and send a test. In-app notifications start in
+the top right and disappear after three seconds. Desktop notifications and
+sound start off. A desktop test skips the focus check and uses the saved
+sound and preview settings.
+
+Call [useNotifications](src/features/notifications/use-notifications.ts)
+inside a React component. Choose each channel explicitly.
+
+```tsx
+const notifications = useNotifications();
+function sendInApp() {
+  notifications.inApp({ body: 'Example' });
+}
+
+async function sendDesktop() {
+  await notifications.desktop({ title: 'Foundry', body: 'Example' });
+}
+```
+
+Each call checks the latest cached [preferences](../../packages/contracts/README.md#notification-settings).
+Neither channel forwards messages to the other. Direct Astryx `useToast`
+calls keep their own viewport and behavior.
+
+Enabling desktop notifications requests permission when needed. Loading
+settings or syncing a change from another client never prompts. If the
+preference is already on, the next eligible delivery checks permission
+again. Browsers can require a user gesture, so use **Send test** if a
+background request could not prompt. A blocked or unavailable notification
+returns `null` without changing the saved preference. The OS controls final
+delivery after the browser creates a `Notification` object.
+
 ## Where to make changes
 
 | Task | Files |
@@ -50,7 +103,7 @@ event or reconnects.
 | Change the app shell or routes | [Shell](src/shell.tsx) and [app](src/app/app.tsx) |
 | Add a panel or search result | [Panel definitions](src/features/settings/panels.ts), [dialog](src/features/settings/dialog.tsx), and [search](src/features/settings/use-settings-search.ts) |
 | Change a control or font preview | [Appearance](src/features/settings/appearance.tsx) and [fonts](src/app/fonts.css) |
-| Trace a read or write | [TanStack Query state](src/features/settings/state.ts) and [client setup](src/app/client.ts) |
+| Trace a read or write | [Settings cache](src/app/settings.ts), [form mutations](src/features/settings/state.ts) and [client setup](src/app/client.ts) |
 
 ## Browser tests
 

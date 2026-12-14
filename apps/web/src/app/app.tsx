@@ -4,20 +4,19 @@ import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
 import { LayerProvider } from '@astryxdesign/core/Layer';
 import { Theme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
-import { client, queryClient } from './client';
+import { subscribeToSettings, useSetting } from './settings';
 import { DesktopTheme } from './desktop-theme';
 import { Favicon } from './favicon';
-import { useSettings, settingsQuery } from '../features/settings/state';
 import { fontFamily } from '../features/settings/font-family';
+import { NotificationsProvider } from '../features/notifications';
 import { SettingsDialog } from '../features/settings/dialog';
 import { panelPath } from '../features/settings/panels';
 import Shell from '../components/shell';
 
 export function App() {
-  const { value } = useSettings();
-  const color = value(colorTheme);
-  const face = value(interfaceFont);
-  const mono = value(monospaceFont);
+  const color = useSetting(colorTheme);
+  const face = useSetting(interfaceFont);
+  const mono = useSetting(monospaceFont);
   useLayoutEffect(() => {
     const { style } = document.documentElement;
     style.setProperty('--interface-font', fontFamily(interfaceFont, face));
@@ -27,22 +26,22 @@ export function App() {
       style.removeProperty('--monospace-font');
     };
   }, [face, mono]);
-  useEffect(() => client.subscribe(() => {
-    void queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey });
-  }), []);
+  useEffect(subscribeToSettings, []);
   return (
-    <Theme theme={neutralTheme} mode={color === 'light' || color === 'dark' ? color : 'system'}>
+    <Theme theme={neutralTheme} mode={color}>
       <DesktopTheme isSystem={color === 'system'} />
       <Favicon />
-      <LayerProvider>
-        <Shell />
-        <Routes>
-          <Route path="/" element={null} />
-          <Route path="/settings/:module/:panel" element={<SettingsDialog />} />
-          <Route path="/settings/*" element={<Navigate to={panelPath('appearance')} replace />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </LayerProvider>
+      <NotificationsProvider>
+        <LayerProvider>
+          <Shell />
+          <Routes>
+            <Route path="/" element={null} />
+            <Route path="/settings/:module/:panel" element={<SettingsDialog />} />
+            <Route path="/settings/*" element={<Navigate to={panelPath('appearance')} replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </LayerProvider>
+      </NotificationsProvider>
     </Theme>
   );
 }

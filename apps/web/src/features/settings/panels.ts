@@ -31,7 +31,7 @@ export const PANEL_GROUPS: Array<{ id: string; label: string; panels: PanelConfi
       {
         id: 'notifications',
         label: 'Notifications',
-        description: 'What reaches you, and where it arrives.',
+        description: 'Choose how notifications appear in Foundry and on your desktop.',
         icon: NotificationIcon,
       },
       {

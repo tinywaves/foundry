@@ -25,6 +25,21 @@ Each definition has a default and either fixed `choices` or a dynamic
 `foundry settings fonts` to list installed families.
 Agents can discover the same catalog with `pnpm dev:cli --llms`.
 
+## Notification settings
+
+| Key | Accepted values | Default |
+| --- | --- | --- |
+| `workspace.notifications.in-app.enabled` | `on`, `off` | `on` |
+| `workspace.notifications.in-app.position` | `top-left`, `top-right`, `bottom-left`, `bottom-right` | `top-right` |
+| `workspace.notifications.in-app.duration` | `3`, `5`, `10` seconds or `manual` | `3` |
+| `workspace.notifications.desktop.enabled` | `on`, `off` | `off` |
+| `workspace.notifications.desktop.when` | `always`, `unfocused` | `unfocused` |
+| `workspace.notifications.desktop.sound` | `on`, `off` | `off` |
+| `workspace.notifications.desktop.message-preview` | `on`, `off` | `on` |
+
+Turning off a channel preserves its other settings. Browser and OS
+permissions are local to the client and independent of these preferences.
+
 ## Schemas
 
 | Source | Exports | Purpose |

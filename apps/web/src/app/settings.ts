@@ -1,0 +1,68 @@
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import { definitions, settingKey } from '@foundry/contracts';
+import type { SettingChange, SettingKey } from '@foundry/contracts';
+import { client, queryClient } from './client';
+
+type Settings = {
+  readonly [K in SettingKey]: typeof definitions[K] extends { choices: ReadonlyArray<infer V> }
+    ? V
+    : string;
+};
+
+const defaults = Object.fromEntries(
+  settingKey.options.map((key) => [key, definitions[key].defaultValue]),
+) as Settings;
+
+export const settingsQuery = queryOptions({
+  queryKey: ['settings'],
+  queryFn: async () => {
+    const rows = await client.settings.list();
+    const values: Record<SettingKey, string> = { ...defaults };
+    for (const { key, value } of rows) {
+      values[key] = value;
+    }
+    return values as Settings;
+  },
+  staleTime: Infinity,
+  gcTime: Infinity,
+  retry: false,
+});
+
+export function useSettings() {
+  return useQuery(settingsQuery);
+}
+
+export function useSetting<K extends SettingKey>(key: K): Settings[K] {
+  const { data } = useQuery({ ...settingsQuery, select: (settings) => settings[key] });
+  return data ?? defaults[key];
+}
+
+export function hasLoadedSettings() {
+  return queryClient.getQueryData(settingsQuery.queryKey) !== undefined;
+}
+
+export function getSetting<K extends SettingKey>(key: K): Settings[K] {
+  return queryClient.getQueryData(settingsQuery.queryKey)?.[key] ?? defaults[key];
+}
+
+export async function saveSetting(change: SettingChange) {
+  const previous = getSetting(change.key);
+  const saved = await client.settings.set(change);
+  const current = queryClient.getQueryData(settingsQuery.queryKey);
+  if (current?.[saved.key] === saved.value) {
+    return saved;
+  }
+  if (current?.[saved.key] === previous) {
+    queryClient.setQueryData(settingsQuery.queryKey, { ...current, [saved.key]: saved.value });
+  } else {
+    // A concurrent change can make a late write response older than the cached value.
+    await queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey });
+  }
+  return saved;
+}
+
+export function subscribeToSettings() {
+  return client.subscribe(() => {
+    void queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey });
+  });
+}

@@ -1,7 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 // eslint-disable-next-line n/prefer-global/process -- Sandboxed preloads cannot import node:process.
-if (process.platform === 'darwin') {
+const isMac = process.platform === 'darwin';
+if (isMac) {
   document.addEventListener(
     'readystatechange',
     () => {
@@ -12,6 +13,7 @@ if (process.platform === 'darwin') {
 }
 
 contextBridge.exposeInMainWorld('foundryDesktop', {
+  isMac,
   setTheme(mode: unknown, isSystem: unknown) {
     if (mode === 'light' || mode === 'dark') {
       ipcRenderer.send('foundry:set-theme', mode, isSystem === true);

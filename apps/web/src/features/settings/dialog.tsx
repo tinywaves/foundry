@@ -22,6 +22,7 @@ import type { PanelId } from './panels';
 import { SettingsSearchInput, SettingsSearchResults } from './search';
 import { useSettingsSearch } from './use-settings-search';
 import type { SettingsSearch } from './use-settings-search';
+import { NotificationsPanel } from './notifications';
 import { AppearancePanel } from './appearance';
 
 const dialogHeight = 'min(800px, calc(100dvh - 2 * var(--dialog-block-margin, 1rem)))';
@@ -46,6 +47,9 @@ const styles = stylex.create({
   },
 });
 function SettingsPanelBody({ panel }: { panel: PanelId }) {
+  if (panel === 'notifications') {
+    return <NotificationsPanel />;
+  }
   return panel === 'appearance'
     ? <AppearancePanel />
     : <Text color="secondary">No settings available yet.</Text>;

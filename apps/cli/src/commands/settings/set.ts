@@ -14,9 +14,15 @@ export function set(run: RunSettings) {
       const change = settingChange.safeParse({ key: name, value: args.value });
       if (!change.success) {
         const definition = definitions[name];
-        throw new ApiError('INVALID_SETTING', 'choices' in definition
-          ? `Expected one of: ${definition.choices.join(', ')}`
-          : 'Expected system or a family from foundry settings fonts.');
+        if ('pattern' in definition) {
+          throw new ApiError('INVALID_SETTING', definition.description);
+        }
+        throw new ApiError(
+          'INVALID_SETTING',
+          'choices' in definition
+            ? `Expected one of: ${definition.choices.join(', ')}`
+            : 'Expected system or a family from foundry settings fonts.',
+        );
       }
       return client.set(change.data);
     }),

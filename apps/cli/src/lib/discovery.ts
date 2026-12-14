@@ -28,7 +28,9 @@ export function settingSchema() {
           type: 'string',
           ...('choices' in definitions[key]
             ? { enum: definitions[key].choices }
-            : { minLength: 1, description: 'Use system or a family from foundry settings fonts.' }),
+            : ('source' in definitions[key]
+                ? { minLength: 1, description: 'Use system or a family from foundry settings fonts.' }
+                : { pattern: definitions[key].pattern, description: definitions[key].description })),
           default: definitions[key].defaultValue,
         },
       },

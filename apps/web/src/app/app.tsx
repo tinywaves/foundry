@@ -7,7 +7,7 @@ import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { subscribeToSettings, useSetting } from './settings';
 import { DesktopTheme } from './desktop-theme';
 import { Favicon } from './favicon';
-import { fontFamily } from '../features/settings/font-family';
+import { fontFamily } from '../features/settings/panels/appearance/font-family';
 import { NotificationsProvider } from '../features/notifications';
 import { SettingsDialog } from '../features/settings/dialog';
 import { panelPath } from '../features/settings/panels';

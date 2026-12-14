@@ -11,6 +11,7 @@ export const desktopEnabled = 'workspace.notifications.desktop.enabled';
 export const desktopWhen = 'workspace.notifications.desktop.when';
 export const desktopSound = 'workspace.notifications.desktop.sound';
 export const desktopPreview = 'workspace.notifications.desktop.message-preview';
+export const toggleSidebarShortcut = 'workspace.keyboard-shortcuts.default.toggle-sidebar';
 export const settingKey = z.enum([
   colorTheme,
   interfaceFont,
@@ -22,9 +23,16 @@ export const settingKey = z.enum([
   desktopWhen,
   desktopSound,
   desktopPreview,
+  toggleSidebarShortcut,
 ]);
 export type SettingKey = z.infer<typeof settingKey>;
 
+// Keep common browser, window and editing shortcuts available on both platforms.
+const shortcutPattern = /^(?:off|mod\+(?!(?:[0-9acfhl-tvwxz]|shift\+[nprtw])$)(?:alt\+)?(?:(?:shift\+)?[a-z0-9]|[,./]))$/;
+const shortcutSetting = {
+  pattern: shortcutPattern.source,
+  description: 'Use off or mod+ with optional alt+ then shift+ and a non-reserved letter, digit, comma, period or slash.',
+} as const;
 const fontSetting = { source: 'fonts', defaultValue: 'system' } as const;
 const enabled = { choices: ['on', 'off'], defaultValue: 'on' } as const;
 const disabled = { ...enabled, defaultValue: 'off' } as const;
@@ -42,10 +50,10 @@ export const definitions = {
   [desktopWhen]: { choices: ['always', 'unfocused'], defaultValue: 'unfocused' },
   [desktopSound]: disabled,
   [desktopPreview]: enabled,
-} as const satisfies Record<SettingKey, typeof fontSetting | {
-  choices: readonly string[];
-  defaultValue: string;
-}>;
+  [toggleSidebarShortcut]: { ...shortcutSetting, defaultValue: 'mod+b' },
+} as const satisfies Record<SettingKey, { defaultValue: string } & (
+  typeof fontSetting | typeof shortcutSetting | { choices: readonly string[] }
+)>;
 
 const fontFamily = z.string()
   .min(1)
@@ -61,6 +69,9 @@ export const settingValue = z.strictObject({ value: z.string() });
 export const settingChange = z.strictObject({ key: settingKey, value: z.string() }).refine(
   ({ key, value }) => {
     const definition = definitions[key];
+    if ('pattern' in definition) {
+      return shortcutPattern.test(value);
+    }
     return 'choices' in definition
       ? definition.choices.some((choice) => choice === value)
       : fontFamily.safeParse(value).success;

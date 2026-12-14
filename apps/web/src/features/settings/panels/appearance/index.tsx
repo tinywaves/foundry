@@ -9,12 +9,13 @@ import { CodeBracketIcon, DocumentTextIcon, PaintBrushIcon } from '@heroicons/re
 import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
 import type { SettingKey } from '@foundry/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { client } from '../../app/client';
-import { useSettings } from '../../app/settings';
+import { client } from '../../../../app/client';
+import { useSettings } from '../../../../app/settings';
 import { fontFamily } from './font-family';
-import { SettingsCard, SettingsRow } from './rows';
+import { SettingsCard } from '../../shared/settings-card';
+import { SettingsRow } from '../../shared/settings-row';
 import { ThemeChoiceCards } from './theme-choices';
-import { useSaveSetting } from './state';
+import { useSaveSetting } from '../../shared/use-save-setting';
 
 export function AppearancePanel() {
   const query = useSettings();

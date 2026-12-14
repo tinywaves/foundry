@@ -60,6 +60,15 @@ pnpm dev:cli settings set workspace.notifications.in-app.duration 3
 pnpm dev:cli settings set workspace.notifications.desktop.enabled on
 ```
 
+To change [Toggle sidebar](../../packages/contracts/README.md#keyboard-shortcuts),
+use a lowercase binding, `off` to disable it, or reset to restore `mod+b`.
+
+```sh
+pnpm dev:cli settings set workspace.keyboard-shortcuts.default.toggle-sidebar mod+shift+b
+pnpm dev:cli settings set workspace.keyboard-shortcuts.default.toggle-sidebar off
+pnpm dev:cli settings reset workspace.keyboard-shortcuts.default.toggle-sidebar
+```
+
 ## JSON output
 
 Use `--json` with `ping` and `settings`. For scripts that parse stdout, invoke

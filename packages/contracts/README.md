@@ -20,8 +20,8 @@ without changing the key.
 
 All three default to `system`. The [settings catalog](src/settings.ts)
 exports the keys as `colorTheme`, `interfaceFont`, and `monospaceFont`.
-Each definition has a default and either fixed `choices` or a dynamic
-`source`. For `source: 'fonts'`, use `client.settings.fonts()` or
+Each definition has a default and fixed `choices`, a dynamic `source`,
+or a validation `pattern`. For `source: 'fonts'`, use `client.settings.fonts()` or
 `foundry settings fonts` to list installed families.
 Agents can discover the same catalog with `pnpm dev:cli --llms`.
 
@@ -39,6 +39,16 @@ Agents can discover the same catalog with `pnpm dev:cli --llms`.
 
 Turning off a channel preserves its other settings. Browser and OS
 permissions are local to the client and independent of these preferences.
+
+## Keyboard shortcuts
+
+`workspace.keyboard-shortcuts.default.toggle-sidebar` defaults to `mod+b`.
+Use `off` to disable it. A binding starts with `mod+` (Command on macOS,
+Ctrl elsewhere), optionally followed by `alt+` and then `shift+`. End it
+with a lowercase ASCII letter or digit. Comma, period and slash are also
+accepted without Shift. The pattern in `foundry settings --schema` excludes
+common browser, editing and window shortcuts. The OS or browser may reserve
+additional combinations.
 
 ## Schemas
 
@@ -58,8 +68,8 @@ row returns its default value with `updatedAt: null`.
 ## Add a setting
 
 1. Define a stable key in [settings.ts](src/settings.ts) and include it in `settingKey`.
-2. Add its choices or source and default to `definitions`. The [CLI schema](../../apps/cli/src/lib/discovery.ts) reads these definitions.
-3. Add the [Web control and search entry](../../apps/web/README.md#where-to-make-changes). Check the [API](../../tests/settings.test.ts), [CLI](../../tests/cli.test.ts), and [browser](../../apps/web/src/features/settings/settings.browser.test.tsx) behavior.
+2. Add its choices, source or pattern and default to `definitions`. The [CLI schema](../../apps/cli/src/lib/discovery.ts) reads these definitions.
+3. Add the [Web control and search entry](../../apps/web/README.md#where-to-make-changes). Check the [API](../../tests/settings.test.ts), [CLI](../../tests/cli.test.ts), and [browser](../../apps/web/README.md#browser-tests) behavior.
 
 A new key that uses the existing text value format fits the current
 [settings table](../core/README.md#settings-storage).

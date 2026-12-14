@@ -8,6 +8,9 @@ import {
   GlobeAltIcon as GlobeIcon,
 } from '@heroicons/react/24/outline';
 import type { ComponentType, SVGProps } from 'react';
+import { AppearancePanel } from './appearance';
+import { ShortcutsPanel } from './keyboard-shortcuts';
+import { NotificationsPanel } from './notifications';
 
 export type PanelId = 'appearance' | 'notifications' | 'shortcuts' | 'language';
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
@@ -16,6 +19,7 @@ interface PanelConfig {
   label: string;
   description: string;
   icon: IconComponent;
+  component: ComponentType | null;
 }
 export const PANEL_GROUPS: Array<{ id: string; label: string; panels: PanelConfig[] }> = [
   {
@@ -27,24 +31,28 @@ export const PANEL_GROUPS: Array<{ id: string; label: string; panels: PanelConfi
         label: 'Appearance',
         description: 'Color theme, interface font, and monospace font.',
         icon: PaintBrushIcon,
+        component: AppearancePanel,
       },
       {
         id: 'notifications',
         label: 'Notifications',
         description: 'Choose how notifications appear in Foundry and on your desktop.',
         icon: NotificationIcon,
+        component: NotificationsPanel,
       },
       {
         id: 'shortcuts',
         label: 'Keyboard shortcuts',
-        description: 'Rebind or switch off any shortcut on this surface.',
+        description: 'Customize keyboard shortcuts for Foundry.',
         icon: KeyboardIcon,
+        component: ShortcutsPanel,
       },
       {
         id: 'language',
         label: 'Language & region',
         description: 'Language, formats, and time zone.',
         icon: GlobeIcon,
+        component: null,
       },
     ],
   },

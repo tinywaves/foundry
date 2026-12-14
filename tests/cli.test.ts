@@ -6,7 +6,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
-import { inAppDuration, interfaceFont, monospaceFont, settingKey } from '../packages/contracts/src';
+import { inAppDuration, interfaceFont, monospaceFont, settingKey, toggleSidebarShortcut } from '../packages/contracts/src';
 import { temporaryDatabase } from './fixture';
 
 const execute = promisify(execFile);
@@ -47,6 +47,16 @@ it('discovers commands offline and persists CLI changes across temporary server 
   const schema = await cli('settings', '--schema');
   const manifest = await cli('--llms');
   expect(manifest).toMatchObject({ commands: expect.arrayContaining(['settings fonts']) });
+  expect(manifest).toMatchObject({
+    settings: { [toggleSidebarShortcut]: { defaultValue: 'mod+b', pattern: expect.any(String) } },
+  });
+  const shortcut = expect.objectContaining({ pattern: expect.any(String), default: 'mod+b' });
+  expect(schema).toMatchObject({ oneOf: expect.arrayContaining([
+    expect.objectContaining({ properties: {
+      key: { const: toggleSidebarShortcut },
+      value: shortcut,
+    } }),
+  ]) });
   const durations = ['3', '5', '10', 'manual'];
   expect(manifest).toMatchObject({ settings: { [inAppDuration]: { choices: durations, defaultValue: '3' } } });
   expect(schema).toMatchObject({ oneOf: expect.arrayContaining([
@@ -69,6 +79,11 @@ it('discovers commands offline and persists CLI changes across temporary server 
   expect(await cli('settings', 'set', inAppDuration, '5', '--json')).toMatchObject({ data: { value: '5' } });
   expect(await cli('settings', 'get', inAppDuration, '--json')).toMatchObject({ data: { value: '5' } });
   expect(await cli('settings', 'reset', inAppDuration, '--json')).toMatchObject({ data: { value: '3', updatedAt: null } });
+  await expect(cli('settings', 'set', toggleSidebarShortcut, 'b', '--json'))
+    .rejects
+    .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
+  await cli('settings', 'set', toggleSidebarShortcut, 'mod+shift+b', '--json');
+  expect(await cli('settings', 'get', toggleSidebarShortcut, '--json')).toMatchObject({ data: { value: 'mod+shift+b' } });
   const fonts = await cli('settings', 'fonts', '--json');
   expect(fonts).toMatchObject({ data: expect.any(Array) });
   await expect(cli('settings', 'set', monospaceFont, 'Missing Foundry Test Font', '--json'))

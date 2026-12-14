@@ -24,11 +24,12 @@ import {
   inAppPosition,
 } from '@foundry/contracts';
 import type { SettingKey } from '@foundry/contracts';
-import { useSettings } from '../../app/settings';
-import { useNotifications } from '../notifications/use-notifications';
-import { prepareDesktopNotifications } from '../notifications/desktop';
-import { SettingsCard, SettingsRow } from './rows';
-import { useSaveSetting } from './state';
+import { useSettings } from '../../../../app/settings';
+import { useNotifications } from '../../../notifications/use-notifications';
+import { prepareDesktopNotifications } from '../../../notifications/desktop';
+import { SettingsCard } from '../../shared/settings-card';
+import { SettingsRow } from '../../shared/settings-row';
+import { useSaveSetting } from '../../shared/use-save-setting';
 
 const labels: Record<string, string> = {
   'top-left': 'Top left',

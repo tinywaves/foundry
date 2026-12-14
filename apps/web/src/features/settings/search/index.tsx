@@ -8,7 +8,7 @@ import { ListItem } from '@astryxdesign/core/List';
 import { Icon } from '@astryxdesign/core/Icon';
 import { rtlStyles } from '@astryxdesign/core/utils';
 import { ChevronRightIcon, MagnifyingGlassIcon as SearchIcon } from '@heroicons/react/24/outline';
-import { panelConfig } from './panels';
+import { panelConfig } from '../panels';
 
 import type { SettingsSearch, SearchableSetting } from './use-settings-search';
 

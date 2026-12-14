@@ -3,12 +3,18 @@
 
 import { useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
-import { BellIcon, DocumentTextIcon, CodeBracketIcon, PaintBrushIcon } from '@heroicons/react/24/outline';
-import { PANELS } from './panels';
-import type { PanelId } from './panels';
+import { ViewColumnsIcon, BellIcon, DocumentTextIcon, CodeBracketIcon, PaintBrushIcon } from '@heroicons/react/24/outline';
+import { PANELS } from '../panels';
+import type { PanelId } from '../panels';
 
 const SEARCHABLE_SETTINGS = [
   ...PANELS.map(({ label, description, id, icon }) => ({ title: label, description, panel: id, icon })),
+  {
+    title: 'Toggle sidebar',
+    description: 'Show or hide the sidebar',
+    panel: 'shortcuts',
+    icon: ViewColumnsIcon,
+  },
   ...[
     ['In-app notifications', 'Show notifications inside Foundry'],
     ['Position', 'In-app notification placement'],

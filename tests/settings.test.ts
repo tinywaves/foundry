@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import {
   settingsPath,
+  toggleSidebarShortcut,
   colorTheme,
   monospaceFont,
   interfaceFont,
@@ -30,6 +31,7 @@ it('validates settings and publishes only committed changes', async ({ onTestFin
     { key: desktopWhen, value: 'unfocused', updatedAt: null },
     { key: desktopSound, value: 'off', updatedAt: null },
     { key: desktopPreview, value: 'on', updatedAt: null },
+    { key: toggleSidebarShortcut, value: 'mod+b', updatedAt: null },
   ]);
   const url = `${settingsPath}/${colorTheme}`;
   const put = { method: 'PUT', body: JSON.stringify({ value: 'dark' }) };
@@ -89,4 +91,28 @@ it('uses the same installed families for both fonts and accepts system without d
   const system = await put(interfaceFont, 'system');
   expect(await system.json()).toMatchObject({ value: 'system' });
   expect(core.settings.reset(monospaceFont)).toMatchObject({ value: 'system', updatedAt: null });
+});
+
+it('validates sidebar shortcuts and publishes changes for disable and reset', async ({ onTestFinished }) => {
+  const { app, core, close } = await openTestApp();
+  onTestFinished(close);
+  const changed = vi.fn();
+  core.subscribe(changed);
+  const key = toggleSidebarShortcut;
+  const url = `${settingsPath}/${key}`;
+  const put = (value: string) => app.request(url, { method: 'PUT', body: JSON.stringify({ value }) });
+  for (const value of ['b', 'ctrl+b', 'mod+', 'mod+w', 'mod+shift+t', 'mod+shift+shift+b', 'mod+b+c']) {
+    const response = await put(value);
+    expect(response.status).toBe(400);
+  }
+  expect(changed).not.toHaveBeenCalled();
+  for (const value of ['mod+shift+b', 'mod+alt+shift+k', 'off']) {
+    const response = await put(value);
+    expect(await response.json()).toMatchObject({ key, value });
+    expect(core.settings.get(key).value).toBe(value);
+  }
+  const reset = await app.request(url, { method: 'DELETE' });
+  expect(await reset.json()).toEqual({ key, value: 'mod+b', updatedAt: null });
+  expect(changed).toHaveBeenCalledTimes(4);
+  expect(changed).toHaveBeenLastCalledWith({ type: 'settings.changed', key });
 });

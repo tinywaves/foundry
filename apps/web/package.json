@@ -22,6 +22,7 @@
     "@foundry/contracts": "workspace:*",
     "@heroicons/react": "2.2.0",
     "@stylexjs/stylex": "catalog:ui",
+    "@tanstack/react-hotkeys": "0.38.0",
     "@tanstack/react-query": "5.108.7",
     "lucide-react": "1.91.0",
     "react": "catalog:react",

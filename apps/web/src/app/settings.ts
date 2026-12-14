@@ -45,9 +45,11 @@ export function getSetting<K extends SettingKey>(key: K): Settings[K] {
   return queryClient.getQueryData(settingsQuery.queryKey)?.[key] ?? defaults[key];
 }
 
-export async function saveSetting(change: SettingChange) {
+export async function saveSetting(change: SettingChange | { key: SettingKey; reset: true }) {
   const previous = getSetting(change.key);
-  const saved = await client.settings.set(change);
+  const saved = 'reset' in change
+    ? await client.settings.reset(change.key)
+    : await client.settings.set(change);
   const current = queryClient.getQueryData(settingsQuery.queryKey);
   if (current?.[saved.key] === saved.value) {
     return saved;

@@ -2,6 +2,7 @@
 
 'use client';
 
+import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { Divider } from '@astryxdesign/core/Divider';
 import {
   SideNav,
@@ -11,6 +12,8 @@ import {
   useSideNavRenderMode,
 } from '@astryxdesign/core/SideNav';
 import { StackItem, VStack } from '@astryxdesign/core/Stack';
+import { toggleSidebarShortcut } from '@foundry/contracts';
+import { normalizeHotkey, useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import {
   PlusIcon as AddIcon,
@@ -18,6 +21,8 @@ import {
   SearchIcon,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useMatch } from 'react-router';
+import { useSettings } from '../../../app/settings';
 import { AccountSection } from '../account-section';
 import { WorkspaceSection } from '../workspace-section';
 import { styles } from './index.stylex';
@@ -31,6 +36,26 @@ export function Navigation() {
     setPreview(false);
     setCollapsed(isCollapsed);
   }
+  const { toggleMobileNav } = useAppShellMobile();
+  const settingsOpen = useMatch('/settings/*');
+  const shortcut = useSettings().data?.[toggleSidebarShortcut];
+  const isActive = mode === 'default' || mode === 'topbar';
+  useHotkey(
+    isActive && shortcut && shortcut !== 'off' ? normalizeHotkey(shortcut) : null,
+    () => {
+      if (mode === 'topbar') {
+        toggleMobileNav();
+      } else {
+        toggleSidebar(!collapsed);
+      }
+    },
+    {
+      enabled: !settingsOpen,
+      ignoreInputs: true,
+      ignoreDefaultPrevented: true,
+      requireReset: true,
+    },
+  );
   const menu = (
     <>
       <SideNavSection title="Menu" isHeaderHidden>

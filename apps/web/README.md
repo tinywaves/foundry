@@ -96,14 +96,34 @@ background request could not prompt. A blocked or unavailable notification
 returns `null` without changing the saved preference. The OS controls final
 delivery after the browser creates a `Notification` object.
 
+## Keyboard shortcuts
+
+Press **Command+B** on macOS or **Ctrl+B** elsewhere to toggle the sidebar.
+On narrow screens this opens or closes the navigation drawer. The shortcut
+pauses in Settings and while typing in a field.
+
+In [Keyboard shortcuts](http://127.0.0.1:5173/settings/workspace/shortcuts),
+focus the shortcut field and press a new combination to save it immediately.
+Clearing the field removes the binding and keeps the field ready for a new
+shortcut. Press Escape or move focus away to stop recording. An empty field
+then shows **Unassigned**. The reset button appears only when the binding
+differs from the default. Changes apply to connected Web and Desktop windows.
+
 ## Where to make changes
 
 | Task | Files |
 | --- | --- |
 | Change the app shell or routes | [Shell](src/shell.tsx) and [app](src/app/app.tsx) |
-| Add a panel or search result | [Panel definitions](src/features/settings/panels.ts), [dialog](src/features/settings/dialog.tsx), and [search](src/features/settings/use-settings-search.ts) |
-| Change a control or font preview | [Appearance](src/features/settings/appearance.tsx) and [fonts](src/app/fonts.css) |
-| Trace a read or write | [Settings cache](src/app/settings.ts), [form mutations](src/features/settings/state.ts) and [client setup](src/app/client.ts) |
+| Change the settings layout or navigation | [Dialog](src/features/settings/dialog/index.tsx), [side navigation](src/features/settings/dialog/side-nav.tsx), [content pane](src/features/settings/dialog/content-pane.tsx) and [narrow layout](src/features/settings/dialog/narrow-shell.tsx) |
+| Add a panel or search result | [Panel registry](src/features/settings/panels/index.ts) and [search](src/features/settings/search/use-settings-search.ts) |
+| Change a panel | [Appearance](src/features/settings/panels/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx) or [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx) |
+| Change font previews | [Font families](src/features/settings/panels/appearance/font-family.ts) and [fonts](src/app/fonts.css) |
+| Change the layout of settings cards or rows | [Shared components](src/features/settings/shared/) |
+| Trace a read or write | [Settings cache](src/app/settings.ts), [form mutations](src/features/settings/shared/use-save-setting.ts) and [client setup](src/app/client.ts) |
+
+Keep each panel's `index.tsx`, `index.browser.test.tsx` and private components
+together under [panels](src/features/settings/panels/). Register the component
+alongside its stable panel ID, label and icon. Both layouts use this registry.
 
 ## Browser tests
 
@@ -116,9 +136,10 @@ PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium --only-shell
 pnpm test:browser
 ```
 
-The [settings tests](src/features/settings/settings.browser.test.tsx) exercise
-navigation, controls, loading, retries, and failed saves. For a live server
-check, follow the [CLI walkthrough](../../README.md#try-the-cli-with-the-app-open).
+The [dialog tests](src/features/settings/dialog/index.browser.test.tsx) exercise
+navigation and search. Each panel tests its own controls, loading, retries
+and failed saves with the [shared test setup](src/features/settings/test-utils.tsx).
+For a live server check, follow the [CLI walkthrough](../../README.md#try-the-cli-with-the-app-open).
 
 ## Astryx templates
 

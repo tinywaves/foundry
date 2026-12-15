@@ -91,9 +91,10 @@ it('keeps System available when font discovery fails or returns no fonts', async
   const selector = page.getByRole('combobox', { name: 'Interface font' });
   await expect.element(selector).toBeDisabled();
   fonts.reject(new Error('Discovery failed'));
-  await expect.element(page.getByText('Could not load installed fonts.')).toBeVisible();
+  const loadError = page.getByRole('dialog').getByText('Could not load installed fonts.');
+  await expect.element(loadError).toBeVisible();
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+  await expect.element(loadError).not.toBeInTheDocument();
   await selector.click();
   await expect.element(page.getByRole('option', { name: 'System' })).toBeVisible();
   expect(page.getByRole('option').all()).toHaveLength(1);

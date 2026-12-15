@@ -1,5 +1,6 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Selector, SelectorOption } from '@astryxdesign/core/Selector';
+import type { SelectorOptionData } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { ClockIcon, GlobeAltIcon, LanguageIcon } from '@heroicons/react/24/outline';
@@ -45,6 +46,9 @@ export function LanguagePanel() {
       width: 'min(256px, 100cqi - 2 * var(--spacing-4))',
       value: settings[key],
       isDisabled: save.isPending,
+      renderValue({ label, value }: SelectorOptionData) {
+        return <Text display="block" color="inherit" textWrap="balance">{label ?? value}</Text>;
+      },
       onChange(value: string) {
         if (value !== settings[key] && !save.isPending) {
           save.mutate({ key, value });

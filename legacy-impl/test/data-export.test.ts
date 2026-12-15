@@ -11,8 +11,6 @@ import { AgentsService } from '../src/features/agents/service';
 import { InstructionsService } from '../src/features/instructions/service';
 import { ProviderRepository } from '../src/features/providers/repository';
 import { DATA_BACKUP_FORMAT, DATA_BACKUP_VERSION } from '@dhzh/foundry-shared';
-import { normalizeSettings } from '../src/features/settings/contracts';
-import { updateSettings } from '../src/features/settings/repository';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
 
@@ -20,7 +18,6 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-data-export-test-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    updateSettings({ language: 'zh-CN' }, storage);
     new ProviderRepository(storage).save({
       name: 'Excluded provider',
       protocol: 'openai-responses',
@@ -38,7 +35,6 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
       instructions,
       path.join(directory, 'home'),
     ).updateInstructions('chatgpt', [instruction.id]);
-    const expectedSettings = storage.readSettings();
     const expectedInstructions = instructions.list();
     const expectedAgents = storage.all('agents');
     const app = createApiApp(storage);
@@ -55,8 +51,8 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
     expect(encrypted.subarray(0, 8).toString()).toBe('FOUNDRYX');
     expect(encrypted.includes(Buffer.from('Include this Markdown'))).toBe(false);
 
-    const backupPath = path.join(directory, 'settings.foundry-backup');
-    const zipPath = path.join(directory, 'settings.zip');
+    const backupPath = path.join(directory, 'data.foundry-backup');
+    const zipPath = path.join(directory, 'data.zip');
     await writeFile(backupPath, encrypted);
     await expect(decryptExportFile(backupPath, zipPath, 'wrong password')).rejects.toMatchObject({ code: 'INVALID_PASSPHRASE' });
     await decryptExportFile(backupPath, zipPath, ' 密码 with spaces ');
@@ -65,11 +61,9 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
       'agents/chatgpt.json',
       `instructions/${instruction.id}.md`,
       'manifest.json',
-      'settings.json',
     ];
     expect(Object.keys(files).toSorted((left, right) => left.localeCompare(right)))
       .toEqual(expectedPaths.toSorted((left, right) => left.localeCompare(right)));
-    expect(JSON.parse(files['settings.json'].toString('utf8'))).toEqual(expectedSettings);
     expect(JSON.parse(files['agents/chatgpt.json'].toString('utf8'))).toEqual(expectedAgents[0]);
     expect(files[`instructions/${instruction.id}.md`].toString('utf8')).toContain('Include this Markdown in the backup.');
     const manifest = JSON.parse(files['manifest.json'].toString('utf8'));
@@ -85,7 +79,6 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
       expect(createHash('sha256').update(files[file.path]).digest('hex')).toBe(file.sha256);
     }
     expect(Buffer.concat(Object.values(files)).includes(Buffer.from('excluded-provider-secret'))).toBe(false);
-    expect(storage.readSettings()).toEqual(expectedSettings);
     expect(instructions.list()).toEqual(expectedInstructions);
     expect(storage.all('agents')).toEqual(expectedAgents);
     expect(new ProviderRepository(storage).list()).toHaveLength(1);
@@ -109,7 +102,7 @@ it('rejects missing export passwords and returns deliberate JSON errors on expor
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({ error: { code: 'INVALID_EXPORT_INPUT' } });
     }
-    vi.spyOn(storage, 'readSettings').mockImplementationOnce(() => {
+    vi.spyOn(storage, 'transaction').mockImplementationOnce(() => {
       throw new Error('Internal filesystem error containing private paths');
     });
     const failed = await app.request('/api/data-export', {
@@ -160,37 +153,3 @@ function readZip(bytes: Buffer): Promise<Record<string, Buffer>> {
     });
   });
 }
-
-it('exports settings according to the same normalization rules as import and runtime reads', async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'foundry-export-normalized-'));
-  const storage = openFoundryStorage(path.join(directory, 'storage'));
-  const settings = {
-    workspace: { 'language-region': { language: 'custom' } },
-    features: {
-      library: { unsupported: true },
-      agent: { provider: 'retained-provider' },
-    },
-    customSetting: { retained: true },
-  };
-  try {
-    await writeFile(path.join(storage.path, 'settings.json'), JSON.stringify(settings));
-    expect(storage.readSettings().workspace['language-region'].language).toBe('system');
-    const response = await createApiApp(storage).request('/api/data-export', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ passphrase: 'roundtrip password' }),
-    });
-    expect(response.status).toBe(200);
-    const backupPath = path.join(directory, 'backup.foundry-backup');
-    const zipPath = path.join(directory, 'backup.zip');
-    await writeFile(backupPath, Buffer.from(await response.arrayBuffer()));
-    await decryptExportFile(backupPath, zipPath, 'roundtrip password');
-    const files = await readZip(await readFile(zipPath));
-    expect(JSON.parse(files['settings.json'].toString('utf8'))).toEqual(normalizeSettings(settings));
-    expect(Object.keys(files).toSorted((left, right) => left.localeCompare(right))).toEqual(['manifest.json', 'settings.json']);
-    expect(storage.readSettings()).toEqual(normalizeSettings(settings));
-  } finally {
-    storage.close();
-    await rm(directory, { recursive: true, force: true });
-  }
-});

@@ -14,7 +14,6 @@ import {
   INSTRUCTION_ID_PATTERN,
   INSTRUCTION_NAME_MAX_LENGTH,
 } from '../instructions/contracts';
-import { normalizeSettings } from '../settings/contracts';
 
 export class DataImportError extends Error {
   constructor(readonly code: DataImportErrorCode, message: string) {
@@ -68,18 +67,16 @@ export function parseCompleteImportInput(value: unknown): CompleteDataImportInpu
 export function parseImportData(value: unknown): FoundryData {
   if (
     !isRecord(value)
-    || !isRecord(value.settings)
     || !Array.isArray(value.instructions)
     || !Array.isArray(value.agents)
   ) {
     throw invalidBackup(
-      'Backup data must contain settings, instructions, and agents',
+      'Backup data must contain instructions and agents',
     );
   }
   const instructions = parseInstructions(value.instructions);
   const instructionIds = new Set(instructions.map(({ id }) => id));
   return {
-    settings: normalizeSettings(value.settings),
     instructions,
     agents: parseAgents(value.agents, instructionIds),
   };

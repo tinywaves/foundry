@@ -154,7 +154,6 @@ it('lists installed agent skills independently of saved assignments', async () =
   const openedPaths: string[] = [];
   const openPathService = new OpenPathService(
     home,
-    path.join(home, '.foundry'),
     (target) => {
       openedPaths.push(target);
     },
@@ -275,12 +274,14 @@ it('lists installed agent skills independently of saved assignments', async () =
       error: { code: 'OPEN_PATH_NOT_ALLOWED' },
     });
 
-    const openedPlain = await app.request('/api/open-path', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ path: path.join(skillsDirectory, 'folder-name') }),
-    });
-    expect(openedPlain.status).toBe(403);
+    for (const target of [path.join(skillsDirectory, 'folder-name'), storage.path]) {
+      const response = await app.request('/api/open-path', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: target }),
+      });
+      expect(response.status).toBe(403);
+    }
     expect(openedPaths).toEqual([intermediateSkill]);
 
     const missing = await app.request('/api/agents/chatgpt/skills');

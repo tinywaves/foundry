@@ -8,10 +8,6 @@ import type { FoundryEventHub } from '../events/hub';
 import { PROVIDERS_CHANGED_EVENT } from '../features/providers/events';
 import { createProviderRoutes } from '../features/providers/routes';
 import { ProviderService } from '../features/providers/service';
-import { SETTINGS_CHANGED_EVENT } from '../features/settings/events';
-import { createSettingsRoutes } from '../features/settings/routes';
-import { SettingsService } from '../features/settings/service';
-import { BundledSkillCopyService } from '../features/settings/skill-copy-service';
 import { createSkillRoutes } from '../features/skills/routes';
 import { SkillsService } from '../features/skills/service';
 import { createEventRoutes } from '../events/routes';
@@ -31,8 +27,6 @@ export interface ApiAppOptions {
   dataImportService?: DataImportService;
   instructionsService?: InstructionsService;
   providerService?: ProviderService;
-  settingsService?: SettingsService;
-  settingsSkillCopyService?: BundledSkillCopyService;
   skillsService?: SkillsService;
   openPathService?: OpenPathService;
   eventHub?: FoundryEventHub;
@@ -47,10 +41,6 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
   const app = new Hono();
   const providerService = options.providerService
     ?? new ProviderService(storage);
-  const settingsService = options.settingsService
-    ?? new SettingsService(storage);
-  const settingsSkillCopyService = options.settingsSkillCopyService
-    ?? new BundledSkillCopyService();
   const instructionsService = options.instructionsService
     ?? new InstructionsService(storage);
   const agentsService = options.agentsService
@@ -58,7 +48,7 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
   const skillsService = options.skillsService
     ?? new SkillsService(storage);
   const openPathService = options.openPathService
-    ?? new OpenPathService(undefined, settingsService.read().configFolder);
+    ?? new OpenPathService();
 
   app.get('/api/health', (c) => c.json({
     status: 'ok',
@@ -76,9 +66,7 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
   app.route('/api/open-path', createOpenPathRoutes(openPathService));
   app.route(
     '/api/data-import',
-    createDataImportRoutes(options.dataImportService ?? new DataImportService(storage), () => {
-      options.eventHub?.publish(SETTINGS_CHANGED_EVENT, { fields: ['language', 'timeFormat', 'timezone'] });
-    }),
+    createDataImportRoutes(options.dataImportService ?? new DataImportService(storage)),
   );
   app.route(
     '/api/data-export',
@@ -101,16 +89,6 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
     createProviderRoutes(providerService, () => {
       options.eventHub?.publish(PROVIDERS_CHANGED_EVENT, {});
     }),
-  );
-  app.route(
-    '/api/settings',
-    createSettingsRoutes(
-      settingsService,
-      (event) => {
-        options.eventHub?.publish(SETTINGS_CHANGED_EVENT, event);
-      },
-      settingsSkillCopyService,
-    ),
   );
   app.notFound((c) => {
     if (!isApiPath(c.req.path)) {

@@ -16,8 +16,9 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { runCommand, showUsage } from 'citty';
-import { settingsCommand } from '../src/cli/commands/settings';
+import { runCommand } from 'citty';
+import type { ArgsDef, CommandDef } from 'citty';
+import { exportCommand, importBackup } from '../src/cli/commands/backups';
 import { expect, it, vi } from 'vitest';
 import { createFoundryCommand } from '../src/cli/main';
 import {
@@ -70,93 +71,15 @@ it('prints root help without initializing storage', async () => {
   }
 });
 
-it('reads and sets only the current settings keys', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-settings-'));
-  stubHome(directory);
-  try {
-    expect(await runJsonCommand(['settings', 'get'])).toEqual({
-      'language': 'system',
-      'time-zone': 'America/Los_Angeles',
-      'time-format': 'YYYY-MM-DD HH:mm:ss',
-      'config-folder': join(directory, '.foundry'),
-    });
-    for (const [key, value] of [['language', 'zh-CN'], ['time-zone', 'Asia/Shanghai'], ['time-format', 'HH:mm:ss']]) {
-      expect(await runJsonCommand(['settings', 'set', key, value])).toEqual({ key, value });
-      expect(await runJsonCommand(['settings', 'get', key])).toBe(value);
-    }
-    const stored = JSON.parse(await readFile(join(directory, '.foundry', 'settings.json'), 'utf8')) as { workspace: { 'language-region': { language: string } } };
-    expect(stored.workspace['language-region'].language).toBe('zh-CN');
-    expect(await runJsonCommand(['settings', 'get', 'config-folder'])).toBe(join(directory, '.foundry'));
-  } finally {
-    vi.unstubAllEnvs();
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-it('rejects unknown keys, read-only settings and invalid values without writing', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-invalid-'));
-  stubHome(directory);
-  const previousExitCode = process.exitCode;
-  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-  const errors: string[] = [];
-  const error = vi.spyOn(console, 'error').mockImplementation((value: unknown) => {
-    errors.push(String(value));
-  });
-  try {
-    for (const [args, code, message] of [
-      [['settings', 'get', 'unknown-setting'], 'UNKNOWN_SETTING', 'Available keys'],
-      [['settings', 'set', 'unknown-setting', 'value'], 'UNKNOWN_SETTING', 'Editable keys'],
-      [['settings', 'set', 'config-folder', '/tmp'], 'READ_ONLY_SETTING', 'read-only'],
-      [['settings', 'set', 'language', 'invalid'], 'INVALID_SETTINGS_INPUT', 'system | en-US | zh-CN | zh-TW | ja-JP'],
-    ] as const) {
-      errors.length = 0;
-      process.exitCode = undefined;
-      await runCommand(createFoundryCommand(), { rawArgs: [...args] });
-      expect(process.exitCode).toBe(1);
-      expect(JSON.parse(errors.join(''))).toMatchObject({ error: { code, message: expect.stringContaining(message) as unknown } });
-    }
-    expect(log).not.toHaveBeenCalled();
-    const settings = await readFile(join(directory, '.foundry', 'settings.json'), 'utf8');
-    expect(settings).toContain('"language": "system"');
-  } finally {
-    log.mockRestore();
-    error.mockRestore();
-    process.exitCode = previousExitCode;
-    vi.unstubAllEnvs();
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-it('exposes the supported business commands and documents allowed setting values', async () => {
+it('exposes the supported business commands', () => {
   const command = createFoundryCommand();
   expect(Object.keys(command.subCommands ?? {})).toEqual([
     'help',
     'web',
-    'settings',
     'instructions',
     'agents',
     'skills',
   ]);
-  const output: string[] = [];
-  const log = vi.spyOn(console, 'log').mockImplementation((value: unknown) => {
-    output.push(String(value));
-  });
-  try {
-    const commands = await (typeof settingsCommand.subCommands === 'function'
-      ? settingsCommand.subCommands()
-      : settingsCommand.subCommands);
-    const set = await (typeof commands?.set === 'function' ? commands.set() : commands?.set);
-    if (!set) {
-      throw new Error('Settings set command is missing');
-    }
-    await showUsage(set);
-  } finally {
-    log.mockRestore();
-  }
-  const help = output.join('\n');
-  expect(help).toContain('Asia/Shanghai');
-  expect(help).toContain('YYYY-MM-DD HH:mm:ss');
-  expect(help).toContain('zh-TW');
 });
 
 it('creates a skill with the manual subcommand under the temporary home', async () => {
@@ -1094,50 +1017,12 @@ it('rejects unknown agents and instructions through the CLI', async () => {
   }
 });
 
-it('copies the bundled Foundry skill through the CLI', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-skill-'));
-  stubHome(directory);
-
-  try {
-    const downloaded = await runJsonCommand([
-      'settings',
-      'download-skill',
-      '--target',
-      '.agents,.claude',
-    ]) as {
-      installed: Array<{ target: string; destination: string }>;
-    };
-    expect(downloaded).toEqual({
-      installed: [
-        {
-          target: 'agents',
-          destination: join(directory, '.agents', 'skills', 'foundry'),
-        },
-        {
-          target: 'claude',
-          destination: join(directory, '.claude', 'skills', 'foundry'),
-        },
-      ],
-    });
-    const skill = await readFile(
-      join(directory, '.agents', 'skills', 'foundry', 'SKILL.md'),
-      'utf8',
-    );
-    expect(skill).toContain('name: foundry');
-  } finally {
-    vi.unstubAllEnvs();
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-it('exports and imports a backup through the CLI', async () => {
+it('exports and imports agent assignments with the backup command handlers', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-transfer-'));
   stubHome(directory);
   vi.stubEnv('FOUNDRY_PASSPHRASE', 'cli backup passphrase');
 
   try {
-    await runJsonCommand(['settings', 'set', 'time-zone', 'UTC']);
-    await runJsonCommand(['settings', 'set', 'language', 'zh-CN']);
     const instruction = await runJsonCommand(['instructions', 'new', '--name', 'Backup instruction', '--content', '# CLI backup']) as { id: string };
     await runJsonCommand(['agents', 'instructions', 'assign', 'chatgpt', '--instructions', instruction.id]);
     await runJsonCommand(['agents', 'instructions', 'enable', 'chatgpt']);
@@ -1148,28 +1033,13 @@ it('exports and imports a backup through the CLI', async () => {
     const skillLink = join(directory, '.agents', 'skills', 'backup-skill');
     const originalLink = await lstat(skillLink);
     const backupPath = join(directory, 'backup.foundry-backup');
-    const exported = await runJsonCommand([
-      'settings',
-      'export',
-      '--output',
-      backupPath,
-    ]) as { filePath: string };
+    const exported = await runJsonCommand(['--output', backupPath], exportCommand) as { filePath: string };
     expect(exported).toEqual({ filePath: backupPath });
     const backupStat = await stat(backupPath);
     expect(backupStat.mode & 0o777).toBe(0o600);
 
-    await runJsonCommand(['settings', 'set', 'time-zone', 'Asia/Tokyo']);
-    await runJsonCommand(['settings', 'set', 'language', 'en-US']);
-    const imported = await runJsonCommand([
-      'settings',
-      'import',
-      backupPath,
-    ]) as { status: string };
+    const imported = await runJsonCommand([backupPath], importBackup) as { status: string };
     expect(imported).toEqual({ status: 'imported' });
-    expect(await runJsonCommand(['settings', 'get'])).toMatchObject({
-      'time-zone': 'UTC',
-      'language': 'zh-CN',
-    });
     expect(await readFile(agentFile, 'utf8')).toBe(originalDocument);
     const importedLink = await lstat(skillLink);
     expect(importedLink.ino).toBe(originalLink.ino);
@@ -1180,7 +1050,7 @@ it('exports and imports a backup through the CLI', async () => {
     });
     await writeFile(agentFile, 'New outside text\n');
     await unlink(skillLink);
-    expect(await runJsonCommand(['settings', 'import', backupPath, '--apply-agents'])).toEqual({ status: 'imported' });
+    expect(await runJsonCommand([backupPath, '--apply-agents'], importBackup)).toEqual({ status: 'imported' });
     expect(await readFile(agentFile, 'utf8')).toContain('New outside text\n');
     expect(await readFile(agentFile, 'utf8')).toContain('# CLI backup');
     expect(await readlink(skillLink)).toBe(join(directory, '.foundry', 'skills', 'backup-skill'));
@@ -1190,7 +1060,7 @@ it('exports and imports a backup through the CLI', async () => {
   }
 });
 
-async function runJsonCommand(rawArgs: string[]): Promise<unknown> {
+async function runJsonCommand<T extends ArgsDef>(rawArgs: string[], command?: CommandDef<T>): Promise<unknown> {
   const output: string[] = [];
   const log = vi.spyOn(console, 'log').mockImplementation((...values: unknown[]) => {
     output.push(values.map(String).join(' '));
@@ -1200,7 +1070,9 @@ async function runJsonCommand(rawArgs: string[]): Promise<unknown> {
   process.exitCode = undefined;
 
   try {
-    await runCommand(createFoundryCommand(), { rawArgs });
+    await (command
+      ? runCommand(command, { rawArgs })
+      : runCommand(createFoundryCommand(), { rawArgs }));
     expect(process.exitCode).toBeUndefined();
     expect(error).not.toHaveBeenCalled();
     return parseOutput(output.join('\n'));

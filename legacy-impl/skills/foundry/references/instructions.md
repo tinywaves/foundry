@@ -295,12 +295,11 @@ updatedAt: 1795801802798
 Encrypted backups include all instruction records, including Markdown content
 and timestamps, plus agent assignments. Import fully replaces both and removes
 stored instructions that are absent from the backup. External agent instruction
-files are not included; choose Apply after Web import or pass `--apply-agents`
-to CLI import to retain and apply imported Agent configuration. See
+files are excluded. Applying imported Agent configuration requires a separate
+confirmation. See
 [Encrypted backups](backups.md#overview).
 
 ## Related
 
 - [Agents](agents.md): assign, reorder, enable, disable, and reapply.
-- [Settings](settings.md): application preferences and Skill installation.
 - [Encrypted backups](backups.md): export and destructive replacement import.

@@ -1,4 +1,3 @@
-import { Buffer } from 'node:buffer';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -9,12 +8,7 @@ import type { BackupEntry } from '../../lib/backup/snapshot';
 
 export function readExportFiles(storage: FoundryStorage): BackupEntry[] {
   return storage.transaction(() => {
-    const files: BackupEntry[] = [
-      {
-        path: 'settings.json',
-        contents: Buffer.from(`${JSON.stringify(storage.readSettings(), null, 2)}\n`),
-      },
-    ];
+    const files: BackupEntry[] = [];
     const visit = (relative: string): void => {
       const filename = path.join(storage.path, relative);
       let entry;

@@ -1,19 +1,17 @@
 import type { Buffer } from 'node:buffer';
 import path from 'node:path';
 import { parse } from 'yaml';
-import type { AgentRecord, FoundrySettings } from '@dhzh/foundry-shared';
+import type { AgentRecord } from '@dhzh/foundry-shared';
 
 import type { BackupEntry } from '../../lib/backup/snapshot';
 import { isBackupEntry } from '../../lib/backup/archive';
 import { STORAGE_DIRECTORIES, STORAGE_TREE_DIRECTORIES } from '../../storage/directories';
 import { parseInstructionMarkdown } from '../instructions/repository';
 import { parseCreateSkillInput } from '../skills/contracts';
-import { normalizeSettings } from '../settings/contracts';
 import { DataImportError, parseAgents, parseImportData } from './contracts';
 
 export interface ImportedFiles {
   entries: BackupEntry[];
-  settings: FoundrySettings;
   agents: AgentRecord[];
 }
 
@@ -32,10 +30,9 @@ export function parseImportFiles(entries: BackupEntry[]): ImportedFiles {
     }
     paths.add(canonical);
   }
-  const settingsFile = entries.find((entry) => entry.path === 'settings.json')?.contents;
-  if (!settingsFile || STORAGE_TREE_DIRECTORIES.some((directory) =>
+  if (STORAGE_TREE_DIRECTORIES.some((directory) =>
     entries.every((entry) => entry.path !== `${directory}/`))) {
-    throw new DataImportError('INVALID_BACKUP', 'Backup is missing required files or directories');
+    throw new DataImportError('INVALID_BACKUP', 'Backup is missing required directories');
   }
   const instructions = entries.filter((entry) => entry.path.startsWith(INSTRUCTIONS_ROOT) && entry.contents !== null)
     .map((entry) => parseInstructionMarkdown(decodeText(entry.contents!), path.posix.basename(entry.path)));
@@ -69,11 +66,9 @@ export function parseImportFiles(entries: BackupEntry[]): ImportedFiles {
     }
     return agent;
   });
-  const rawSettings: unknown = JSON.parse(decodeText(settingsFile));
-  // Reuse the current instruction/reference validation and settings normalization.
-  parseImportData({ settings: rawSettings, instructions, agents });
+  parseImportData({ instructions, agents });
   const parsedAgents = parseAgents(agents, new Set(instructions.map(({ id }) => id)), skillNames);
-  return { entries, settings: normalizeSettings(rawSettings), agents: parsedAgents };
+  return { entries, agents: parsedAgents };
 }
 
 function decodeText(contents: Buffer): string {

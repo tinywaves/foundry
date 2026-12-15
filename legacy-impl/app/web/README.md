@@ -5,7 +5,7 @@ React Web UI built with Vite, Tailwind CSS v4, and shadcn/ui preset `b1D0dv72`
 
 ## Current scope
 
-Instructions and Settings are the implemented features. Preserve the main
+Instructions and Skills are the implemented features. Preserve the main
 layout, sidebar, titlebar, and placeholder routes under `src/app`; these are the
 application skeleton. `src/app.tsx` composes the hash router and providers. Root
 and unknown routes open Dashboard, while `#/library/instructions` opens the
@@ -15,17 +15,7 @@ Instructions uses the main layout. Its header action opens a creation dialog wit
 required name and Markdown content fields, backed by the local Monaco editor. See
 [Instructions implementation](../../docs/instructions.md).
 
-Settings uses the shared full-screen layout. Each full-screen route declares its
-`handle.backTo` target; Settings returns to Dashboard.
-
-Settings defaults to Language & Region. Categories use
-`#/settings?panel=language-region` and
-`#/settings?panel=advanced`. The selected category survives reload and supports
-browser back/forward. See [Settings implementation](../../docs/settings.md).
-
-Other feature APIs are retained on the backend. Remaining `legacy-src` code is
-reference material, excluded from the active Web build; the old Settings code
-has been removed. It is not a second active implementation.
+Other feature APIs are retained on the backend.
 
 ## Development
 

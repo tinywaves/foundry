@@ -9,8 +9,6 @@ import path from 'node:path';
 import process from 'node:process';
 import { expect, it } from 'vitest';
 import { ProviderRepository } from '../src/features/providers/repository';
-import { createApiApp } from '../src/server/api';
-import { updateSettings } from '../src/features/settings/repository';
 import { openFoundryStorage } from '../src/storage/index';
 
 it('starts with default JSON data without importing old files', async () => {
@@ -19,7 +17,6 @@ it('starts with default JSON data without importing old files', async () => {
     const sqlitePath = path.join(directory, 'foundry.sqlite');
     await writeFile(sqlitePath, 'old SQLite data is not opened');
     const storage = openFoundryStorage(directory);
-    expect(storage.readSettings().workspace['language-region'].language).toBe('system');
     expect(storage.all('providers')).toEqual([]);
     const providerData = JSON.parse(await readFile(path.join(directory, 'providers.json'), 'utf8'));
     expect(providerData).toEqual([]);
@@ -32,19 +29,10 @@ it('starts with default JSON data without importing old files', async () => {
   }
 });
 
-it('reads external file changes on the next request without reopening storage', async () => {
+it('reads external file changes on the next lookup without reopening storage', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-direct-'));
   const storage = openFoundryStorage(directory);
   try {
-    const app = createApiApp(storage);
-    const initialResponse = await app.request('/api/settings');
-    expect(await initialResponse.json()).toMatchObject({ workspace: { 'language-region': { language: 'system' } } });
-    const settings = storage.readSettings();
-    settings.workspace['language-region'].language = 'zh-CN';
-    await writeFile(path.join(directory, 'settings.json'), JSON.stringify(settings));
-    const updatedResponse = await app.request('/api/settings');
-    expect(await updatedResponse.json()).toMatchObject({ workspace: { 'language-region': { language: 'zh-CN' } } });
-
     const providers = new ProviderRepository(storage);
     const saved = providers.save({ name: 'Before', protocol: 'openai-responses', baseURL: 'https://example.test/v1', apiKey: '', customModels: [] });
     const filename = path.join(directory, 'providers.json');
@@ -66,17 +54,7 @@ it('keeps separate handles consistent and rolls back a failed transaction', asyn
   const storage = openFoundryStorage(directory);
   const other = openFoundryStorage(storage.path);
   try {
-    updateSettings({ timezone: 'UTC' }, storage);
-    updateSettings({ language: 'zh-CN' }, other);
-    expect(storage.readSettings().workspace).toMatchObject({ 'language-region': { 'language': 'zh-CN', 'time-zone': 'UTC' } });
-    expect(() => storage.transaction(() => {
-      updateSettings({ timezone: 'Asia/Tokyo', language: 'ja-JP' }, storage);
-      throw new Error('abort');
-    })).toThrow('abort');
-    expect(other.readSettings().workspace).toMatchObject({ 'language-region': { 'language': 'zh-CN', 'time-zone': 'UTC' } });
     expect(existsSync(path.join(directory, 'foundry.sqlite'))).toBe(false);
-    const files = JSON.parse(await readFile(path.join(storage.path, 'settings.json'), 'utf8')) as unknown;
-    expect(files).toEqual(storage.readSettings());
     const firstProviders = new ProviderRepository(storage);
     const otherProviders = new ProviderRepository(other);
     const input = { name: 'First', protocol: 'openai-responses' as const, baseURL: 'https://example.test/v1', apiKey: '', customModels: [] };
@@ -174,8 +152,7 @@ it.each([false, true])('recovers a dead-process lock (interrupted recovery: %s)'
       await writeFile(path.join(recoveryPath, 'owner.json'), JSON.stringify({ pid: 2_147_483_647 }));
     }
     const reopened = openFoundryStorage(storePath);
-    updateSettings({ language: 'zh-CN' }, reopened);
-    expect(reopened.readSettings().workspace['language-region'].language).toBe('zh-CN');
+    expect(reopened.all('providers')).toEqual([]);
     expect(existsSync(path.join(storePath, '.lock'))).toBe(false);
     reopened.close();
   } finally {
@@ -185,35 +162,28 @@ it.each([false, true])('recovers a dead-process lock (interrupted recovery: %s)'
 it('completes an interrupted committed file transaction before reads', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-recovery-'));
   const storage = openFoundryStorage(directory);
-  const settings = storage.readSettings();
-  settings.workspace['language-region'].language = 'zh-CN';
+  const provider = new ProviderRepository(storage).save({ name: 'Before', protocol: 'openai-responses', baseURL: 'https://example.test/v1', apiKey: '', customModels: [] });
   storage.close();
   try {
-    await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes: [{ file: 'settings.json', value: settings }] }));
+    await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes: [{ file: 'providers.json', value: [{ ...provider, name: 'After' }] }] }));
     const reopened = openFoundryStorage(directory);
-    expect(reopened.readSettings().workspace['language-region'].language).toBe('zh-CN');
+    expect(reopened.get('providers', provider.id)?.name).toBe('After');
     expect(existsSync(path.join(reopened.path, '.transaction.json'))).toBe(false);
     reopened.close();
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
 });
-it('recovers committed records from a retired collection before reading current settings', async () => {
+it('recovers committed records from a retired collection during startup', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-retired-recovery-'));
   const storage = openFoundryStorage(directory);
-  const settings = storage.readSettings();
-  settings.workspace['language-region'].language = 'zh-CN';
   storage.close();
   const recordHash = createHash('sha256').update('record').digest('hex');
   const file = path.join('retired-records', `${recordHash}.json`);
   try {
-    await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes: [
-      { file, value: { id: 'record', committed: true } },
-      { file: 'settings.json', value: settings },
-    ] }));
+    await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes: [{ file, value: { id: 'record', committed: true } }] }));
     const reopened = openFoundryStorage(directory);
     try {
-      expect(reopened.readSettings().workspace['language-region'].language).toBe('zh-CN');
       const recovered = await readFile(path.join(directory, file), 'utf8');
       expect(JSON.parse(recovered)).toEqual({ id: 'record', committed: true });
       expect(existsSync(path.join(directory, '.transaction.json'))).toBe(false);

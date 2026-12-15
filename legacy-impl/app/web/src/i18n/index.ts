@@ -14,9 +14,12 @@ void i18n
     keySeparator: false,
     interpolation: { escapeValue: false },
     react: { useSuspense: false },
+  })
+  .then(() => {
+    document.documentElement.lang = i18n.language;
   });
 
-export function getSystemLanguage(): UiLanguage {
+function getSystemLanguage(): UiLanguage {
   const normalized = new Intl.DateTimeFormat()
     .resolvedOptions()
     .locale
@@ -39,5 +42,3 @@ export function getSystemLanguage(): UiLanguage {
 
   return 'en-US';
 }
-
-export { default as i18n } from 'i18next';

@@ -14,12 +14,9 @@ import { AgentsService } from '../src/features/agents/service';
 import { DataImportService } from '../src/features/data-import/service';
 import { InstructionsService } from '../src/features/instructions/service';
 import { ProviderRepository } from '../src/features/providers/repository';
-import { normalizeSettings } from '../src/features/settings/contracts';
-import { updateSettings } from '../src/features/settings/repository';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
 import * as storageFiles from '../src/storage/files';
-import { FoundryEventHub } from '../src/events/hub';
 
 const backupPassphrase = 'correct-password';
 
@@ -33,8 +30,7 @@ it('imports in one request, fully replaces current data, and preserves data on a
   const source = openFoundryStorage(path.join(directory, 'source'));
   const target = openFoundryStorage(path.join(directory, 'target'));
   try {
-    updateSettings({ language: 'zh-CN', timezone: 'UTC', timeFormat: 'HH:mm:ss' }, source);
-    const expected = source.readSettings();
+    const expected = new InstructionsService(source).create({ name: 'Exported', content: 'From the archive' });
     const exported = await createApiApp(source).request('/api/data-export', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -42,34 +38,28 @@ it('imports in one request, fully replaces current data, and preserves data on a
     });
     expect(exported.status).toBe(200);
     const archive = Buffer.from(await exported.arrayBuffer());
-    const current = target.readSettings();
-    current.workspace['language-region'].language = 'ja-JP';
-    target.transaction(() => target.setSettings(current));
-    const changed = vi.fn();
-    const eventHub = new FoundryEventHub();
-    eventHub.subscribe(changed);
-    const app = createApiApp(target, { eventHub });
+    const instructions = new InstructionsService(target);
+    const current = instructions.create({ name: 'Local', content: 'Before import' });
+    const app = createApiApp(target);
     const request = () => app.request('/api/data-import', {
       method: 'POST',
       headers: { 'content-type': 'application/octet-stream', 'x-foundry-passphrase': encodeURIComponent(backupPassphrase) },
       body: archive,
     });
-    const failingWrite = vi.spyOn(target, 'setSettings').mockImplementationOnce(() => {
+    const failingWrite = vi.spyOn(target, 'replaceTree').mockImplementationOnce(() => {
       throw new Error('simulated disk error');
     });
     const failed = await request();
     expect(failed.status).toBe(500);
     expect(await failed.json()).toMatchObject({ error: { code: 'IMPORT_FAILED' } });
-    expect(target.readSettings()).toEqual(current);
-    expect(changed).not.toHaveBeenCalled();
+    expect(instructions.list()).toEqual([current]);
     failingWrite.mockRestore();
     const imported = await request();
     expect(imported.status).toBe(200);
     expect(await imported.json()).toMatchObject({ status: 'imported', agentRevision: expect.any(String) });
-    expect(target.readSettings()).toEqual(expected);
-    expect(changed).toHaveBeenCalledTimes(1);
+    expect(instructions.list()).toEqual([expected]);
     const reopened = openFoundryStorage(target.path);
-    expect(reopened.readSettings()).toEqual(expected);
+    expect(new InstructionsService(reopened).list()).toEqual([expected]);
     reopened.close();
     await expectStatus(app.request('/api/data-import/inspect', { method: 'POST' }), 404);
     await expectStatus(app.request('/api/data-import/unused/commit', { method: 'POST' }), 404);
@@ -85,10 +75,6 @@ it('round-trips instructions and agent assignments without rewriting external ag
   const source = openFoundryStorage(path.join(directory, 'source'));
   const target = openFoundryStorage(path.join(directory, 'target'));
   try {
-    updateSettings(
-      { language: 'zh-CN', timezone: 'UTC' },
-      source,
-    );
     const sourceInstructions = new InstructionsService(source);
     const first = sourceInstructions.create({
       name: 'First backup instruction',
@@ -182,19 +168,18 @@ it('lets independent tabs import backups and keeps the last successful import', 
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-last-write-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    const firstSettings = normalizeSettings({ workspace: { 'language-region': { language: 'zh-CN' } } });
-    const secondSettings = normalizeSettings({ workspace: { 'language-region': { language: 'ja-JP' } } });
-    const firstBackup = await makeBackup(directory, { settings: firstSettings });
-    const secondBackup = await makeBackup(directory, { settings: secondSettings });
+    const instructions = new InstructionsService(storage);
+    const first = makeInstruction('First');
+    const second = makeInstruction('Second');
+    const firstBackup = await makeBackup(directory, { instructions: [first] });
+    const secondBackup = await makeBackup(directory, { instructions: [second] });
     const app = createApiApp(storage);
     await expectStatus(importRequest(app, firstBackup), 200);
     await expectStatus(importRequest(app, secondBackup), 200);
-    const stored = await readFile(path.join(storage.path, 'settings.json'), 'utf8');
-    expect(JSON.parse(stored)).toEqual(secondSettings);
+    expect(instructions.list()).toEqual([second]);
     // An older tab can still submit its file; only actual write order matters.
     await expectStatus(importRequest(app, firstBackup), 200);
-    const latest = await readFile(path.join(storage.path, 'settings.json'), 'utf8');
-    expect(JSON.parse(latest)).toEqual(firstSettings);
+    expect(instructions.list()).toEqual([first]);
   } finally {
     storage.close();
     await rm(directory, { recursive: true, force: true });
@@ -205,39 +190,18 @@ it('accepts simultaneous independent imports and applies each replacement atomic
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-concurrent-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    const first = normalizeSettings({ workspace: { 'language-region': { language: 'zh-CN' } } });
-    const second = normalizeSettings({ workspace: { 'language-region': { language: 'ja-JP' } } });
-    const firstBackup = await makeBackup(directory, { settings: first });
-    const secondBackup = await makeBackup(directory, { settings: second });
+    const instructions = new InstructionsService(storage);
+    const first = makeInstruction('First');
+    const second = makeInstruction('Second');
+    const firstBackup = await makeBackup(directory, { instructions: [first] });
+    const secondBackup = await makeBackup(directory, { instructions: [second] });
     const app = createApiApp(storage);
     const results = await Promise.all([importRequest(app, firstBackup), importRequest(app, secondBackup)]);
     expect(results.map((response) => response.status)).toEqual([200, 200]);
-    expect([first, second]).toContainEqual(storage.readSettings());
+    expect([[first], [second]]).toContainEqual(instructions.list());
     await expectStatus(importRequest(app, secondBackup), 200);
-    expect(storage.readSettings()).toEqual(second);
+    expect(instructions.list()).toEqual([second]);
   } finally {
-    storage.close();
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-it('does not report a committed import as failed when a change listener throws', async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-notification-'));
-  const storage = openFoundryStorage(path.join(directory, 'storage'));
-  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-  try {
-    const settings = normalizeSettings({ workspace: { 'language-region': { language: 'zh-CN' } } });
-    const backup = await makeBackup(directory, { settings });
-    const eventHub = new FoundryEventHub();
-    eventHub.subscribe(() => {
-      throw new Error('listener failed');
-    });
-    const app = createApiApp(storage, { eventHub });
-    await expectStatus(importRequest(app, backup), 200);
-    expect(storage.readSettings()).toEqual(settings);
-    expect(log).toHaveBeenCalledOnce();
-  } finally {
-    log.mockRestore();
     storage.close();
     await rm(directory, { recursive: true, force: true });
   }
@@ -247,11 +211,12 @@ it('reports unreadable backup files as import failures rather than password erro
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-file-error-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    const previous = storage.readSettings();
+    const instructions = new InstructionsService(storage);
+    const previous = instructions.create({ name: 'Local', content: 'Before import' });
     await expect(new DataImportService(storage).importData(path.join(directory, 'missing.foundry-backup'), backupPassphrase))
       .rejects
       .toMatchObject({ code: 'IMPORT_FAILED' });
-    expect(storage.readSettings()).toEqual(previous);
+    expect(instructions.list()).toEqual([previous]);
   } finally {
     storage.close();
     await rm(directory, { recursive: true, force: true });
@@ -261,13 +226,13 @@ it('reports unreadable backup files as import failures rather than password erro
 it('returns success after recovering an already committed import journal', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-recover-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
-  const originalWrite = storageFiles.writeJsonAtomic;
+  const originalWrite = storageFiles.writeTextAtomic;
   try {
-    const settings = normalizeSettings({ workspace: { 'language-region': { language: 'zh-CN' } } });
-    const backup = await makeBackup(directory, { settings });
+    const instruction = makeInstruction('Imported');
+    const backup = await makeBackup(directory, { instructions: [instruction] });
     let hasFailedWrite = false;
-    const failingWrite = vi.spyOn(storageFiles, 'writeJsonAtomic').mockImplementation((file, value) => {
-      if (!hasFailedWrite && file === path.join(storage.path, 'settings.json')) {
+    const failingWrite = vi.spyOn(storageFiles, 'writeTextAtomic').mockImplementation((file, value) => {
+      if (!hasFailedWrite && file === path.join(storage.path, 'instructions', `${instruction.id}.md`)) {
         hasFailedWrite = true;
         throw new Error('recoverable write error after journal commit');
       }
@@ -276,7 +241,7 @@ it('returns success after recovering an already committed import journal', async
     try {
       await expectStatus(importRequest(createApiApp(storage), backup), 200);
       expect(hasFailedWrite).toBe(true);
-      expect(storage.readSettings()).toEqual(settings);
+      expect(new InstructionsService(storage).list()).toEqual([instruction]);
     } finally {
       failingWrite.mockRestore();
     }
@@ -294,8 +259,8 @@ it('does not report a successful import as failed if temporary upload cleanup fa
   const retained: string[] = [];
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
-    const settings = normalizeSettings({ workspace: { 'language-region': { language: 'zh-CN' } } });
-    const backup = await makeBackup(directory, { settings });
+    const instruction = makeInstruction('Imported');
+    const backup = await makeBackup(directory, { instructions: [instruction] });
     const failingCleanup = vi.spyOn(filePromises, 'rm').mockImplementation(async (target, options) => {
       if (typeof target === 'string' && path.basename(target).startsWith('foundry-import-upload-')) {
         retained.push(target);
@@ -305,7 +270,7 @@ it('does not report a successful import as failed if temporary upload cleanup fa
     });
     try {
       await expectStatus(importRequest(createApiApp(storage), backup), 200);
-      expect(storage.readSettings()).toEqual(settings);
+      expect(new InstructionsService(storage).list()).toEqual([instruction]);
       expect(retained).toHaveLength(1);
       expect(log).toHaveBeenCalledWith('Unable to remove backup temporary files');
     } finally {
@@ -321,41 +286,15 @@ it('does not report a successful import as failed if temporary upload cleanup fa
   }
 });
 
-it('normalizes partial or invalid backup settings before replacing current data', async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-basic-'));
-  const storage = openFoundryStorage(path.join(directory, 'storage'));
-  try {
-    const app = createApiApp(storage);
-    for (const settings of [
-      {},
-      { workspace: { 'language-region': { language: 'unknown' } }, arbitrary: true },
-      { features: { library: { unsupported: true }, agent: { provider: 'retained-provider' } } },
-    ]) {
-      const archive = await makeBackup(directory, { settings, futureField: [] }, { appVersion: null, createdAt: null });
-      await expectStatus(importRequest(app, archive), 200);
-      const stored = await readFile(path.join(storage.path, 'settings.json'), 'utf8');
-      expect(JSON.parse(stored)).toEqual(normalizeSettings(settings));
-      expect(Object.keys(storage.readSettings())).toEqual(['workspace']);
-      expect(storage.readSettings().workspace['language-region'].language).toBe('system');
-    }
-  } finally {
-    storage.close();
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
 it('has no upload or expanded archive size cap', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-import-large-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    const settings = { unsupported: 'x'.repeat(17 * 1024 * 1024) };
-    const archive = await makeBackup(directory, { settings }, { padding: 'y'.repeat(2 * 1024 * 1024) });
-    const largeUpload = await makeBackup(directory, { settings: { unsupported: randomBytes(18 * 1024 * 1024).toString('base64') } });
+    const archive = await makeBackup(directory, { padding: 'x'.repeat(17 * 1024 * 1024) }, { padding: 'y'.repeat(2 * 1024 * 1024) });
+    const largeUpload = await makeBackup(directory, { padding: randomBytes(18 * 1024 * 1024).toString('base64') });
     expect(largeUpload.byteLength).toBeGreaterThan(16 * 1024 * 1024);
     await expectStatus(importRequest(createApiApp(storage), largeUpload), 200);
     await expectStatus(importRequest(createApiApp(storage), archive), 200);
-    const stored = await readFile(path.join(storage.path, 'settings.json'), 'utf8');
-    expect(JSON.parse(stored)).toEqual(normalizeSettings(settings));
   } finally {
     storage.close();
     await rm(directory, { recursive: true, force: true });
@@ -367,7 +306,6 @@ it('rejects unreadable or corrupted backups using basic checks without changing 
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
     const app = createApiApp(storage);
-    const previous = storage.readSettings();
     const instructions = new InstructionsService(storage);
     instructions.create({
       name: 'Existing instruction',
@@ -386,14 +324,8 @@ it('rejects unreadable or corrupted backups using basic checks without changing 
     });
     const previousInstructions = instructions.list();
     const previousAgents = storage.all('agents');
-    const timestamp = Date.now();
-    const backupInstruction = {
-      id: randomUUID(),
-      name: 'Backup instruction',
-      content: '# Backup\n\nValid backup content.',
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
+    const backupInstruction = makeInstruction('Backup instruction');
+    const timestamp = backupInstruction.createdAt;
     const backupAgent = {
       id: 'chatgpt',
       instructions: {
@@ -403,7 +335,7 @@ it('rejects unreadable or corrupted backups using basic checks without changing 
         updatedAt: timestamp,
       },
     };
-    const good = await makeBackup(directory, { settings: previous });
+    const good = await makeBackup(directory, {});
     const wrong = await importRequest(app, good, 'wrong-password');
     expect(wrong.status).toBe(400);
     expect(await wrong.json()).toMatchObject({ error: { code: 'INVALID_PASSPHRASE' } });
@@ -411,17 +343,17 @@ it('rejects unreadable or corrupted backups using basic checks without changing 
     tampered[tampered.length - 1] ^= 1;
     const cases = [
       tampered,
-      await makeBackup(directory, { settings: previous }, { archiveVersion: DATA_BACKUP_VERSION + 1 }),
-      await makeBackup(directory, { settings: previous }, { archiveVersion: 1 }),
-      await makeBackup(directory, { settings: previous }, { format: 'foundry.snapshot' }),
-      await makeBackup(directory, { settings: previous }, { data: { path: DATA_BACKUP_ENTRY, bytes: 1, sha256: 'a'.repeat(64) } }),
-      await makeBackup(directory, {}),
-      await makeBackup(directory, { settings: [] }),
-      await makeBackup(directory, { settings: previous, instructions: undefined, agents: undefined }),
-      await makeBackup(directory, { settings: previous, instructions: [backupInstruction, backupInstruction], agents: [] }),
-      await makeBackup(directory, { settings: previous, instructions: [backupInstruction], agents: [backupAgent, backupAgent] }),
+      await makeBackup(directory, {}, { archiveVersion: DATA_BACKUP_VERSION + 1 }),
+      await makeBackup(directory, {}, { archiveVersion: 1 }),
+      await makeBackup(directory, {}, { format: 'foundry.snapshot' }),
+      await makeBackup(directory, {}, { data: { path: DATA_BACKUP_ENTRY, bytes: 1, sha256: 'a'.repeat(64) } }),
+      await makeBackup(directory, []),
+      await makeBackup(directory, { instructions: {} }),
+      await makeBackup(directory, { agents: {} }),
+      await makeBackup(directory, { instructions: undefined, agents: undefined }),
+      await makeBackup(directory, { instructions: [backupInstruction, backupInstruction], agents: [] }),
+      await makeBackup(directory, { instructions: [backupInstruction], agents: [backupAgent, backupAgent] }),
       await makeBackup(directory, {
-        settings: previous,
         instructions: [backupInstruction],
         agents: [
           {
@@ -433,12 +365,11 @@ it('rejects unreadable or corrupted backups using basic checks without changing 
           },
         ],
       }),
-      await makeBackup(directory, { settings: previous }, {}, true),
+      await makeBackup(directory, {}, {}, true),
       Buffer.from('invalid data'),
     ];
     for (const archive of cases) {
       await expectStatus(importRequest(app, archive), 400);
-      expect(storage.readSettings()).toEqual(previous);
       expect(instructions.list()).toEqual(previousInstructions);
       expect(storage.all('agents')).toEqual(previousAgents);
     }
@@ -457,6 +388,11 @@ function importRequest(app: ReturnType<typeof createApiApp>, body: Buffer, passp
     headers: { 'content-type': 'application/octet-stream', 'x-foundry-passphrase': encodeURIComponent(passphrase), ...headers },
     body,
   });
+}
+
+function makeInstruction(name: string) {
+  const now = Date.now();
+  return { id: randomUUID(), name, content: name, createdAt: now, updatedAt: now };
 }
 
 async function makeBackup(directory: string, data: unknown, manifestPatch: Record<string, unknown> = {}, hasUnexpectedEntry = false): Promise<Buffer> {

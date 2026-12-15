@@ -45,7 +45,6 @@ export function replaceImportedData(storage: FoundryStorage, data: FoundryData):
       storage.put('agents', { ...agent, ...(skills && { skills }) });
     }
 
-    storage.setSettings(data.settings);
     return agentConfigurationRevision(storage);
   });
 }
@@ -62,7 +61,6 @@ export function replaceImportedFiles(storage: FoundryStorage, data: ImportedFile
         contents: entry.contents?.toString('base64') ?? null,
       })));
     }
-    storage.setSettings(data.settings);
     const records = data.entries.filter((entry) => entry.path.startsWith(`${STORAGE_DIRECTORIES.agents}/`) && entry.contents !== null)
       .map((entry) => JSON.parse(entry.contents!.toString('utf8')) as AgentRecord);
     return revisionOfRecords(records);

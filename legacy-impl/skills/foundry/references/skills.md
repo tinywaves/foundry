@@ -2,9 +2,7 @@
 
 Use this reference to list, read, create, edit, or delete a local Skill. For
 assigning Skills to agents or managing installed entries, see
-[Skill assignments](agents.md#skill-assignments). Installing the bundled
-Foundry usage manual into another agent uses
-[Settings](settings.md#install-this-skill).
+[Skill assignments](agents.md#skill-assignments).
 
 ## List and read
 
@@ -263,9 +261,9 @@ CLI creation supports `manual`, `local`, and `url`. The Web UI supports the
 same creation sources. Creation does not distribute the Skill;
 editing refreshes assigned agent links. Skill sources and assignments are
 included in version-4 encrypted backups with complete source files and resources.
-Import replaces source files first; Agent configuration is applied only by the
-subsequent Web choice or CLI `--apply-agents`. Declining clears saved assignments
-and preserves external links. See [Backups](backups.md).
+Import replaces source files first. A separate confirmation applies the Agent
+configuration or clears saved assignments and preserves external links.
+See [Backups](backups.md).
 
 ## Web UI
 

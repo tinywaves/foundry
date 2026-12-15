@@ -7,9 +7,8 @@ const hostname = '127.0.0.1';
 const storage = initializeFoundryStorage();
 const runtime = createServerRuntime(storage);
 const app = createApiApp(storage, runtime.apiOptions);
-runtime.start();
 
-const server = serve(
+serve(
   {
     fetch: app.fetch,
     hostname,
@@ -19,4 +18,3 @@ const server = serve(
     console.info('Foundry API is running at http://localhost:22222');
   },
 );
-server.on('close', runtime.stop);

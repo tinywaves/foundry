@@ -1,6 +1,4 @@
 import process from 'node:process';
-import { SettingsService } from '../features/settings/service';
-import { BundledSkillCopyService } from '../features/settings/skill-copy-service';
 import { DataExportService } from '../features/data-export/service';
 import { DataImportService } from '../features/data-import/service';
 import { AgentsService } from '../features/agents/service';
@@ -15,8 +13,6 @@ import type { FoundryStorage } from '../storage/index';
 export interface CliSession {
   storage: FoundryStorage;
   agentsService: AgentsService;
-  settingsService: SettingsService;
-  settingsSkillCopyService: BundledSkillCopyService;
   dataExportService: DataExportService;
   dataImportService: DataImportService;
   instructionsService: InstructionsService;
@@ -35,8 +31,6 @@ export async function runCliAction(
     session = {
       storage,
       agentsService: new AgentsService(storage, instructionsService),
-      settingsService: new SettingsService(storage),
-      settingsSkillCopyService: new BundledSkillCopyService(),
       dataExportService: new DataExportService(storage),
       dataImportService: new DataImportService(storage),
       instructionsService,

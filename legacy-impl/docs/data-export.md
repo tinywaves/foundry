@@ -2,15 +2,12 @@
 
 ## Scope and entry points
 
-Settings > Advanced hosts Export and Import. The API uses `POST /api/data-export`
-and `POST /api/data-import`; the CLI uses `foundry settings export` and
-`foundry settings import <file>`. Both compose the same feature services.
-
-Version-4 backups contain the supported local files:
+Use `POST /api/data-export` to download an encrypted archive and
+`POST /api/data-import` to restore it. The Web and CLI entry points have been
+removed. Version-4 archives contain these entries.
 
 ```text
 manifest.json
-settings.json
 instructions/<id>.md
 skills/<name>/SKILL.md
 skills/<name>/...resources
@@ -18,7 +15,7 @@ agents/<agent-id>.json
 ```
 
 Instruction and Skill Markdown, extra frontmatter, resource bytes, empty
-folders, and Agent JSON files are preserved. Settings use `normalizeSettings`.
+folders, and Agent JSON files are preserved.
 Skill resources are not subject to the editor's text-file size limit. Export
 rejects symlinks, special files, and unsupported paths instead of silently
 omitting them. Only the supported source trees are traversed. Providers,
@@ -30,14 +27,12 @@ and Agent Skill links are excluded.
 Import decrypts and extracts into a private temporary directory, verifies the
 manifest and every entry, then validates instruction identities, Skill
 frontmatter/directory names, registered Agent IDs, and assignment references.
-All referenced instructions and Skills must exist in the backup. Settings are
-normalized with the same defaults used by runtime reads.
+All referenced instructions and Skills must exist in the backup.
 
 After validation, one storage transaction replaces `instructions/`, `skills/`,
-`agents/`, and settings. Local entries absent from those backed-up trees are
-removed. Source files use their original bytes; settings are normalized. The
-redo journal owns the replacement bytes until completion, including binary
-resources. An interrupted tree replacement is rebuilt from the journal before
+and `agents/`. Local entries absent from those backed-up trees are removed.
+The redo journal retains the original file bytes until completion, including
+binary resources. An interrupted tree replacement is rebuilt from the journal before
 normal reads resume. POSIX directories use `0700` and files use `0600`.
 
 Import does not proactively write or clean external Agent documents or links.
@@ -48,8 +43,8 @@ mechanism and does not trigger automatic cleanup.
 ## Agent confirmation
 
 A successful API import returns `{ status: "imported", agentRevision }`.
-The Web dialog then asks whether to apply imported Agent configuration. It sends
-`POST /api/data-import/agents` with `{ apply, agentRevision }`:
+Send `POST /api/data-import/agents` with `{ apply, agentRevision }` to confirm
+how the server should handle agent assignments.
 
 - `apply: false`: clear instruction assignments, enabled state, and Skill
   assignments in supported Agent records. Preserve valid record structures and
@@ -61,22 +56,15 @@ The Web dialog then asks whether to apply imported Agent configuration. It sends
   only links belonging to this Foundry library; preserve unrelated entries and
   reject occupied Skill destinations. Existing outside instruction text remains.
 
-Closing the second dialog follows the false branch. A page interruption before
-that request leaves imported Agent records in place without applying external
-changes. There is no automatic external application on startup. A revision
-check rejects a confirmation if the saved Agent records have changed, preventing
-an older dialog from clearing or applying newer configuration. This is not a
-staged import session or a transfer lock; file replacement is already complete.
+Without confirmation, the imported Agent records remain in place and external
+files stay untouched. The server rejects confirmation if the saved records
+have changed since import. The file replacement has already completed.
 
 Apply preflights all Skill conflicts before journaling changes. Batched links
 and instruction writes share the storage recovery journal; a durable Apply can
 be replayed after interruption. Filesystem errors after durable commit may
 require fixing permissions or a concurrent destination conflict before recovery
 can complete. Apply errors are reported separately from successful file import.
-
-The CLI defaults to the false branch. `foundry settings import <file>
---apply-agents` explicitly selects the true branch. Both return
-`{ "status": "imported" }` when replacement and the selected action succeed.
 
 ## Archive and compatibility
 
@@ -95,21 +83,15 @@ Agent confirmation still applies afterward. Version-1, `foundry.snapshot`, and
 SQLite archives remain unsupported. The archive version is independent of the
 JSON storage format version.
 
-## Transfer and refresh
+## Transfer
 
-Web export posts a passphrase and downloads an octet-stream attachment. Web
-import uploads an octet-stream with the passphrase URI-encoded in
-`x-foundry-passphrase`. CLI operations accept `--passphrase` or
-`FOUNDRY_PASSPHRASE`; export uses `--output` and requires `--force` to overwrite
-an existing destination. Temporary plaintext files use private operating-system
-temporary directories and are removed in `finally`; cleanup failures do not
-turn a committed replacement into a failed import.
+Export accepts a passphrase and returns an octet-stream attachment. Import
+requires an octet-stream body with the passphrase URI-encoded in
+`x-foundry-passphrase`. Temporary plaintext files use private operating-system
+directories. Cleanup failures do not undo a completed import.
 
-After the second choice completes, the Web client navigates without its hash
-route and starts with fresh query state at Dashboard. Settings notifications
-continue through the existing realtime path. Independent imports remain last
-successful write wins; the revision check concerns only subsequent Agent
-confirmation.
+The last successful import wins. The revision check applies only to the
+subsequent Agent confirmation.
 
 ## Source map
 
@@ -118,5 +100,3 @@ confirmation.
 - `src/features/data-import/`: validation, file replacement, Agent confirmation
 - `src/lib/backup/`: ZIP, checksum, crypto, temporary cleanup
 - `src/storage/store.ts`: tree replacement and batched external recovery journal
-- `app/web/src/features/data-import/`: import and Agent-choice dialog
-- `src/cli/commands/backups.ts`: CLI transfer and `--apply-agents`

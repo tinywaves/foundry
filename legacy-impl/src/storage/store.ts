@@ -5,11 +5,8 @@ import path from 'node:path';
 import process from 'node:process';
 import os from 'node:os';
 
-import type { FoundrySettings } from '@dhzh/foundry-shared';
-
 import { isSkillEntryPath, isValidSkillName } from '@dhzh/foundry-shared';
 
-import { DEFAULT_SETTINGS, normalizeSettings } from '../features/settings/contracts';
 import { AgentSkillLinks } from '../agents/skill-links';
 import type { SkillLinkChange } from '../agents/skill-links';
 import {
@@ -361,7 +358,7 @@ export class FoundryStorage {
       if (relative.startsWith('..') || path.isAbsolute(relative)
         // A committed record write can outlive the feature that created it.
         // Recover legacy hashed records and ID-named agents independently of active collections.
-        || (!(/^(?:(?:settings|providers)\.json|[a-z][a-z-]*[/\\][a-f0-9]{64}\.json|agents[/\\][a-z0-9]+(?:-[a-z0-9]+)*\.json)$/u).test(relative)
+        || (!(/^(?:providers\.json|[a-z][a-z-]*[/\\][a-f0-9]{64}\.json|agents[/\\][a-z0-9]+(?:-[a-z0-9]+)*\.json)$/u).test(relative)
           && !isTextFilePath(relative))) {
         throw new Error('Invalid storage recovery journal');
       }
@@ -568,18 +565,6 @@ export class FoundryStorage {
     });
   }
 
-  readSettings(): FoundrySettings {
-    return this.locked(() => {
-      if (this.changes?.has('settings.json')) {
-        return normalizeSettings(this.changes.get('settings.json'));
-      }
-      const filename = path.join(this.path, 'settings.json');
-      return existsSync(filename)
-        ? normalizeSettings(JSON.parse(readFileSync(filename, 'utf8')) as unknown)
-        : structuredClone(DEFAULT_SETTINGS);
-    });
-  }
-
   put<K extends Collection>(collection: K, record: Collections[K]): void {
     if (!this.changes) {
       throw new Error('Storage writes require a transaction');
@@ -678,13 +663,6 @@ export class FoundryStorage {
 
   discoverLinkedSkillAgents(name: string): string[] {
     return this.locked(() => this.skillLinks.assignedAgentIds(name));
-  }
-
-  setSettings(settings: FoundrySettings): void {
-    if (!this.changes) {
-      throw new Error('Storage writes require a transaction');
-    }
-    this.changes.set('settings.json', normalizeSettings(structuredClone(settings)));
   }
 
   transaction<T>(action: (storage: FoundryStorage) => T): T {

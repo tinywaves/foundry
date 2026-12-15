@@ -1,7 +1,7 @@
 # Foundry Web UI
 
 Foundry is an operational local workbench. Refine the implemented Instructions
-and Settings UI within the existing application structure. Preserve the main
+and Skills UI within the existing application structure. Preserve the main
 layout, sidebar, titlebar, and placeholder routes; work on one feature does not
 remove that skeleton or migrate other business features.
 
@@ -33,10 +33,7 @@ main sidebar and content host; `src/app/navigation.ts` defines the retained
 placeholder routes. The main sidebar uses the generated defaults: `16rem`
 expanded, `3rem` collapsed, and an `18rem` mobile sheet below `768px`.
 
-Settings uses the shared full-screen layout with a back button and title. Each
-full-screen page route declares an explicit `handle.backTo` target; Settings
-returns to Dashboard rather than relying on browser history. Root and unknown
-routes open Dashboard. Settings defaults to Language & Region.
+Root and unknown routes open Dashboard.
 
 ## Instructions
 
@@ -74,35 +71,10 @@ preserves source text exactly, follows the application theme, and keeps the
 editor lazy-loaded with the dialog. Do not add a rich-text toolbar or transform
 Markdown source before saving.
 
-## Settings composition
-
-Use a `260px` category column with the existing content host. Below `680px`,
-replace the category column with the dropdown category picker. Controls stack
-below labels at that breakpoint. The `panel` query parameter selects
-Language & Region or Advanced.
-Navigation hover, selected, and keyboard focus states must be distinguishable.
-
-Language & Region uses selects for language, timezone, and time format.
-Timezone names are localized and use shared timezone identifiers. The shell
-and toasts follow the system color scheme and the selected UI language.
-
-Advanced contains Export, Import, Config Folder, and Download Skill. Paths are
-selectable monospace text and wrap at narrow widths. Config Folder copy shows
-brief success feedback and resets its icon. Use toasts for copy success and
-operation errors rather than inline error containers.
-
-The Download Skill help icon explains that the bundled Skill teaches agents to
-operate Foundry through its CLI. The install dialog shows `.agents` and `.claude`
-targets with absolute paths. Keep target options grouped closely, preserve
-internal padding, and disable submission when no target is selected or an
-operation is pending. Hover and keyboard focus both reveal help text.
-
 ## State and dialogs
 
 React Query owns server data and request state. Use skeletons for initial loading,
 disable affected controls during writes, and display failures through toasts.
-Settings changes propagate across open clients and from CLI writes through SSE.
-See [Settings implementation](../../docs/settings.md) for synchronization details.
 
 Export asks for a passphrase and confirmation. Import asks for the selected
 backup's passphrase and warns that supported data will be fully replaced.

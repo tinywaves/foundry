@@ -1,20 +1,17 @@
 # Foundry
 
 Foundry is a local personal workbench distributed as a CLI with a bundled Web UI.
-People and agents can use the CLI to manage instructions and settings, export or
-import encrypted backups, and install the bundled Foundry Skill.
+Use the CLI to manage instructions, Skills, and agent assignments.
 
 ## Current scope
 
-The current Web UI implements Instructions, Skills, and Settings. The CLI exposes
-`instructions`, `agents`, `skills`, and `settings` business command groups. Instructions
-supports creating, editing, deleting, and listing Markdown instruction files
-from the Web UI or CLI, and the Web page and CLI assign them to ChatGPT and
-Claude Code.
-Settings covers Language & Region and Advanced actions, including
-encrypted backups and bundled Skill installation. The main layout and sidebar
-remain available, with placeholder routes for features not implemented yet. The
-root route opens Dashboard. Settings opens Language & Region by default.
+The Web UI implements Instructions and Skills. The CLI exposes the
+`instructions`, `agents`, and `skills` command groups. Both interfaces let you
+create, edit, delete, and list Markdown instructions and assign them to ChatGPT
+and Claude Code.
+
+The root route opens Dashboard. The sidebar includes placeholder routes
+for features still in development.
 
 Skills supports manual creation, metadata editing, and deletion from the list,
 with file navigation and a Monaco editor for Skill files on its detail page. The creation CLI action is
@@ -43,12 +40,7 @@ assignment. `foundry agents skills batch bring-in/delete/assign/unassign`
 applies those operations to multiple entries or skill-agent pairs.
 These commands share the Web UI's services, validation, and storage transactions.
 
-Provider backend services and APIs are retained.
-Their presence does not imply a corresponding page or CLI command in the current
-product. `app/web/legacy-src` holds remaining reference code; its Settings
-implementation has been removed. Keeping the current scope focused on
-Instructions and Settings does not mean removing the application shell or other
-backend capabilities.
+The server also exposes Provider and encrypted backup APIs.
 
 ## Requirements and startup
 
@@ -76,37 +68,6 @@ foundry --version
 `--no-open` starts the same server without opening a browser. Bare `foundry`
 prints help without initializing storage. `pnpm start` runs the built CLI and
 does not build implicitly.
-
-## Settings
-
-```bash
-foundry settings get
-foundry settings get language
-foundry settings set language zh-CN
-foundry settings set time-zone Asia/Shanghai
-foundry settings set time-format "YYYY-MM-DD HH:mm:ss"
-foundry settings get config-folder
-foundry settings config-folder open
-```
-
-`get` returns a flat JSON object containing the three editable settings and the
-read-only `config-folder`. `get <key>` returns a JSON string, and
-`set <key> <value>` returns `{ "key": "...", "value": "..." }`. Invalid values
-are rejected. Use `foundry settings set --help` or the
-[Settings reference](skills/foundry/references/settings.md) for all supported
-keys and values.
-Settings commands return JSON on stdout and operation errors on stderr with a
-nonzero exit code. Help, version, and Web startup output are human-readable.
-
-Web clients receive settings changes from other tabs and CLI processes while
-the server is running. Settings categories can be opened directly:
-
-- `#/settings?panel=language-region`
-- `#/settings?panel=advanced`
-
-Omitted or invalid `panel` values select Language & Region. Localized timezone
-names use IANA timezone identifiers for storage. The full-screen Settings back
-button returns one step through browser history.
 
 ## Instructions
 
@@ -211,36 +172,13 @@ foundry agents instructions open chatgpt
 See [Agent orchestration](docs/agents.md) for the CLI, API, behavior, and block
 rules.
 
-## Backups and agent Skill
+## Backups
 
-Settings > Advanced provides Export, Import, Config Folder, and Download Skill.
-The equivalent CLI operations are:
-
-```bash
-foundry settings export --output ./backup.foundry-backup
-foundry settings import ./backup.foundry-backup
-foundry settings download-skill --target .agents,.claude
-```
-
-Backup passphrases use `FOUNDRY_PASSPHRASE` or `--passphrase`. Export rejects an
-existing destination unless `--force` is supplied. Import normalizes backup data
-and replaces supported local files completely: settings, raw Instructions,
-complete Skill trees, and Agent JSON configuration. Providers and external
-`AGENTS.md`/`CLAUDE.md` files and Skill links are excluded. Web import asks whether
-to apply the imported Agent configuration after restoring files. Declining
-clears saved Agent configuration and preserves external files and links. CLI
-import defaults to that same behavior; pass `--apply-agents` to retain and apply
-the imported configuration. Web import reloads into Dashboard after the choice. See
-[backup behavior and format](docs/data-export.md).
-
-Download Skill installs Foundry's agent usage manual, which teaches agents how
-to operate the installed Foundry CLI. It copies to selected user-level targets:
-
-- `.agents` → `<home>/.agents/skills/foundry`
-- `.claude` → `<home>/.claude/skills/foundry`
-
-`<home>` is the operating system's user home directory. Existing copies at
-selected targets are replaced; unselected targets are left alone.
+The [backup API](docs/data-export.md) exports and restores Instructions, complete
+Skill trees, and Agent profiles. Imports replace the supported local files.
+Providers, external agent documents, and Skill links are outside the archive.
+A separate confirmation applies imported Agent configuration or clears saved
+assignments while preserving external files and links.
 
 ## Development
 
@@ -276,7 +214,6 @@ verify the affected behavior in a browser as well as running static checks.
 
 Runtime data lives in `<home>/.foundry`, outside the repository and `dist`:
 
-- `settings.json`: normalized application settings
 - `providers.json`: retained provider records
 - `instructions/`: one Markdown instruction file per record
 - `agents/<agent-id>.json`: one JSON profile per agent, including `instructions`
@@ -284,7 +221,7 @@ Runtime data lives in `<home>/.foundry`, outside the repository and `dist`:
 
 Foundry uses process locking, atomic replacement, and a redo journal for storage
 transactions. Reads load files directly. Startup recovers committed interrupted
-writes; a new installation uses default settings and empty collections. Foundry
+writes. A new installation starts with empty collections. Foundry
 does not import old SQLite databases.
 On POSIX, Foundry runtime directories use `0700` and data files use `0600`.
 
@@ -303,8 +240,7 @@ dist/
 - [Web development](app/web/README.md) and [design rules](app/web/DESIGN.md)
 - [Instructions implementation](docs/instructions.md): Web list, view, edit, API, CLI, and file format
 - [Agent orchestration](docs/agents.md): fixed agent files, drag state, CLI/API, and managed block rules
-- [Settings implementation](docs/settings.md): routing, synchronization, and API boundaries
-- [Data export and import](docs/data-export.md): normalization, replacement, and format
+- [Data export and import](docs/data-export.md) covers archive validation and replacement.
 - [Foundry Skill](skills/foundry/SKILL.md): installed CLI usage for agents
 - [ADRs](docs/adr/): decisions with current backend and historical UI scope identified
 - [Chatbot research](docs/research/chatbot-api-and-persistence.md): historical proposal

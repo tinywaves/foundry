@@ -31,8 +31,8 @@ export function MainLayout() {
 
   return (
     <PageHeaderActionsProvider>
-      <SidebarProvider className="h-svh pb-6">
-        <AppSidebar className="pb-6" />
+      <SidebarProvider className="h-svh">
+        <AppSidebar />
         <SidebarInset
           className={isSkillWorkspace
             ? 'h-full min-w-0 overflow-hidden'

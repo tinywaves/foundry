@@ -392,5 +392,4 @@ Operation errors use Foundry's JSON error envelope and exit nonzero.
 
 - [Instructions](instructions.md): create and list the Markdown records.
 - [Skills](skills.md): create, edit, and delete Skill sources and their link side effects.
-- [Settings](settings.md): application preferences and Skill installation.
 - [Encrypted backups](backups.md): assignments are included; external files are not.

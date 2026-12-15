@@ -23,7 +23,6 @@ export function startServer({
   const hostname = '127.0.0.1';
   const runtime = createServerRuntime(storage);
   const app = createApp(webRoot, storage, runtime.apiOptions);
-  runtime.start();
   const server = serve(
     {
       fetch: app.fetch,
@@ -43,6 +42,5 @@ export function startServer({
     process.exitCode = 1;
   });
 
-  server.on('close', runtime.stop);
   return server;
 }

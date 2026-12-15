@@ -161,6 +161,6 @@ the user's requested registry-based policy:
   redo journal for recovery after interruption.
 
 The destination set comes from `agentRegistry.supporting('skills')`; adding an
-adapter automatically includes that agent. Settings' bundled Foundry Skill copy
-is a separate operation. Agent context reload still follows the official agent
-rules above; disk link refresh does not rewrite existing conversation context.
+adapter automatically includes that agent. Agent context reload still follows
+the official agent rules above. Disk link refresh leaves existing conversation
+context unchanged.

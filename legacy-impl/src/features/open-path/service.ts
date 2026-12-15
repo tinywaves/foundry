@@ -3,7 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { openPath } from '../../lib/open-path';
-import { getFoundryHomePath } from '../../storage/paths';
 import { getAgentDefinitions } from '../agents/definitions';
 import { readInstalledSkillOrigins } from '../agents/installed-skills';
 import { OpenPathError } from './contracts';
@@ -11,7 +10,6 @@ import { OpenPathError } from './contracts';
 export class OpenPathService {
   constructor(
     private readonly homeDirectory = os.homedir(),
-    private readonly configFolder = getFoundryHomePath(),
     private readonly opener: (target: string) => void = openPath,
     private readonly definitions = getAgentDefinitions(homeDirectory),
   ) {}
@@ -33,7 +31,7 @@ export class OpenPathService {
   }
 
   private allowedPaths(): Set<string> {
-    const allowed = new Set([path.resolve(this.configFolder)]);
+    const allowed = new Set<string>();
     for (const definition of this.definitions) {
       allowed.add(path.resolve(definition.filePath));
       if (!definition.skillsDirectoryPath) {

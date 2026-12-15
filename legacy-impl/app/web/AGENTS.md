@@ -10,14 +10,13 @@ components to use their preset appearance.
   local styles, types, and browser API adapter.
 - Keep router composition and providers in `src/app.tsx`, with layouts and
   navigation definitions in `src/app`. Preserve the main shell and placeholder
-  routes while implementing Instructions and Settings.
+  routes while implementing Instructions.
 - Keep `src/components` limited to shared feature-level UI.
 - Keep browser helpers under `src/lib` and translations under `src/i18n`.
 - Import contracts shared with the server from `@dhzh/foundry-shared`; do not
   recreate a browser-local copy.
 - Use React Query for server state. Keep connection lifecycle and DOM theme or
-  language updates separate from fetching. See `../../docs/settings.md` for the
-  current Settings routes, synchronization, and API boundaries.
+  language updates separate from fetching.
 - Instructions lives at `#/library/instructions`. Page actions use
   `PageHeaderActions`; desktop layouts show the instruction list on the left and
   agent cards on the right, stacking on narrow screens. Creation and editing use
@@ -31,9 +30,7 @@ components to use their preset appearance.
   `src/features/instructions` and remains the drag source. Use the shared `Agent`
   contracts and render agent IDs, names, paths, and icons returned or defined by
   the server contract. See `../../docs/agents.md`.
-- Settings categories use the `panel` query parameter; omitted or invalid values
-  select Language & Region. The app root still opens Dashboard. Full-screen
-  return navigation follows `../../docs/settings.md`.
+- The app root opens Dashboard.
 - Generate shadcn components into `src/components/ui`. Keep generated components
   and `src/hooks/use-mobile.ts` excluded from ESLint; lint application code.
 - Use the shared `Empty` component in `src/components/empty.tsx` for
@@ -58,11 +55,9 @@ the standalone API server at `http://localhost:22222`.
 
 Check affected interactions at `900x670` and narrow viewports: instruction
 creation, direct edit/save, required labels, Markdown source preservation,
-Settings category links and browser history, realtime synchronization,
-localized labels, Advanced dialogs, hover/focus, and loading, disabled, and
+browser history, localized labels, hover/focus, and loading, disabled, and
 error states. For layout or navigation changes, also verify main-sidebar
-collapse, mobile navigation, and full-screen return behavior. Remaining legacy
-code is reference only; its Settings implementation has been removed.
+collapse and mobile navigation. Remaining legacy code is reference only.
 
 Avoid migrating Electron-specific window APIs. Browser equivalents belong in
 the adapter layer; purely native actions may become no-ops in the Web UI.

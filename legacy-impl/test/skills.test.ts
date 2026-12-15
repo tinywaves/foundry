@@ -748,7 +748,7 @@ it('preserves local skill assignments and links when importing instruction backu
   const service = new SkillsService(storage);
   service.create({ name: 'local-only', description: 'Not backed up' });
   service.setAssignment('local-only', 'chatgpt', true);
-  const exported = { settings: storage.readSettings(), instructions: [], agents: storage.all('agents').map(({ id, instructions }) => ({ id, instructions })) };
+  const exported = { instructions: [], agents: storage.all('agents').map(({ id, instructions }) => ({ id, instructions })) };
   expect(exported.agents.every((agent) => !('skills' in agent))).toBe(true);
   replaceImportedData(storage, { ...exported, agents: [] });
   expect(service.assignments().skills).toEqual([{ name: 'local-only', agentIds: ['chatgpt'] }]);

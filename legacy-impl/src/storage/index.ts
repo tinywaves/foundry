@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import { ensureFoundryHome, getFoundryHomePath } from './paths';
 import { FoundryStorage } from './store';
 
@@ -10,10 +8,7 @@ export function openFoundryStorage(directory = getFoundryHomePath(), agentHomeDi
   const storage = new FoundryStorage(directory, agentHomeDirectory);
   try {
     storage.transaction(() => {
-      const settings = storage.readSettings();
-      if (!existsSync(path.join(directory, 'settings.json'))) {
-        storage.setSettings(settings);
-      }
+      // Acquire the storage lock to recover pending writes and initialize collections on open.
     });
     return storage;
   } catch (error) {

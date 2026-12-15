@@ -230,7 +230,6 @@ it('rejects source symlinks instead of exporting a backup with missing resources
 it('rejects invalid version-4 paths, manifest entries, frontmatter and assignment references before replacing local files', async () => {
   const { directory, source, target, service, agentFile, beforeDocument } = await setup();
   const original = readExportFiles(source);
-  const previousSettings = target.readSettings();
   const previousAgents = target.all('agents');
   const changes: Array<(entries: BackupEntry[]) => void> = [
     (entries) => {
@@ -249,7 +248,7 @@ it('rejects invalid version-4 paths, manifest entries, frontmatter and assignmen
       entry.contents = Buffer.from(JSON.stringify(agent));
     },
     (entries) => {
-      entries.splice(entries.findIndex((entry) => entry.path === 'settings.json'), 1);
+      entries.splice(entries.findIndex((entry) => entry.path === 'instructions/'), 1);
     },
     (entries) => {
       entries.splice(entries.findIndex((entry) => entry.path === 'skills/first/'), 1);
@@ -282,7 +281,6 @@ it('rejects invalid version-4 paths, manifest entries, frontmatter and assignmen
     await createFoundryArchive([{ entryPath: 'manifest.json', filePath: manifestPath }, ...archiveFiles], zip);
     await encryptExportFile(zip, encrypted, 'password');
     await expect(service.importData(encrypted, 'password')).rejects.toMatchObject({ code: 'INVALID_BACKUP' });
-    expect(target.readSettings()).toEqual(previousSettings);
     expect(target.all('agents')).toEqual(previousAgents);
     expect(await readFile(agentFile, 'utf8')).toBe(beforeDocument);
   }

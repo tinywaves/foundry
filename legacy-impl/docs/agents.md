@@ -65,8 +65,9 @@ assignments first.
 | `DELETE /api/agents/:id/skills/:directoryName` | Unlink a symbolic-link entry or delete an ordinary file or folder, then clear the agent's saved assignment |
 
 Instruction files open through the shared `POST /api/open-path` endpoint. It
-accepts `{ "path": string }`, validates the target against Foundry-owned paths
-and installed Skill link targets, and asks the server host to open it.
+accepts `{ "path": string }`, validates the target against registered Agent
+instruction files and installed Skill link targets, and asks the server host to
+open it.
 
 Errors use the standard Foundry JSON envelope. Relevant codes are
 `AGENT_NOT_FOUND` (`404`), `OPEN_PATH_NOT_FOUND` (`404`),
@@ -230,8 +231,6 @@ HTTP 409 for those operations.
 
 Codex uses `~/.agents/skills` as its user-level scan directory and Claude Code uses
 `~/.claude/skills`. See the [Codex skills guide](https://developers.openai.com/codex/skills).
-Settings' bundled Foundry Skill installation continues to use the independent
-`.agents` and `.claude` copy-target contract.
 
 A symbolic link stores a target path. Renaming a Foundry Skill directory leaves
 existing links dangling; removing the directory leaves the links in place.

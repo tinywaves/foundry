@@ -1,8 +1,7 @@
 # Provider model discovery and lifecycle
 
-Status: retained backend decision. The current Web UI and CLI implement Settings;
-provider forms described by the earlier UI design are legacy reference, not
-current product surfaces.
+The provider backend is retained. Earlier provider form designs remain for
+historical reference.
 
 ## Decision
 
@@ -12,9 +11,8 @@ and lifecycle metadata. Remote model discovery is a separate request; its result
 are not persisted in the Provider record. Only user-entered custom models are
 stored. No default Provider is maintained.
 
-Disabling and deleting are logical state changes. The current product has no
-provider assignments. Provider lifecycle operations are independent of workspace
-settings; there is no settings-based usage scan or usage-based lifecycle gate.
+Disabling and deleting are logical state changes. Providers have no assignments
+or usage-based lifecycle checks.
 
 ## Current backend behavior
 

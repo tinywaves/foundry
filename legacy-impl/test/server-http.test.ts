@@ -37,10 +37,10 @@ it('uses JSON error envelopes for API routes', async () => {
     });
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      const errorResponse = await app.request('/api/settings', {
-        method: 'PATCH',
+      const errorResponse = await app.request('/api/instructions', {
+        method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ language: 'zh-CN' }),
+        body: JSON.stringify({ name: 'Test', content: 'Test instruction' }),
       });
       expect(errorResponse.status).toBe(500);
       expect(errorResponse.headers.get('content-type')).toContain('application/json');

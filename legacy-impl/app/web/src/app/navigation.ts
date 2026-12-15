@@ -59,14 +59,13 @@ export const mainNavigation: NavItem[] = [
   },
 ];
 
-const pageTitleKeys = new Map<string, TranslationKey>([
-  ['/settings', 'nav.settings'],
-  ...mainNavigation.flatMap((item) => [
+const pageTitleKeys = new Map<string, TranslationKey>(
+  mainNavigation.flatMap((item) => [
     ...(item.url ? [[item.url, item.titleKey] as const] : []),
     ...(item.items?.map((subItem) => [subItem.url, subItem.titleKey] as const)
       ?? []),
   ]),
-]);
+);
 
 export function getPageTitleKey(pathname: string): TranslationKey {
   return pathname.startsWith('/library/skills/') || pathname.startsWith('/agents/')

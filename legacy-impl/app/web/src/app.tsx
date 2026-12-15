@@ -1,18 +1,15 @@
 import { TooltipProvider } from './components/ui/tooltip';
 import { Toaster } from './components/ui/sonner';
-import { SkillStatusBar } from './components/skill-status-bar';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createHashRouter, Navigate, Outlet, RouterProvider } from 'react-router-dom';
+import { ThemeProvider } from 'next-themes';
+import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom';
 
 import { MainLayout } from './app/main-layout';
-import { FullScreenLayout } from './app/full-screen-layout';
 import { mainRoutePaths } from './app/navigation';
 import { InstructionsPage } from './features/instructions/instructions-page';
 import { SkillsPage } from './features/skills/skills-page';
 import { SkillDetailPage } from './features/skills/skill-detail-page';
 import { AgentSkillDetailPage } from './features/skills/agent-skill-detail-page';
-import { SettingsPage } from './features/settings/settings-page';
-import { SettingsProvider } from './features/settings/state/settings-provider';
 import { queryClient } from './lib/query-client';
 
 function EmptyPage() {
@@ -35,37 +32,23 @@ function getMainPage(path: string) {
 
 const router = createHashRouter([
   {
-    element: <RootLayout />,
+    element: <MainLayout />,
     children: [
+      ...mainRoutePaths.map((path) => ({
+        path,
+        element: getMainPage(path),
+      })),
       {
-        element: <MainLayout />,
-        children: [
-          ...mainRoutePaths.map((path) => ({
-            path,
-            element: getMainPage(path),
-          })),
-          {
-            path: '/library/skills/:name',
-            element: <SkillDetailPage />,
-          },
-          {
-            path: '/agents/:agentId/skills',
-            element: <SkillsPage />,
-          },
-          {
-            path: '/agents/:agentId/skills/:name',
-            element: <AgentSkillDetailPage />,
-          },
-        ],
+        path: '/library/skills/:name',
+        element: <SkillDetailPage />,
       },
       {
-        element: <FullScreenLayout />,
-        children: [
-          {
-            path: '/settings',
-            element: <SettingsPage />,
-          },
-        ],
+        path: '/agents/:agentId/skills',
+        element: <SkillsPage />,
+      },
+      {
+        path: '/agents/:agentId/skills/:name',
+        element: <AgentSkillDetailPage />,
       },
       {
         path: '*',
@@ -79,20 +62,11 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <SettingsProvider>
+        <ThemeProvider attribute="class" defaultTheme="system">
           <RouterProvider router={router} />
           <Toaster position="top-center" />
-        </SettingsProvider>
+        </ThemeProvider>
       </TooltipProvider>
     </QueryClientProvider>
-  );
-}
-
-function RootLayout() {
-  return (
-    <>
-      <Outlet />
-      <SkillStatusBar />
-    </>
   );
 }

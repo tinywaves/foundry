@@ -13,7 +13,7 @@ const STORAGE_ENTRY_ROOTS = STORAGE_TREE_DIRECTORIES.map((directory) => `${direc
 const INSTRUCTION_ENTRY_PATTERN = new RegExp(String.raw`^${STORAGE_DIRECTORIES.instructions}/[a-f0-9-]+\.md$`, 'u');
 const AGENT_ENTRY_PATTERN = new RegExp(String.raw`^${STORAGE_DIRECTORIES.agents}/[a-z0-9-]+\.json$`, 'u');
 export function isBackupEntry(filename: string): boolean {
-  if ([MANIFEST_ENTRY_PATH, DATA_BACKUP_ENTRY, 'settings.json', ...STORAGE_ENTRY_ROOTS].includes(filename)
+  if ([MANIFEST_ENTRY_PATH, DATA_BACKUP_ENTRY, ...STORAGE_ENTRY_ROOTS].includes(filename)
     || INSTRUCTION_ENTRY_PATTERN.test(filename)
     || AGENT_ENTRY_PATTERN.test(filename)) {
     return true;

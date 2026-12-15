@@ -224,7 +224,6 @@ it('updates, toggles, reapplies and opens agents through the API', async () => {
   const openedPaths: string[] = [];
   const openPathService = new OpenPathService(
     home,
-    join(home, '.foundry'),
     (target) => {
       openedPaths.push(target);
     },

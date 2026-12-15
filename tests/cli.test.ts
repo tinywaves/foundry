@@ -6,6 +6,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
+import type { TestContext } from 'vitest';
 import {
   inAppDuration,
   interfaceFont,
@@ -19,6 +20,7 @@ import {
 import { temporaryDatabase } from './fixture';
 
 const execute = promisify(execFile);
+const cliTimeout = 20_000;
 
 async function reservePort() {
   const server = createServer();
@@ -33,24 +35,24 @@ async function reservePort() {
   return String(address.port);
 }
 
-it('discovers commands offline and persists CLI changes across temporary server processes', async ({ onTestFinished }) => {
+async function openCli({ onTestFinished, signal }: TestContext) {
   const { options, dispose } = temporaryDatabase();
   onTestFinished(dispose);
   const port = await reservePort();
-  const colorTheme = 'workspace.appearance.default.color-theme';
   const env = { ...process.env, HOME: options.root, FOUNDRY_HOME: options.root, FOUNDRY_PORT: port };
+  const run = (...args: string[]) => execute(process.execPath, ['--import', 'tsx', 'apps/cli/src/dev.ts', ...args], { env, signal });
   async function cli(...args: string[]) {
-    const result = await execute(process.execPath, ['--import', 'tsx', 'apps/cli/src/dev.ts', ...args], { env });
+    const result = await run(...args);
     return JSON.parse(result.stdout) as unknown;
   }
+  return { options, run, cli };
+}
 
+it('discovers commands offline and reports an unavailable server', async (context) => {
+  const { options, run, cli } = await openCli(context);
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
   for (const flag of ['--version', '-v']) {
-    const { stdout } = await execute(
-      process.execPath,
-      ['--import', 'tsx', 'apps/cli/src/dev.ts', flag],
-      { env },
-    );
+    const { stdout } = await run(flag);
     expect(stdout.trim()).toBe(pkg.version);
   }
   const schema = await cli('settings', '--schema');
@@ -121,32 +123,45 @@ it('discovers commands offline and persists CLI changes across temporary server 
     expect(schema).toMatchObject({ oneOf: expect.arrayContaining([option]) });
   }
   await expect(cli('settings', 'set', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_COMMAND') });
-  expect(readdirSync(options.root)).toEqual([]);
   await expect(cli('ping', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('PING_FAILED') });
+  expect(readdirSync(options.root)).toEqual([]);
+}, cliTimeout);
+
+it('persists and resets the color theme across temporary server processes without logging its value', async (context) => {
+  const { options, cli } = await openCli(context);
+  const colorTheme = 'workspace.appearance.default.color-theme';
   expect(await cli('settings', 'set', colorTheme, 'dark', '--json')).toMatchObject({ data: { key: colorTheme, value: 'dark' } });
   expect(await cli('settings', 'get', colorTheme, '--json')).toMatchObject({ data: { key: colorTheme, value: 'dark' } });
+  await expect(cli('settings', 'set', colorTheme, 'invalid', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
+  expect(await cli('settings', 'reset', colorTheme, '--json')).toMatchObject({ data: { value: 'system', updatedAt: null } });
+  expect(readdirSync(options.runtime)).toEqual([]);
+  const logs = readFileSync(path.join(options.logs, 'server.log'), 'utf8');
+  expect(logs).toContain('settings.changed');
+  expect(logs).not.toContain('dark');
+}, cliTimeout);
+
+it('persists and resets the notification duration', async (context) => {
+  const { cli } = await openCli(context);
   expect(await cli('settings', 'set', inAppDuration, '5', '--json')).toMatchObject({ data: { value: '5' } });
   expect(await cli('settings', 'get', inAppDuration, '--json')).toMatchObject({ data: { value: '5' } });
   expect(await cli('settings', 'reset', inAppDuration, '--json')).toMatchObject({ data: { value: '3', updatedAt: null } });
+}, cliTimeout);
+
+it('validates, persists and resets the interface language', async (context) => {
+  const { cli } = await openCli(context);
   await expect(cli('settings', 'set', language, 'fr', '--json'))
     .rejects
     .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
   await cli('settings', 'set', language, 'zh-Hant', '--json');
   expect(await cli('settings', 'get', language, '--json')).toMatchObject({ data: { value: 'zh-Hant' } });
   expect(await cli('settings', 'reset', language, '--json')).toMatchObject({ data: { value: 'system', updatedAt: null } });
+}, cliTimeout);
+
+it('lists the saved time zone and format after rejecting an invalid zone', async (context) => {
+  const { cli } = await openCli(context);
   await cli('settings', 'set', timeZone, 'Asia/Singapore', '--json');
   await cli('settings', 'set', timeFormat, 'DD/MM/YYYY HH:mm:ss', '--json');
   await expect(cli('settings', 'set', timeZone, 'Europe/London', '--json'))
-    .rejects
-    .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
-  await expect(cli('settings', 'set', toggleSidebarShortcut, 'b', '--json'))
-    .rejects
-    .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
-  await cli('settings', 'set', toggleSidebarShortcut, 'mod+shift+b', '--json');
-  expect(await cli('settings', 'get', toggleSidebarShortcut, '--json')).toMatchObject({ data: { value: 'mod+shift+b' } });
-  const fonts = await cli('settings', 'fonts', '--json');
-  expect(fonts).toMatchObject({ data: expect.any(Array) });
-  await expect(cli('settings', 'set', monospaceFont, 'Missing Foundry Test Font', '--json'))
     .rejects
     .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
   const list = await cli('settings', 'list', '--json');
@@ -155,10 +170,22 @@ it('discovers commands offline and persists CLI changes across temporary server 
     expect.objectContaining({ key: timeZone, value: 'Asia/Singapore' }),
     expect.objectContaining({ key: timeFormat, value: 'DD/MM/YYYY HH:mm:ss' }),
   ]) });
-  await expect(cli('settings', 'set', colorTheme, 'invalid', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
-  expect(await cli('settings', 'reset', colorTheme, '--json')).toMatchObject({ data: { value: 'system', updatedAt: null } });
-  expect(readdirSync(options.runtime)).toEqual([]);
-  const logs = readFileSync(path.join(options.logs, 'server.log'), 'utf8');
-  expect(logs).toContain('settings.changed');
-  expect(logs).not.toContain('dark');
-}, 20_000);
+}, cliTimeout);
+
+it('validates and persists the sidebar shortcut', async (context) => {
+  const { cli } = await openCli(context);
+  await expect(cli('settings', 'set', toggleSidebarShortcut, 'b', '--json'))
+    .rejects
+    .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
+  await cli('settings', 'set', toggleSidebarShortcut, 'mod+shift+b', '--json');
+  expect(await cli('settings', 'get', toggleSidebarShortcut, '--json')).toMatchObject({ data: { value: 'mod+shift+b' } });
+}, cliTimeout);
+
+it('lists fonts and rejects an unavailable font', async (context) => {
+  const { cli } = await openCli(context);
+  const fonts = await cli('settings', 'fonts', '--json');
+  expect(fonts).toMatchObject({ data: expect.any(Array) });
+  await expect(cli('settings', 'set', monospaceFont, 'Missing Foundry Test Font', '--json'))
+    .rejects
+    .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
+}, cliTimeout);

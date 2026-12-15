@@ -80,6 +80,16 @@ pnpm dev:cli settings get workspace.language-region.language.language --json
 pnpm dev:cli settings reset workspace.language-region.language.language --json
 ```
 
+Use a listed [time zone and time format](../../packages/contracts/README.md#language-and-region)
+to update the live preview in connected windows. Quote patterns containing
+spaces. Resetting the time zone restores `system`.
+
+```sh
+pnpm dev:cli settings set workspace.language-region.region.time-zone Asia/Singapore --json
+pnpm dev:cli settings set workspace.language-region.region.time-format 'DD/MM/YYYY HH:mm:ss' --json
+pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
+```
+
 ## JSON output
 
 Use `--json` with `ping` and `settings`. For scripts that parse stdout, invoke

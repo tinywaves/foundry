@@ -32,10 +32,30 @@ export const zhHans: Messages = {
     },
     language: {
       title: '语言与地区',
-      summary: '选择 Foundry 界面的显示语言。',
+      summary: '选择界面语言、时区和时间格式。',
       label: '语言',
       description: '跟随系统，不支持时使用英语。',
       nativeName: '简体中文',
+    },
+    region: {
+      title: '地区',
+      timeZone: {
+        label: '时区',
+        description: '跟随设备时区，或选择固定时区。',
+        withOffset: '{{name}}（{{offset}}）',
+        losAngeles: '洛杉矶',
+        newYork: '纽约',
+        shanghai: '上海',
+        singapore: '新加坡',
+        taipei: '台北',
+        tokyo: '东京',
+        utc: 'UTC',
+      },
+      timeFormat: {
+        label: '时间格式',
+        description: '选择日期和时间的显示格式。',
+      },
+      currentTime: '当前时间 · {{zone}}',
     },
     appearance: {
       title: '外观',

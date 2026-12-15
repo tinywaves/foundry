@@ -3,7 +3,16 @@
 
 import { useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
-import { ViewColumnsIcon, BellIcon, DocumentTextIcon, CodeBracketIcon, PaintBrushIcon, LanguageIcon } from '@heroicons/react/24/outline';
+import {
+  ViewColumnsIcon,
+  BellIcon,
+  ClockIcon,
+  DocumentTextIcon,
+  CodeBracketIcon,
+  GlobeAltIcon,
+  PaintBrushIcon,
+  LanguageIcon,
+} from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { definitions, language } from '@foundry/contracts';
@@ -53,6 +62,18 @@ const SEARCHABLE_SETTINGS = [
     description: 'settings.language.description',
     panel: 'language',
     icon: LanguageIcon,
+  },
+  {
+    title: 'settings.region.timeZone.label',
+    description: 'settings.region.timeZone.description',
+    panel: 'language',
+    icon: GlobeAltIcon,
+  },
+  {
+    title: 'settings.region.timeFormat.label',
+    description: 'settings.region.timeFormat.description',
+    panel: 'language',
+    icon: ClockIcon,
   },
 ] as const;
 export type SearchableSetting = typeof SEARCHABLE_SETTINGS[number];

@@ -6,7 +6,16 @@ import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
-import { inAppDuration, interfaceFont, language, monospaceFont, settingKey, toggleSidebarShortcut } from '../packages/contracts/src';
+import {
+  inAppDuration,
+  interfaceFont,
+  language,
+  monospaceFont,
+  settingKey,
+  timeFormat,
+  timeZone,
+  toggleSidebarShortcut,
+} from '../packages/contracts/src';
 import { temporaryDatabase } from './fixture';
 
 const execute = promisify(execFile);
@@ -46,15 +55,46 @@ it('discovers commands offline and persists CLI changes across temporary server 
   }
   const schema = await cli('settings', '--schema');
   const manifest = await cli('--llms');
-  const languages = ['system', 'zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'];
   expect(language).toBe('workspace.language-region.language.language');
-  expect(manifest).toMatchObject({ settings: { [language]: { choices: languages, defaultValue: 'system' } } });
-  expect(schema).toMatchObject({ oneOf: expect.arrayContaining([
-    expect.objectContaining({ properties: {
-      key: { const: language },
-      value: { type: 'string', enum: languages, default: 'system' },
-    } }),
-  ]) });
+  expect(timeZone).toBe('workspace.language-region.region.time-zone');
+  expect(timeFormat).toBe('workspace.language-region.region.time-format');
+  for (const { key, choices, defaultValue } of [
+    { key: language, choices: ['system', 'zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'], defaultValue: 'system' },
+    {
+      key: timeZone,
+      choices: [
+        'system',
+        'America/Los_Angeles',
+        'America/New_York',
+        'Asia/Shanghai',
+        'Asia/Singapore',
+        'Asia/Taipei',
+        'Asia/Tokyo',
+        'UTC',
+      ],
+      defaultValue: 'system',
+    },
+    {
+      key: timeFormat,
+      choices: [
+        'YYYY-MM-DD HH:mm:ss',
+        'YYYY-MM-DD',
+        'YYYY/MM/DD HH:mm:ss',
+        'DD/MM/YYYY HH:mm:ss',
+        'MM/DD/YYYY hh:mm:ss A',
+        'HH:mm:ss',
+      ],
+      defaultValue: 'YYYY-MM-DD HH:mm:ss',
+    },
+  ]) {
+    expect(manifest).toMatchObject({ settings: { [key]: { choices, defaultValue } } });
+    expect(schema).toMatchObject({ oneOf: expect.arrayContaining([
+      expect.objectContaining({ properties: {
+        key: { const: key },
+        value: { type: 'string', enum: choices, default: defaultValue },
+      } }),
+    ]) });
+  }
   expect(manifest).toMatchObject({ commands: expect.arrayContaining(['settings fonts']) });
   expect(manifest).toMatchObject({
     settings: { [toggleSidebarShortcut]: { defaultValue: 'mod+b', pattern: expect.any(String) } },
@@ -94,6 +134,11 @@ it('discovers commands offline and persists CLI changes across temporary server 
   await cli('settings', 'set', language, 'zh-Hant', '--json');
   expect(await cli('settings', 'get', language, '--json')).toMatchObject({ data: { value: 'zh-Hant' } });
   expect(await cli('settings', 'reset', language, '--json')).toMatchObject({ data: { value: 'system', updatedAt: null } });
+  await cli('settings', 'set', timeZone, 'Asia/Singapore', '--json');
+  await cli('settings', 'set', timeFormat, 'DD/MM/YYYY HH:mm:ss', '--json');
+  await expect(cli('settings', 'set', timeZone, 'Europe/London', '--json'))
+    .rejects
+    .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
   await expect(cli('settings', 'set', toggleSidebarShortcut, 'b', '--json'))
     .rejects
     .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
@@ -106,6 +151,10 @@ it('discovers commands offline and persists CLI changes across temporary server 
     .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
   const list = await cli('settings', 'list', '--json');
   expect(list).toHaveProperty('data.length', settingKey.options.length);
+  expect(list).toMatchObject({ data: expect.arrayContaining([
+    expect.objectContaining({ key: timeZone, value: 'Asia/Singapore' }),
+    expect.objectContaining({ key: timeFormat, value: 'DD/MM/YYYY HH:mm:ss' }),
+  ]) });
   await expect(cli('settings', 'set', colorTheme, 'invalid', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
   expect(await cli('settings', 'reset', colorTheme, '--json')).toMatchObject({ data: { value: 'system', updatedAt: null } });
   expect(readdirSync(options.runtime)).toEqual([]);

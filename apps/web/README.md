@@ -128,6 +128,23 @@ Only the [preference](../../packages/contracts/README.md#language-and-region)
 is saved. Two windows following **System** can use different languages.
 An explicit choice updates all connected windows without a reload.
 
+Under **Region**, **Time zone** defaults to **System**. Each window follows
+its device’s time zone, including zones outside the [manual choices](../../packages/contracts/README.md#language-and-region).
+Select a city or **UTC** to use the same zone in every window. The preview
+shows the active time zone identifier, such as `Asia/Shanghai` or
+`America/New_York`, in every interface language.
+Only city options show the current UTC offset, including seasonal
+changes in Los Angeles and New York.
+
+The menu shows one city for UTC+08. It offers Singapore by default and
+keeps Shanghai or Taipei if you already saved that city. **System** still
+recognizes all three cities.
+
+**Time format** defaults to `YYYY-MM-DD HH:mm:ss`. The card below it
+shows the effective zone and the current time in the selected format.
+The clock updates every second. The date-only format changes at midnight
+in the selected zone.
+
 ## Where to make changes
 
 | Task | Files |

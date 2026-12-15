@@ -30,10 +30,30 @@ export const en = {
     },
     language: {
       title: 'Language & region',
-      summary: 'Choose the language for the Foundry interface.',
+      summary: 'Choose the interface language, time zone, and time format.',
       label: 'Language',
       description: 'Uses your system language or defaults to English.',
       nativeName: 'English',
+    },
+    region: {
+      title: 'Region',
+      timeZone: {
+        label: 'Time zone',
+        description: 'Follow your device’s time zone or choose a fixed one.',
+        withOffset: '{{name}} ({{offset}})',
+        losAngeles: 'Los Angeles',
+        newYork: 'New York',
+        shanghai: 'Shanghai',
+        singapore: 'Singapore',
+        taipei: 'Taipei',
+        tokyo: 'Tokyo',
+        utc: 'UTC',
+      },
+      timeFormat: {
+        label: 'Time format',
+        description: 'Choose how dates and times appear.',
+      },
+      currentTime: 'Current time · {{zone}}',
     },
     appearance: {
       title: 'Appearance',

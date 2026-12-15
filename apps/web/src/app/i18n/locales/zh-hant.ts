@@ -32,10 +32,30 @@ export const zhHant: Messages = {
     },
     language: {
       title: '語言與地區',
-      summary: '選擇 Foundry 介面的顯示語言。',
+      summary: '選擇介面語言、時區和時間格式。',
       label: '語言',
       description: '跟隨系統，不支援時使用英文。',
       nativeName: '繁體中文',
+    },
+    region: {
+      title: '地區',
+      timeZone: {
+        label: '時區',
+        description: '跟隨裝置時區，或選擇固定時區。',
+        withOffset: '{{name}}（{{offset}}）',
+        losAngeles: '洛杉磯',
+        newYork: '紐約',
+        shanghai: '上海',
+        singapore: '新加坡',
+        taipei: '臺北',
+        tokyo: '東京',
+        utc: 'UTC',
+      },
+      timeFormat: {
+        label: '時間格式',
+        description: '選擇日期和時間的顯示格式。',
+      },
+      currentTime: '目前時間 · {{zone}}',
     },
     appearance: {
       title: '外觀',

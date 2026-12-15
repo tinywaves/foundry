@@ -51,6 +51,9 @@ the operating system's preferred languages in order. The window checks
 them again on focus. If the native list is unavailable, the renderer uses
 its browser preferences. An explicit choice applies to Web and Desktop.
 
+For **Time zone**, **System** keeps the [live preview](../web/README.md#language--region)
+on the device’s time zone even when that zone is absent from the menu.
+
 ## Notifications
 
 The renderer uses the same [notification API](../web/README.md#notifications)

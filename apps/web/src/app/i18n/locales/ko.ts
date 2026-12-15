@@ -32,10 +32,30 @@ export const ko: Messages = {
     },
     language: {
       title: '언어 및 지역',
-      summary: 'Foundry의 표시 언어를 선택합니다.',
+      summary: '표시 언어, 시간대 및 시간 형식을 선택합니다.',
       label: '언어',
       description: '시스템 언어를 지원하지 않으면 영어를 사용합니다.',
       nativeName: '한국어',
+    },
+    region: {
+      title: '지역',
+      timeZone: {
+        label: '시간대',
+        description: '기기의 시간대를 따르거나 고정 시간대를 선택합니다.',
+        withOffset: '{{name}} ({{offset}})',
+        losAngeles: '로스앤젤레스',
+        newYork: '뉴욕',
+        shanghai: '상하이',
+        singapore: '싱가포르',
+        taipei: '타이베이',
+        tokyo: '도쿄',
+        utc: 'UTC',
+      },
+      timeFormat: {
+        label: '시간 형식',
+        description: '날짜와 시간을 표시할 형식을 선택합니다.',
+      },
+      currentTime: '현재 시간 · {{zone}}',
     },
     appearance: {
       title: '모양',

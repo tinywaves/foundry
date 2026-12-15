@@ -59,6 +59,16 @@ locally using its [preferred languages](../../apps/web/README.md#language--regio
 Regional tags such as `zh-TW` are valid device preferences but cannot be stored
 as explicit language settings.
 
+| Key | Accepted values | Default |
+| --- | --- | --- |
+| `workspace.language-region.region.time-zone` | `system`, `America/Los_Angeles`, `America/New_York`, `Asia/Shanghai`, `Asia/Singapore`, `Asia/Taipei`, `Asia/Tokyo`, `UTC` | `system` |
+| `workspace.language-region.region.time-format` | `YYYY-MM-DD HH:mm:ss`, `YYYY-MM-DD`, `YYYY/MM/DD HH:mm:ss`, `DD/MM/YYYY HH:mm:ss`, `MM/DD/YYYY hh:mm:ss A`, `HH:mm:ss` | `YYYY-MM-DD HH:mm:ss` |
+
+The catalog exports these keys as `timeZone` and `timeFormat`. Each window
+resolves `system` to its local time zone, including zones outside the catalog.
+The stored preference stays `system`. Timestamps in the API remain Unix
+milliseconds regardless of the display format.
+
 ## Schemas
 
 | Source | Exports | Purpose |

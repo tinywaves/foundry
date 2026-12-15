@@ -6,6 +6,8 @@ import {
   monospaceFont,
   interfaceFont,
   language,
+  timeZone,
+  timeFormat,
   desktopEnabled,
   desktopSound,
   desktopPreview,
@@ -34,6 +36,8 @@ it('validates settings and publishes only committed changes', async ({ onTestFin
     { key: desktopPreview, value: 'on', updatedAt: null },
     { key: toggleSidebarShortcut, value: 'mod+b', updatedAt: null },
     { key: language, value: 'system', updatedAt: null },
+    { key: timeZone, value: 'system', updatedAt: null },
+    { key: timeFormat, value: 'YYYY-MM-DD HH:mm:ss', updatedAt: null },
   ]);
   const url = `${settingsPath}/${colorTheme}`;
   const put = { method: 'PUT', body: JSON.stringify({ value: 'dark' }) };
@@ -88,6 +92,31 @@ it('stores only supported language preferences and resets to system', async ({ o
   expect(await reset.json()).toEqual({ key: language, value: 'system', updatedAt: null });
   expect(changed).toHaveBeenCalledTimes(7);
   expect(changed).toHaveBeenLastCalledWith({ type: 'settings.changed', key: language });
+});
+
+it.for([
+  { key: timeZone, value: 'Asia/Singapore', invalid: 'Europe/Paris', fallback: 'system' },
+  { key: timeFormat, value: 'MM/DD/YYYY hh:mm:ss A', invalid: 'HH:mm', fallback: 'YYYY-MM-DD HH:mm:ss' },
+])('validates, saves and resets $key', async ({ key, value, invalid, fallback }, { onTestFinished }) => {
+  const { app, core, close } = await openTestApp();
+  onTestFinished(close);
+  const changed = vi.fn();
+  core.subscribe(changed);
+  const url = `${settingsPath}/${key}`;
+  const put = (next: string) => app.request(url, { method: 'PUT', body: JSON.stringify({ value: next }) });
+  const rejected = await put(invalid);
+  expect(rejected.status).toBe(400);
+  expect(changed).not.toHaveBeenCalled();
+  const response = await put(value);
+  const saved = await response.json();
+  expect(saved).toEqual({ key, value, updatedAt: expect.any(Number) });
+  const read = await app.request(url);
+  expect(await read.json()).toEqual(saved);
+  await put(value);
+  expect(changed).toHaveBeenCalledExactlyOnceWith({ type: 'settings.changed', key });
+  const reset = await app.request(url, { method: 'DELETE' });
+  expect(await reset.json()).toEqual({ key, value: fallback, updatedAt: null });
+  expect(changed).toHaveBeenCalledTimes(2);
 });
 
 it('uses the same installed families for both fonts and accepts system without discovery', async ({ onTestFinished }) => {

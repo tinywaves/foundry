@@ -32,10 +32,30 @@ export const ja: Messages = {
     },
     language: {
       title: '言語と地域',
-      summary: 'Foundry の表示言語を選択します。',
+      summary: '表示言語、タイムゾーン、時刻形式を選択します。',
       label: '言語',
       description: 'システム言語が未対応の場合は英語を使用します。',
       nativeName: '日本語',
+    },
+    region: {
+      title: '地域',
+      timeZone: {
+        label: 'タイムゾーン',
+        description: '端末のタイムゾーンに従うか、特定のタイムゾーンを選択します。',
+        withOffset: '{{name}}（{{offset}}）',
+        losAngeles: 'ロサンゼルス',
+        newYork: 'ニューヨーク',
+        shanghai: '上海',
+        singapore: 'シンガポール',
+        taipei: '台北',
+        tokyo: '東京',
+        utc: 'UTC',
+      },
+      timeFormat: {
+        label: '時刻形式',
+        description: '日付と時刻の表示形式を選択します。',
+      },
+      currentTime: '現在時刻 · {{zone}}',
     },
     appearance: {
       title: '外観',

@@ -13,6 +13,8 @@ export const desktopSound = 'workspace.notifications.desktop.sound';
 export const desktopPreview = 'workspace.notifications.desktop.message-preview';
 export const toggleSidebarShortcut = 'workspace.keyboard-shortcuts.default.toggle-sidebar';
 export const language = 'workspace.language-region.language.language';
+export const timeZone = 'workspace.language-region.region.time-zone';
+export const timeFormat = 'workspace.language-region.region.time-format';
 export const settingKey = z.enum([
   colorTheme,
   interfaceFont,
@@ -26,6 +28,8 @@ export const settingKey = z.enum([
   desktopPreview,
   toggleSidebarShortcut,
   language,
+  timeZone,
+  timeFormat,
 ]);
 export type SettingKey = z.infer<typeof settingKey>;
 
@@ -54,6 +58,30 @@ export const definitions = {
   [desktopPreview]: enabled,
   [toggleSidebarShortcut]: { ...shortcutSetting, defaultValue: 'mod+b' },
   [language]: { choices: ['system', 'zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'], defaultValue: 'system' },
+  [timeZone]: {
+    choices: [
+      'system',
+      'America/Los_Angeles',
+      'America/New_York',
+      'Asia/Shanghai',
+      'Asia/Singapore',
+      'Asia/Taipei',
+      'Asia/Tokyo',
+      'UTC',
+    ],
+    defaultValue: 'system',
+  },
+  [timeFormat]: {
+    choices: [
+      'YYYY-MM-DD HH:mm:ss',
+      'YYYY-MM-DD',
+      'YYYY/MM/DD HH:mm:ss',
+      'DD/MM/YYYY HH:mm:ss',
+      'MM/DD/YYYY hh:mm:ss A',
+      'HH:mm:ss',
+    ],
+    defaultValue: 'YYYY-MM-DD HH:mm:ss',
+  },
 } as const satisfies Record<SettingKey, { defaultValue: string } & (
   typeof fontSetting | typeof shortcutSetting | { choices: readonly string[] }
 )>;

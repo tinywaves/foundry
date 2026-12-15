@@ -7,6 +7,7 @@ import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { subscribeToSettings, useSetting } from './settings';
 import { DesktopTheme } from './desktop-theme';
 import { Favicon } from './favicon';
+import { LanguageProvider } from './i18n';
 import { fontFamily } from '../features/settings/panels/appearance/font-family';
 import { NotificationsProvider } from '../features/notifications';
 import { SettingsDialog } from '../features/settings/dialog';
@@ -31,17 +32,19 @@ export function App() {
     <Theme theme={neutralTheme} mode={color}>
       <DesktopTheme isSystem={color === 'system'} />
       <Favicon />
-      <NotificationsProvider>
-        <LayerProvider>
-          <Shell />
-          <Routes>
-            <Route path="/" element={null} />
-            <Route path="/settings/:module/:panel" element={<SettingsDialog />} />
-            <Route path="/settings/*" element={<Navigate to={panelPath('appearance')} replace />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </LayerProvider>
-      </NotificationsProvider>
+      <LanguageProvider>
+        <NotificationsProvider>
+          <LayerProvider>
+            <Shell />
+            <Routes>
+              <Route path="/" element={null} />
+              <Route path="/settings/:module/:panel" element={<SettingsDialog />} />
+              <Route path="/settings/*" element={<Navigate to={panelPath('appearance')} replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </LayerProvider>
+        </NotificationsProvider>
+      </LanguageProvider>
     </Theme>
   );
 }

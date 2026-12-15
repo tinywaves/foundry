@@ -3,78 +3,79 @@
 import type { IconType } from '@astryxdesign/core/Icon';
 import type { StatusDotVariant } from '@astryxdesign/core/StatusDot';
 import { BuildingIcon, CodeIcon, UserIcon } from 'lucide-react';
+import type { MessageKey } from '../../app/i18n';
 
 type Conversation = {
-  label: string;
+  label: MessageKey;
   status: StatusDotVariant;
-  statusLabel: string;
+  statusLabel: MessageKey;
 };
 
 type Workspace = {
-  name: string;
+  name: MessageKey;
   icon: IconType;
   chats: Conversation[];
 };
 
 export const WORKSPACES: Workspace[] = [
   {
-    name: 'Personal',
+    name: 'demo.workspaces.personal',
     icon: UserIcon,
     chats: [
       {
-        label: 'Weekend trip planning',
+        label: 'demo.conversations.weekendTrip',
         status: 'success',
-        statusLabel: 'Active',
+        statusLabel: 'shell.status.active',
       },
       {
-        label: 'Recipe ideas for the week',
+        label: 'demo.conversations.recipeIdeas',
         status: 'neutral',
-        statusLabel: 'Idle',
+        statusLabel: 'shell.status.idle',
       },
       {
-        label: 'Book recommendations',
+        label: 'demo.conversations.bookRecommendations',
         status: 'warning',
-        statusLabel: 'Needs review',
+        statusLabel: 'shell.status.needsReview',
       },
-      { label: 'Home workout plan', status: 'neutral', statusLabel: 'Idle' },
+      { label: 'demo.conversations.workoutPlan', status: 'neutral', statusLabel: 'shell.status.idle' },
     ],
   },
   {
-    name: 'Acme Corp',
+    name: 'demo.workspaces.company',
     icon: BuildingIcon,
     chats: [
-      { label: 'Q3 roadmap draft', status: 'accent', statusLabel: 'In progress' },
+      { label: 'demo.conversations.roadmap', status: 'accent', statusLabel: 'shell.status.inProgress' },
       {
-        label: 'Customer onboarding flow',
+        label: 'demo.conversations.onboarding',
         status: 'success',
-        statusLabel: 'Active',
+        statusLabel: 'shell.status.active',
       },
       {
-        label: 'Pricing strategy review',
+        label: 'demo.conversations.pricing',
         status: 'warning',
-        statusLabel: 'Needs review',
+        statusLabel: 'shell.status.needsReview',
       },
-      { label: 'Standup summary', status: 'neutral', statusLabel: 'Idle' },
+      { label: 'demo.conversations.standup', status: 'neutral', statusLabel: 'shell.status.idle' },
     ],
   },
   {
-    name: 'Open Source',
+    name: 'demo.workspaces.openSource',
     icon: CodeIcon,
     chats: [
       {
-        label: 'StyleX migration notes',
+        label: 'demo.conversations.stylexMigration',
         status: 'accent',
-        statusLabel: 'In progress',
+        statusLabel: 'shell.status.inProgress',
       },
       {
-        label: 'Skeleton loading states',
+        label: 'demo.conversations.skeletons',
         status: 'success',
-        statusLabel: 'Active',
+        statusLabel: 'shell.status.active',
       },
-      { label: 'Accessibility audit', status: 'error', statusLabel: 'Blocked' },
-      { label: 'Release notes v4.0', status: 'neutral', statusLabel: 'Idle' },
+      { label: 'demo.conversations.accessibility', status: 'error', statusLabel: 'shell.status.blocked' },
+      { label: 'demo.conversations.releaseNotes', status: 'neutral', statusLabel: 'shell.status.idle' },
     ],
   },
 ];
 
-export const SELECTED_CHAT = 'StyleX migration notes';
+export const SELECTED_CHAT = 'demo.conversations.stylexMigration';

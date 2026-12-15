@@ -8,6 +8,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { definitions, settingChange, toggleSidebarShortcut } from '@foundry/contracts';
 import { normalizeHotkey, useFormatForDisplay, useHotkeyRecorder } from '@tanstack/react-hotkeys';
 import { RotateCcwIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../../../app/settings';
 import { SettingsCard } from '../../shared/settings-card';
 import { SettingsRow } from '../../shared/settings-row';
@@ -17,6 +18,7 @@ const key = toggleSidebarShortcut;
 const { defaultValue } = definitions[key];
 
 export function ShortcutsPanel() {
+  const { t } = useTranslation();
   const query = useSettings();
   // A replacement can arrive before the clear request finishes.
   const save = useSaveSetting({ id: key });
@@ -47,13 +49,13 @@ export function ShortcutsPanel() {
     startRecording();
   }
   if (query.isPending) {
-    return <Text role="status">Loading settings…</Text>;
+    return <Text role="status">{t('settings.loading')}</Text>;
   }
   if (!value) {
     return (
       <VStack gap={2}>
-        <Text role="alert">Could not load settings.</Text>
-        <Button label="Retry" isLoading={query.isFetching} onClick={() => void query.refetch()} />
+        <Text role="alert">{t('settings.loadError')}</Text>
+        <Button label={t('common.retry')} isLoading={query.isFetching} onClick={() => void query.refetch()} />
       </VStack>
     );
   }
@@ -61,12 +63,12 @@ export function ShortcutsPanel() {
   return (
     <SettingsCard>
       <SettingsRow
-        title="Toggle sidebar"
-        description="Show or hide the sidebar."
+        title="settings.shortcuts.toggleSidebar.label"
+        description="settings.shortcuts.toggleSidebar.description"
         control={(
           <HStack gap={1} align="center">
             <TextInput
-              label="Toggle sidebar shortcut"
+              label={t('settings.shortcuts.toggleSidebar.inputLabel')}
               isLabelHidden
               size="sm"
               width={168}
@@ -74,8 +76,8 @@ export function ShortcutsPanel() {
               hasSpellCheck={false}
               isDisabled={isSaving}
               hasClear={value !== 'off'}
-              value={isRecording ? 'Press a shortcut…' : binding}
-              placeholder="Unassigned"
+              value={isRecording ? t('settings.shortcuts.record') : binding}
+              placeholder={t('settings.shortcuts.unassigned')}
               onFocus={record}
               onClick={record}
               onBlur={stopRecording}
@@ -92,8 +94,8 @@ export function ShortcutsPanel() {
             />
             {value !== defaultValue && (
               <IconButton
-                label="Reset to default"
-                tooltip={`Reset to default (${formatForDisplay(normalizeHotkey(defaultValue))})`}
+                label={t('settings.shortcuts.reset')}
+                tooltip={`${t('settings.shortcuts.reset')} (${formatForDisplay(normalizeHotkey(defaultValue))})`}
                 icon={<Icon icon={RotateCcwIcon} size="sm" />}
                 variant="ghost"
                 size="sm"

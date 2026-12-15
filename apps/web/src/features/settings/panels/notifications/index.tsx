@@ -24,6 +24,7 @@ import {
   inAppPosition,
 } from '@foundry/contracts';
 import type { SettingKey } from '@foundry/contracts';
+import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../../../app/settings';
 import { useNotifications } from '../../../notifications/use-notifications';
 import { prepareDesktopNotifications } from '../../../notifications/desktop';
@@ -31,31 +32,29 @@ import { SettingsCard } from '../../shared/settings-card';
 import { SettingsRow } from '../../shared/settings-row';
 import { useSaveSetting } from '../../shared/use-save-setting';
 
-const labels: Record<string, string> = {
-  'top-left': 'Top left',
-  'top-right': 'Top right',
-  'bottom-left': 'Bottom left',
-  'bottom-right': 'Bottom right',
-  '3': '3 seconds',
-  '5': '5 seconds',
-  '10': '10 seconds',
-  'manual': 'Until dismissed',
-  'always': 'Always',
-  'unfocused': 'App is unfocused',
-};
+const labels = {
+  'top-left': 'settings.notifications.position.topLeft',
+  'top-right': 'settings.notifications.position.topRight',
+  'bottom-left': 'settings.notifications.position.bottomLeft',
+  'bottom-right': 'settings.notifications.position.bottomRight',
+  'manual': 'settings.notifications.duration.manual',
+  'always': 'settings.notifications.when.always',
+  'unfocused': 'settings.notifications.when.unfocused',
+} as const;
 
 export function NotificationsPanel() {
+  const { t } = useTranslation();
   const query = useSettings();
   const save = useSaveSetting();
   const notifications = useNotifications();
   if (query.isPending) {
-    return <Text role="status">Loading settings…</Text>;
+    return <Text role="status">{t('settings.loading')}</Text>;
   }
   if (!query.data) {
     return (
       <VStack gap={2}>
-        <Text role="alert">Could not load settings.</Text>
-        <Button label="Retry" isLoading={query.isFetching} onClick={() => void query.refetch()} />
+        <Text role="alert">{t('settings.loadError')}</Text>
+        <Button label={t('common.retry')} isLoading={query.isFetching} onClick={() => void query.refetch()} />
       </VStack>
     );
   }
@@ -67,7 +66,7 @@ export function NotificationsPanel() {
       return;
     }
     const onSuccess = key === desktopEnabled && next === 'on'
-      ? prepareDesktopNotifications()
+      ? prepareDesktopNotifications(t('notifications.desktopEnabled'))
       : undefined;
     save.mutate({ key, value: next }, { onSuccess });
   }
@@ -98,81 +97,83 @@ export function NotificationsPanel() {
         onChange={(next) => change(key, next)}
         options={definitions[key].choices.map((option) => ({
           value: option,
-          label: labels[option],
+          label: option === '3' || option === '5' || option === '10'
+            ? t('settings.notifications.duration.seconds', { count: Number(option) })
+            : t(labels[option]),
         }))}
       />
     );
   }
   function channelControls(
     key: typeof inAppEnabled | typeof desktopEnabled,
-    channel: string,
     send: () => void,
   ) {
+    const channel = key === inAppEnabled ? 'inApp' : 'desktop';
     return (
       <HStack gap={3} align="center">
-        {toggle(key, `Show ${channel} notifications`)}
+        {toggle(key, t(`settings.notifications.${channel}.show`))}
         <Button
-          label={`Send test ${channel} notification`}
+          label={t(`settings.notifications.${channel}.sendTest`)}
           size="sm"
           variant="secondary"
           isDisabled={settings[key] === 'off' || save.isPending}
           onClick={send}
         >
-          Send test
+          {t('settings.notifications.sendTest')}
         </Button>
       </HStack>
     );
   }
   return (
     <VStack gap={5} aria-busy={save.isPending}>
-      <SettingsCard title="In-app notifications">
+      <SettingsCard title="settings.notifications.inApp.title">
         <SettingsRow
-          title="Show notifications"
-          description="Display notifications inside Foundry."
+          title="settings.notifications.show"
+          description="settings.notifications.inApp.description"
           icon={WindowIcon}
-          control={channelControls(inAppEnabled, 'in-app', () => {
-            notifications.inApp({ body: 'This is a test notification.', uniqueID: 'in-app-test' });
+          control={channelControls(inAppEnabled, () => {
+            notifications.inApp({ body: t('notifications.test'), uniqueID: 'in-app-test' });
           })}
         />
         <SettingsRow
-          title="Position"
-          description="Choose which corner of the window shows notifications."
+          title="settings.notifications.position.label"
+          description="settings.notifications.position.description"
           icon={Squares2X2Icon}
-          control={selector(inAppPosition, 'Position', isInAppOff)}
+          control={selector(inAppPosition, t('settings.notifications.position.label'), isInAppOff)}
         />
         <SettingsRow
-          title="Duration"
-          description="Choose how long notifications stay on screen."
+          title="settings.notifications.duration.label"
+          description="settings.notifications.duration.description"
           icon={ClockIcon}
-          control={selector(inAppDuration, 'Duration', isInAppOff)}
+          control={selector(inAppDuration, t('settings.notifications.duration.label'), isInAppOff)}
         />
       </SettingsCard>
-      <SettingsCard title="Desktop notifications">
+      <SettingsCard title="settings.notifications.desktop.title">
         <SettingsRow
-          title="Show notifications"
-          description="Display notifications through your operating system."
+          title="settings.notifications.show"
+          description="settings.notifications.desktop.description"
           icon={ComputerDesktopIcon}
-          control={channelControls(desktopEnabled, 'desktop', () => {
+          control={channelControls(desktopEnabled, () => {
             void notifications.testDesktop();
           })}
         />
         <SettingsRow
-          title="Notify me when"
-          description="Choose whether to receive notifications while using Foundry."
+          title="settings.notifications.when.label"
+          description="settings.notifications.when.description"
           icon={BellIcon}
-          control={selector(desktopWhen, 'Notify me when', isDesktopOff)}
+          control={selector(desktopWhen, t('settings.notifications.when.label'), isDesktopOff)}
         />
         <SettingsRow
-          title="Play sound"
-          description="Play a sound when a desktop notification arrives."
+          title="settings.notifications.sound.label"
+          description="settings.notifications.sound.description"
           icon={SpeakerWaveIcon}
-          control={toggle(desktopSound, 'Play sound', isDesktopOff)}
+          control={toggle(desktopSound, t('settings.notifications.sound.label'), isDesktopOff)}
         />
         <SettingsRow
-          title="Show message previews"
-          description="Include the message title and text in desktop notifications."
+          title="settings.notifications.previews.label"
+          description="settings.notifications.previews.description"
           icon={EyeIcon}
-          control={toggle(desktopPreview, 'Show message previews', isDesktopOff)}
+          control={toggle(desktopPreview, t('settings.notifications.previews.label'), isDesktopOff)}
         />
       </SettingsCard>
     </VStack>

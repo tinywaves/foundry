@@ -32,12 +32,12 @@ export function showDesktopNotification(message: DesktopMessage, isSilent: boole
   }
 }
 
-export function prepareDesktopNotifications() {
+export function prepareDesktopNotifications(confirmation: string) {
   if ((globalThis as Window & typeof globalThis).foundryDesktop?.isMac) {
     // Electron can grant renderer permission before macOS sees the first notification.
     async function confirm() {
       if (await canNotifyDesktop()) {
-        showDesktopNotification({ title: 'Foundry', body: 'Desktop notifications enabled.' }, true);
+        showDesktopNotification({ title: 'Foundry', body: confirmation }, true);
       }
     }
     return () => void confirm();

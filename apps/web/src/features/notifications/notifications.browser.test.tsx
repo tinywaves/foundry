@@ -1,9 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
+import { I18nextProvider } from 'react-i18next';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { desktopEnabled, desktopWhen, inAppEnabled } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
 import { client, queryClient } from '../../app/client';
+import { createI18n } from '../../app/i18n/i18next';
 import { settingsQuery } from '../../app/settings';
 import { InAppToastContext, useNotifications } from './use-notifications';
 
@@ -32,10 +34,13 @@ async function setup() {
   }
   vi.stubGlobal('Notification', TestNotification);
   const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  const i18n = createI18n('en');
   const { result } = await renderHook(useNotifications, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={queryClient}>
-        <InAppToastContext value={toast}>{children}</InAppToastContext>
+        <I18nextProvider i18n={i18n}>
+          <InAppToastContext value={toast}>{children}</InAppToastContext>
+        </I18nextProvider>
       </QueryClientProvider>
     ),
   });

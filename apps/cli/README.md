@@ -69,6 +69,17 @@ pnpm dev:cli settings set workspace.keyboard-shortcuts.default.toggle-sidebar of
 pnpm dev:cli settings reset workspace.keyboard-shortcuts.default.toggle-sidebar
 ```
 
+To change the [interface language](../../packages/contracts/README.md#language-and-region),
+choose `zh-Hans`, `zh-Hant`, `en`, `ja`, or `ko`. Use `system` or reset to
+follow each window's preferred languages. The CLI keeps its English messages
+and stable JSON values.
+
+```sh
+pnpm dev:cli settings set workspace.language-region.language.language zh-Hant --json
+pnpm dev:cli settings get workspace.language-region.language.language --json
+pnpm dev:cli settings reset workspace.language-region.language.language --json
+```
+
 ## JSON output
 
 Use `--json` with `ping` and `settings`. For scripts that parse stdout, invoke

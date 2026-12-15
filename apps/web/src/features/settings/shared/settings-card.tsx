@@ -6,20 +6,23 @@ import { Card } from '@astryxdesign/core/Card';
 import { Divider } from '@astryxdesign/core/Divider';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
+import { useTranslation } from 'react-i18next';
+import type { MessageKey } from '../../../app/i18n';
 
 export function SettingsCard({
   title,
   children,
 }: {
-  title?: string;
-  children: ReactElement<{ title: string }> | Array<ReactElement<{ title: string }>>;
+  title?: MessageKey;
+  children: ReactElement<{ title: MessageKey }> | Array<ReactElement<{ title: MessageKey }>>;
 }) {
+  const { t } = useTranslation();
   const rows = Array.isArray(children) ? children : [children];
   return (
     <VStack gap={1.5}>
       {title != null && (
         <Text type="supporting" weight="semibold" color="secondary">
-          {title}
+          {t(title)}
         </Text>
       )}
       <Card padding={0} width="100%" variant="muted">

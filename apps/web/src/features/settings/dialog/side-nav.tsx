@@ -5,6 +5,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { SideNav, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { Heading } from '@astryxdesign/core/Text';
+import { useTranslation } from 'react-i18next';
 import { PANEL_GROUPS } from '../panels';
 import type { PanelId } from '../panels';
 import { SettingsSearchInput, SettingsSearchResults } from '../search';
@@ -22,14 +23,15 @@ export function SettingsSideNav({
   activePanel: PanelId;
   onSelectPanel: (panel: PanelId) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <SideNav
-      aria-label="Settings sections"
+      aria-label={t('settings.sections')}
       xstyle={styles.sideNav}
       header={(
         <HStack gap={2} align="center" paddingInline={2} minHeight={32}>
           <Heading level={4} accessibilityLevel={1} id={titleId}>
-            Settings
+            {t('settings.title')}
           </Heading>
         </HStack>
       )}
@@ -47,14 +49,14 @@ export function SettingsSideNav({
         : (
             PANEL_GROUPS.map((group) => (
               <SideNavSection
-                key={group.label}
-                title={group.label}
+                key={group.id}
+                title={t(group.label)}
                 xstyle={styles.sideNavSection}
               >
                 {group.panels.map((panel) => (
                   <SideNavItem
                     key={panel.id}
-                    label={panel.label}
+                    label={t(panel.label)}
                     icon={<Icon icon={panel.icon} size="sm" color="primary" />}
                     isSelected={panel.id === activePanel}
                     onClick={() => onSelectPanel(panel.id)}

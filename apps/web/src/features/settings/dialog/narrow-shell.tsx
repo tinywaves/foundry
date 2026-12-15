@@ -9,6 +9,7 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
+import { useTranslation } from 'react-i18next';
 import { PANELS } from '../panels';
 import type { PanelId } from '../panels';
 import { SettingsSearchInput, SettingsSearchResults } from '../search';
@@ -23,12 +24,13 @@ function SettingsPanelTabs({
   activePanel: PanelId;
   onSelectPanel: (panel: PanelId) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <HStack
       as="nav"
-      aria-label="Settings sections"
+      aria-label={t('settings.sections')}
       gap={1}
-      wrap="nowrap"
+      wrap="wrap"
       isScrollable
       paddingInline={3}
       paddingBlock={2}
@@ -36,7 +38,7 @@ function SettingsPanelTabs({
       {PANELS.map((panel) => (
         <Button
           key={panel.id}
-          label={panel.label}
+          label={t(panel.label)}
           icon={<Icon icon={panel.icon} size="sm" />}
           variant={panel.id === activePanel ? 'secondary' : 'ghost'}
           size="sm"
@@ -60,16 +62,17 @@ export function SettingsNarrowShell({
   onSelectPanel: (panel: PanelId) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <VStack gap={0} height="100%">
       <HStack gap={2} align="center" paddingInline={3} paddingBlock={3}>
         <StackItem size="fill">
           <Text type="label" as="h1" id={titleId}>
-            Settings
+            {t('settings.title')}
           </Text>
         </StackItem>
         <IconButton
-          label="Close"
+          label={t('common.close')}
           variant="ghost"
           size="sm"
           icon={<Icon icon="close" size="sm" />}

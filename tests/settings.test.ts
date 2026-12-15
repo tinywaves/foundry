@@ -5,6 +5,7 @@ import {
   colorTheme,
   monospaceFont,
   interfaceFont,
+  language,
   desktopEnabled,
   desktopSound,
   desktopPreview,
@@ -32,6 +33,7 @@ it('validates settings and publishes only committed changes', async ({ onTestFin
     { key: desktopSound, value: 'off', updatedAt: null },
     { key: desktopPreview, value: 'on', updatedAt: null },
     { key: toggleSidebarShortcut, value: 'mod+b', updatedAt: null },
+    { key: language, value: 'system', updatedAt: null },
   ]);
   const url = `${settingsPath}/${colorTheme}`;
   const put = { method: 'PUT', body: JSON.stringify({ value: 'dark' }) };
@@ -59,6 +61,33 @@ it('validates settings and publishes only committed changes', async ({ onTestFin
   unsubscribe();
   await app.request(url, put);
   expect(changed).toHaveBeenCalledTimes(2);
+});
+
+it('stores only supported language preferences and resets to system', async ({ onTestFinished }) => {
+  const { app, core, close } = await openTestApp();
+  onTestFinished(close);
+  const changed = vi.fn();
+  core.subscribe(changed);
+  const url = `${settingsPath}/${language}`;
+  const put = (value: string) => app.request(url, { method: 'PUT', body: JSON.stringify({ value }) });
+  for (const value of ['fr', 'zh-CN', 'en-US', '']) {
+    const invalid = await put(value);
+    expect(invalid.status).toBe(400);
+  }
+  expect(changed).not.toHaveBeenCalled();
+  for (const value of ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko', 'system']) {
+    const response = await put(value);
+    const saved = await response.json();
+    expect(saved).toEqual({ key: language, value, updatedAt: expect.any(Number) });
+    const read = await app.request(url);
+    expect(await read.json()).toEqual(saved);
+  }
+  await put('system');
+  expect(changed).toHaveBeenCalledTimes(6);
+  const reset = await app.request(url, { method: 'DELETE' });
+  expect(await reset.json()).toEqual({ key: language, value: 'system', updatedAt: null });
+  expect(changed).toHaveBeenCalledTimes(7);
+  expect(changed).toHaveBeenLastCalledWith({ type: 'settings.changed', key: language });
 });
 
 it('uses the same installed families for both fonts and accepts system without discovery', async ({ onTestFinished }) => {

@@ -24,9 +24,11 @@
     "@stylexjs/stylex": "catalog:ui",
     "@tanstack/react-hotkeys": "0.38.0",
     "@tanstack/react-query": "5.108.7",
+    "i18next": "27.2.12",
     "lucide-react": "1.91.0",
     "react": "catalog:react",
     "react-dom": "catalog:react",
+    "react-i18next": "18.0.3",
     "react-router": "8.5.4"
   },
   "description": "Foundry Web UI"

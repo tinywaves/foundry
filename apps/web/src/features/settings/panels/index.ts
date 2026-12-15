@@ -8,51 +8,53 @@ import {
   GlobeAltIcon as GlobeIcon,
 } from '@heroicons/react/24/outline';
 import type { ComponentType, SVGProps } from 'react';
+import type { MessageKey } from '../../../app/i18n';
 import { AppearancePanel } from './appearance';
 import { ShortcutsPanel } from './keyboard-shortcuts';
+import { LanguagePanel } from './language-region';
 import { NotificationsPanel } from './notifications';
 
 export type PanelId = 'appearance' | 'notifications' | 'shortcuts' | 'language';
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 interface PanelConfig {
   id: PanelId;
-  label: string;
-  description: string;
+  label: MessageKey;
+  description: MessageKey;
   icon: IconComponent;
-  component: ComponentType | null;
+  component: ComponentType;
 }
-export const PANEL_GROUPS: Array<{ id: string; label: string; panels: PanelConfig[] }> = [
+export const PANEL_GROUPS: Array<{ id: string; label: MessageKey; panels: PanelConfig[] }> = [
   {
     id: 'workspace',
-    label: 'Workspace',
+    label: 'settings.workspace',
     panels: [
       {
         id: 'appearance',
-        label: 'Appearance',
-        description: 'Color theme, interface font, and monospace font.',
+        label: 'settings.appearance.title',
+        description: 'settings.appearance.summary',
         icon: PaintBrushIcon,
         component: AppearancePanel,
       },
       {
         id: 'notifications',
-        label: 'Notifications',
-        description: 'Choose how notifications appear in Foundry and on your desktop.',
+        label: 'settings.notifications.title',
+        description: 'settings.notifications.summary',
         icon: NotificationIcon,
         component: NotificationsPanel,
       },
       {
         id: 'shortcuts',
-        label: 'Keyboard shortcuts',
-        description: 'Customize keyboard shortcuts for Foundry.',
+        label: 'settings.shortcuts.title',
+        description: 'settings.shortcuts.summary',
         icon: KeyboardIcon,
         component: ShortcutsPanel,
       },
       {
         id: 'language',
-        label: 'Language & region',
-        description: 'Language, formats, and time zone.',
+        label: 'settings.language.title',
+        description: 'settings.language.summary',
         icon: GlobeIcon,
-        component: null,
+        component: LanguagePanel,
       },
     ],
   },

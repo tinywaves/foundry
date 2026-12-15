@@ -21,7 +21,13 @@ export async function mount(path: string) {
   return router;
 }
 
+export function mockLanguages(languages: string[]) {
+  // eslint-disable-next-line n/no-unsupported-features/node-builtins -- These tests run in a real browser.
+  return vi.spyOn(Navigator.prototype, 'languages', 'get').mockReturnValue(languages);
+}
+
 beforeEach(() => {
+  mockLanguages(['en-US']);
   vi.spyOn(client.settings, 'fonts').mockResolvedValue(['Example Sans', 'Example Mono']);
 });
 

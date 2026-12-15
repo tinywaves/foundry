@@ -22,7 +22,7 @@ it('searches across panels and returns to the tabs on narrow screens', async () 
   await page.viewport(375, 750);
   mockSettings();
   const router = await mount('/settings/workspace/language');
-  await expect.element(page.getByText('No settings available yet.')).toBeVisible();
+  await expect.element(page.getByRole('combobox', { name: 'Language' })).toHaveTextContent('System');
   const search = page.getByRole('combobox', { name: 'Search settings' });
   await search.fill('unmatched');
   await expect.element(page.getByText('No settings found')).toBeVisible();

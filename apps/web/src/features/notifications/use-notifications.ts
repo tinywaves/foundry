@@ -8,6 +8,8 @@ import {
   inAppDuration,
   inAppEnabled,
 } from '@foundry/contracts';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { getSetting, hasLoadedSettings } from '../../app/settings';
 import { canNotifyDesktop, showDesktopNotification } from './desktop';
 import type { DesktopMessage } from './desktop';
@@ -15,7 +17,7 @@ import type { DesktopMessage } from './desktop';
 export const InAppToastContext = createContext<ShowToastFn | null>(null);
 InAppToastContext.displayName = 'InAppToastContext';
 
-async function sendDesktop(message: DesktopMessage, isTest: boolean) {
+async function sendDesktop(message: DesktopMessage, isTest: boolean, t: TFunction) {
   function isAllowed() {
     return getSetting(desktopEnabled) === 'on'
       && (isTest || getSetting(desktopWhen) === 'always' || !document.hasFocus());
@@ -30,12 +32,13 @@ async function sendDesktop(message: DesktopMessage, isTest: boolean) {
   }
   const shouldPreview = getSetting(desktopPreview) === 'on';
   return showDesktopNotification(
-    shouldPreview ? message : { title: 'Foundry', body: 'You have a new notification.' },
+    shouldPreview ? message : { title: 'Foundry', body: t('notifications.private') },
     getSetting(desktopSound) !== 'on',
   );
 }
 
 export function useNotifications() {
+  const { t } = useTranslation();
   const toast = use(InAppToastContext);
   function inApp(message: Omit<ToastOptions, 'autoHideDuration' | 'isAutoHide'>) {
     if (!toast || !hasLoadedSettings() || getSetting(inAppEnabled) !== 'on') {
@@ -50,10 +53,11 @@ export function useNotifications() {
   }
   return {
     inApp,
-    desktop: (message: DesktopMessage) => sendDesktop(message, false),
+    desktop: (message: DesktopMessage) => sendDesktop(message, false, t),
     testDesktop: () => sendDesktop(
-      { title: 'Foundry', body: 'This is a test notification.' },
+      { title: 'Foundry', body: t('notifications.test') },
       true,
+      t,
     ),
   };
 }

@@ -8,6 +8,7 @@ import { VStack } from '@astryxdesign/core/Stack';
 import * as stylex from '@stylexjs/stylex';
 import { SettingsIcon, CircleUserIcon as UserCircleIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { panelPath } from '../../features/settings/panels';
 
 const styles = stylex.create({
@@ -17,14 +18,19 @@ const styles = stylex.create({
 });
 
 export function AccountSection() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { isCollapsible, isCollapsed } = useSideNavCollapse();
   return (
     <VStack gap={0} width="100%" xstyle={isCollapsible && !isCollapsed && styles.expandedFooter}>
       <Divider />
-      <SideNavSection className="shell-account" title="Account" isHeaderHidden>
+      <SideNavSection
+        className="shell-account"
+        title={t('shell.navigation.account')}
+        isHeaderHidden
+      >
         <SideNavItem
-          label="Settings"
+          label={t('settings.title')}
           icon={SettingsIcon}
           onClick={() => void navigate(panelPath('appearance'))}
         />

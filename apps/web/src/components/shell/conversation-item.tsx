@@ -11,6 +11,7 @@ import type { StatusDotVariant } from '@astryxdesign/core/StatusDot';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export function ConversationItem({
   label,
@@ -23,6 +24,7 @@ export function ConversationItem({
   statusLabel: string;
   isSelected?: boolean;
 }) {
+  const { t } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // The options button stays mounted and in the tab order. It shows on hover,
   // on focus anywhere in the row, and under a coarse pointer, and stays shown
@@ -31,9 +33,9 @@ export function ConversationItem({
   const showToast = useToast();
   const confirm = useImperativeAlertDialog();
   // Demo only: replace these toasts with the calls that act on the conversation.
-  const demoAction = (verb: string) =>
+  const demoAction = (verb: 'pin' | 'rename' | 'archive' | 'delete') =>
     showToast({
-      body: `Demo: ${label} would be ${verb} here`,
+      body: t(`demo.actions.${verb}`, { name: label }),
       uniqueID: `${verb}-${label}`,
     });
 
@@ -48,22 +50,22 @@ export function ConversationItem({
           <span {...getContentRevealProps()}>
             <MoreMenu
               size="sm"
-              label="Conversation options"
+              label={t('shell.conversation.options')}
               onOpenChange={setIsMenuOpen}
               items={[
-                { label: 'Pin', onClick: () => demoAction('pinned') },
-                { label: 'Rename', onClick: () => demoAction('renamed') },
-                { label: 'Archive', onClick: () => demoAction('archived') },
+                { label: t('shell.conversation.pin'), onClick: () => demoAction('pin') },
+                { label: t('shell.conversation.rename'), onClick: () => demoAction('rename') },
+                { label: t('shell.conversation.archive'), onClick: () => demoAction('archive') },
                 {
-                  label: 'Delete',
+                  label: t('shell.conversation.delete'),
                   onClick: () =>
                     confirm.show({
-                      title: `Delete ${label}?`,
-                      description: 'This demo won\'t delete anything.',
-                      actionLabel: 'Delete',
+                      title: t('shell.conversation.deleteTitle', { name: label }),
+                      description: t('demo.actions.deleteWarning'),
+                      actionLabel: t('shell.conversation.delete'),
                       onAction: () => {
                         confirm.hide();
-                        demoAction('deleted');
+                        demoAction('delete');
                       },
                     }),
                 },

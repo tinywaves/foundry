@@ -6,7 +6,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
-import { inAppDuration, interfaceFont, monospaceFont, settingKey, toggleSidebarShortcut } from '../packages/contracts/src';
+import { inAppDuration, interfaceFont, language, monospaceFont, settingKey, toggleSidebarShortcut } from '../packages/contracts/src';
 import { temporaryDatabase } from './fixture';
 
 const execute = promisify(execFile);
@@ -46,6 +46,15 @@ it('discovers commands offline and persists CLI changes across temporary server 
   }
   const schema = await cli('settings', '--schema');
   const manifest = await cli('--llms');
+  const languages = ['system', 'zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'];
+  expect(language).toBe('workspace.language-region.language.language');
+  expect(manifest).toMatchObject({ settings: { [language]: { choices: languages, defaultValue: 'system' } } });
+  expect(schema).toMatchObject({ oneOf: expect.arrayContaining([
+    expect.objectContaining({ properties: {
+      key: { const: language },
+      value: { type: 'string', enum: languages, default: 'system' },
+    } }),
+  ]) });
   expect(manifest).toMatchObject({ commands: expect.arrayContaining(['settings fonts']) });
   expect(manifest).toMatchObject({
     settings: { [toggleSidebarShortcut]: { defaultValue: 'mod+b', pattern: expect.any(String) } },
@@ -79,6 +88,12 @@ it('discovers commands offline and persists CLI changes across temporary server 
   expect(await cli('settings', 'set', inAppDuration, '5', '--json')).toMatchObject({ data: { value: '5' } });
   expect(await cli('settings', 'get', inAppDuration, '--json')).toMatchObject({ data: { value: '5' } });
   expect(await cli('settings', 'reset', inAppDuration, '--json')).toMatchObject({ data: { value: '3', updatedAt: null } });
+  await expect(cli('settings', 'set', language, 'fr', '--json'))
+    .rejects
+    .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
+  await cli('settings', 'set', language, 'zh-Hant', '--json');
+  expect(await cli('settings', 'get', language, '--json')).toMatchObject({ data: { value: 'zh-Hant' } });
+  expect(await cli('settings', 'reset', language, '--json')).toMatchObject({ data: { value: 'system', updatedAt: null } });
   await expect(cli('settings', 'set', toggleSidebarShortcut, 'b', '--json'))
     .rejects
     .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });

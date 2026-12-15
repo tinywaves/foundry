@@ -50,6 +50,15 @@ accepted without Shift. The pattern in `foundry settings --schema` excludes
 common browser, editing and window shortcuts. The OS or browser may reserve
 additional combinations.
 
+## Language and region
+
+The `language` key is `workspace.language-region.language.language`.
+It accepts `system` (the default), `zh-Hans`, `zh-Hant`, `en`, `ja`, or `ko`.
+The API and CLI return the saved preference. Each window resolves `system`
+locally using its [preferred languages](../../apps/web/README.md#language--region).
+Regional tags such as `zh-TW` are valid device preferences but cannot be stored
+as explicit language settings.
+
 ## Schemas
 
 | Source | Exports | Purpose |

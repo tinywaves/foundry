@@ -109,6 +109,25 @@ shortcut. Press Escape or move focus away to stop recording. An empty field
 then shows **Unassigned**. The reset button appears only when the binding
 differs from the default. Changes apply to connected Web and Desktop windows.
 
+## Language & region
+
+Open [Language & region](http://127.0.0.1:5173/settings/workspace/language)
+and choose **Language**. Each option uses its own language name so you can
+switch back even if you cannot read the current interface. The choices are
+**System**, Simplified Chinese, Traditional Chinese, English, Japanese, and Korean.
+
+**System** is the default. Web checks the browser's preferred languages
+in order and updates on `languagechange`. [Desktop](../desktop/README.md#language)
+checks the operating system preferences. The first supported language wins.
+English is the fallback if none match. For example, French followed by
+Japanese selects Japanese. A Chinese script tag takes priority over the
+region. Without a script, `Intl.Locale.maximize()` resolves examples such as
+`zh-SG` to Simplified Chinese and `zh-HK` to Traditional Chinese.
+
+Only the [preference](../../packages/contracts/README.md#language-and-region)
+is saved. Two windows following **System** can use different languages.
+An explicit choice updates all connected windows without a reload.
+
 ## Where to make changes
 
 | Task | Files |
@@ -116,7 +135,8 @@ differs from the default. Changes apply to connected Web and Desktop windows.
 | Change the app shell or routes | [Shell](src/shell.tsx) and [app](src/app/app.tsx) |
 | Change the settings layout or navigation | [Dialog](src/features/settings/dialog/index.tsx), [side navigation](src/features/settings/dialog/side-nav.tsx), [content pane](src/features/settings/dialog/content-pane.tsx) and [narrow layout](src/features/settings/dialog/narrow-shell.tsx) |
 | Add a panel or search result | [Panel registry](src/features/settings/panels/index.ts) and [search](src/features/settings/search/use-settings-search.ts) |
-| Change a panel | [Appearance](src/features/settings/panels/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx) or [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx) |
+| Change a panel | [Appearance](src/features/settings/panels/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx) or [Language & region](src/features/settings/panels/language-region/index.tsx) |
+| Translate the interface | [Language catalogs](src/app/i18n/locales/), [provider](src/app/i18n/language-provider.tsx), [locale hook](src/app/i18n/use-locale.ts) and [language matching](src/app/i18n/utils/match-language.ts) |
 | Change font previews | [Font families](src/features/settings/panels/appearance/font-family.ts) and [fonts](src/app/fonts.css) |
 | Change the layout of settings cards or rows | [Shared components](src/features/settings/shared/) |
 | Trace a read or write | [Settings cache](src/app/settings.ts), [form mutations](src/features/settings/shared/use-save-setting.ts) and [client setup](src/app/client.ts) |
@@ -124,6 +144,17 @@ differs from the default. Changes apply to connected Web and Desktop windows.
 Keep each panel's `index.tsx`, `index.browser.test.tsx` and private components
 together under [panels](src/features/settings/panels/). Register the component
 alongside its stable panel ID, label and icon. Both layouts use this registry.
+
+Use `useTranslation()` from `react-i18next` for Foundry labels, including
+custom component text and labels passed to Astryx. Group keys by feature,
+such as `t('settings.language.description')`. Add the key to
+[English](src/app/i18n/locales/en.ts) and the other four catalogs. Use
+`{{name}}` for a variable and pass its value to `t` in the options object.
+
+The [language provider](src/app/i18n/language-provider.tsx) sets the same
+language for [i18next](src/app/i18n/i18next.ts), Astryx and the document.
+Astryx supplies its own built-in text, such as the code block's copy button.
+Keep routes, setting values and user content independent of display text.
 
 ## Browser tests
 

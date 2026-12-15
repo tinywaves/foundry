@@ -12,6 +12,7 @@ export const desktopWhen = 'workspace.notifications.desktop.when';
 export const desktopSound = 'workspace.notifications.desktop.sound';
 export const desktopPreview = 'workspace.notifications.desktop.message-preview';
 export const toggleSidebarShortcut = 'workspace.keyboard-shortcuts.default.toggle-sidebar';
+export const language = 'workspace.language-region.language.language';
 export const settingKey = z.enum([
   colorTheme,
   interfaceFont,
@@ -24,6 +25,7 @@ export const settingKey = z.enum([
   desktopSound,
   desktopPreview,
   toggleSidebarShortcut,
+  language,
 ]);
 export type SettingKey = z.infer<typeof settingKey>;
 
@@ -51,6 +53,7 @@ export const definitions = {
   [desktopSound]: disabled,
   [desktopPreview]: enabled,
   [toggleSidebarShortcut]: { ...shortcutSetting, defaultValue: 'mod+b' },
+  [language]: { choices: ['system', 'zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'], defaultValue: 'system' },
 } as const satisfies Record<SettingKey, { defaultValue: string } & (
   typeof fontSetting | typeof shortcutSetting | { choices: readonly string[] }
 )>;

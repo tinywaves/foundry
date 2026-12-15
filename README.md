@@ -14,8 +14,8 @@ can discover commands, change a setting, and read back the result as JSON.
 You see the change in every connected window without a reload.
 
 > **Early development.** You can test the local connection and customize
-> Appearance and Notifications. The sidebar conversations and remaining
-> settings panels are placeholders. Foundry does not yet run agent sessions or sync across devices.
+> Appearance, Notifications, Keyboard shortcuts, and [Language & region](apps/web/README.md#language--region).
+> The sidebar conversations are examples. Foundry does not yet run agent sessions or sync across devices.
 
 ## Quick start
 

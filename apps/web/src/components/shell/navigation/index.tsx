@@ -22,12 +22,14 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { useMatch } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../../app/settings';
 import { AccountSection } from '../account-section';
 import { WorkspaceSection } from '../workspace-section';
 import { styles } from './index.stylex';
 
 export function Navigation() {
+  const { t } = useTranslation();
   const mode = useSideNavRenderMode();
   const isDrawer = mode === 'drawer';
   const [collapsed, setCollapsed] = useState(false);
@@ -58,10 +60,10 @@ export function Navigation() {
   );
   const menu = (
     <>
-      <SideNavSection title="Menu" isHeaderHidden>
-        <SideNavItem label="New chat" icon={AddIcon} href="#" />
-        <SideNavItem label="Search" icon={SearchIcon} href="#" />
-        <SideNavItem label="Library" icon={BookIcon} href="#" />
+      <SideNavSection title={t('shell.navigation.menu')} isHeaderHidden>
+        <SideNavItem label={t('shell.navigation.newChat')} icon={AddIcon} href="#" />
+        <SideNavItem label={t('shell.navigation.search')} icon={SearchIcon} href="#" />
+        <SideNavItem label={t('shell.navigation.library')} icon={BookIcon} href="#" />
       </SideNavSection>
       <Divider xstyle={!isDrawer && styles.desktopDivider} />
     </>
@@ -124,7 +126,7 @@ export function Navigation() {
       {isHidden && (
         <button
           type="button"
-          aria-label="Show sidebar"
+          aria-label={t('shell.navigation.showSidebar')}
           {...stylex.props(styles.edge)}
           onPointerEnter={() => setPreview(true)}
           onClick={() => toggleSidebar(false)}

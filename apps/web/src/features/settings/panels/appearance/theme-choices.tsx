@@ -14,6 +14,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { StackItem } from '@astryxdesign/core/Stack';
 import { SunIcon, MoonIcon, ComputerDesktopIcon as DesktopIcon } from '@heroicons/react/24/outline';
 import * as stylex from '@stylexjs/stylex';
+import { useTranslation } from 'react-i18next';
 
 const preview = stylex.create({
   bar: {
@@ -90,19 +91,12 @@ function ThemePreviewMock({ scheme }: { scheme: 'light' | 'dark' | 'system' }) {
   );
 }
 const THEME_CHOICES: Array<{
-  value: string;
-  label: string;
-  scheme: 'light' | 'dark' | 'system';
+  value: 'light' | 'dark' | 'system';
   icon: IconType;
 }> = [
-  { value: 'light', label: 'Light', scheme: 'light', icon: SunIcon },
-  { value: 'dark', label: 'Dark', scheme: 'dark', icon: MoonIcon },
-  {
-    value: 'system',
-    label: 'System',
-    scheme: 'system',
-    icon: DesktopIcon,
-  },
+  { value: 'light', icon: SunIcon },
+  { value: 'dark', icon: MoonIcon },
+  { value: 'system', icon: DesktopIcon },
 ];
 export function ThemeChoiceCards({
   value,
@@ -111,20 +105,22 @@ export function ThemeChoiceCards({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Grid
       role="radiogroup"
-      aria-label="Color theme"
+      aria-label={t('settings.appearance.theme.label')}
       columns={{ minWidth: 96, max: 3 }}
       gap={2}
       maxWidth={480}
     >
       {THEME_CHOICES.map((choice) => {
         const isSelected = choice.value === value;
+        const label = t(choice.value === 'system' ? 'common.system' : `settings.appearance.theme.${choice.value}`);
         return (
           <SelectableCard
             key={choice.value}
-            label={choice.label}
+            label={label}
             isSelected={isSelected}
             padding={2}
             onChange={() => {
@@ -134,14 +130,14 @@ export function ThemeChoiceCards({
             }}
           >
             <VStack gap={1.5}>
-              <ThemePreviewMock scheme={choice.scheme} />
+              <ThemePreviewMock scheme={choice.value} />
               <HStack gap={1} align="center" justify="center">
                 <Icon icon={choice.icon} size="sm" color="secondary" />
                 <Text
                   type="supporting"
                   weight={isSelected ? 'semibold' : undefined}
                 >
-                  {choice.label}
+                  {label}
                 </Text>
               </HStack>
             </VStack>

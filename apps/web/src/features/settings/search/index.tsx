@@ -8,6 +8,7 @@ import { ListItem } from '@astryxdesign/core/List';
 import { Icon } from '@astryxdesign/core/Icon';
 import { rtlStyles } from '@astryxdesign/core/utils';
 import { ChevronRightIcon, MagnifyingGlassIcon as SearchIcon } from '@heroicons/react/24/outline';
+import { useTranslation } from 'react-i18next';
 import { panelConfig } from '../panels';
 
 import type { SettingsSearch, SearchableSetting } from './use-settings-search';
@@ -23,12 +24,13 @@ export function SettingsSearchResults({
   onActiveIndexChange: (index: number) => void;
   onSelect: (setting: SearchableSetting) => void;
 }) {
+  const { t } = useTranslation();
   if (results.length === 0) {
     return (
       <VStack id="settings-search-results" gap={0.5} padding={2}>
-        <Text type="label">No settings found</Text>
+        <Text type="label">{t('settings.search.empty')}</Text>
         <Text type="supporting" color="secondary">
-          Try theme, typography, or font.
+          {t('settings.search.hint')}
         </Text>
       </VStack>
     );
@@ -39,7 +41,7 @@ export function SettingsSearchResults({
       gap={0}
       id="settings-search-results"
       role="listbox"
-      aria-label="Search results"
+      aria-label={t('settings.search.results')}
       isScrollable
     >
       {results.map((setting, index) => (
@@ -48,10 +50,8 @@ export function SettingsSearchResults({
           id={`settings-search-result-${index}`}
           role="option"
           aria-selected={index === activeIndex}
-          label={setting.title}
-          description={`${panelConfig(setting.panel).label} · ${
-            setting.description
-          }`}
+          label={t(setting.title)}
+          description={`${t(panelConfig(setting.panel).label)} · ${t(setting.description)}`}
           startContent={
             <Icon icon={setting.icon} size="sm" color="secondary" />
           }
@@ -72,11 +72,12 @@ export function SettingsSearchResults({
   );
 }
 export function SettingsSearchInput({ search }: { search: SettingsSearch }) {
+  const { t } = useTranslation();
   return (
     <TextInput
-      label="Search settings"
+      label={t('settings.search.label')}
       isLabelHidden
-      placeholder="Search settings"
+      placeholder={t('settings.search.label')}
       size="sm"
       width="100%"
       hasClear

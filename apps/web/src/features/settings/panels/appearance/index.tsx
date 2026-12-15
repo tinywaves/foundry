@@ -9,6 +9,7 @@ import { CodeBracketIcon, DocumentTextIcon, PaintBrushIcon } from '@heroicons/re
 import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
 import type { SettingKey } from '@foundry/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { client } from '../../../../app/client';
 import { useSettings } from '../../../../app/settings';
 import { fontFamily } from './font-family';
@@ -18,6 +19,7 @@ import { ThemeChoiceCards } from './theme-choices';
 import { useSaveSetting } from '../../shared/use-save-setting';
 
 export function AppearancePanel() {
+  const { t } = useTranslation();
   const query = useSettings();
   const save = useSaveSetting();
   const fonts = useQuery({
@@ -26,13 +28,13 @@ export function AppearancePanel() {
     retry: false,
   });
   if (query.isPending) {
-    return <Text role="status">Loading settings…</Text>;
+    return <Text role="status">{t('settings.loading')}</Text>;
   }
   if (!query.data) {
     return (
       <VStack gap={2}>
-        <Text role="alert">Could not load settings.</Text>
-        <Button label="Retry" isLoading={query.isFetching} onClick={() => void query.refetch()} />
+        <Text role="alert">{t('settings.loadError')}</Text>
+        <Button label={t('common.retry')} isLoading={query.isFetching} onClick={() => void query.refetch()} />
       </VStack>
     );
   }
@@ -43,7 +45,7 @@ export function AppearancePanel() {
     }
   }
   const options = [
-    { value: 'system', label: 'System' },
+    { value: 'system', label: t('common.system') },
     ...(fonts.data ?? []).map((name) => ({ value: name, label: name })),
   ];
   function selector(key: typeof interfaceFont | typeof monospaceFont, label: string) {
@@ -70,7 +72,11 @@ export function AppearancePanel() {
         onChange={(next) => change(key, next)}
         options={isAvailable
           ? options
-          : [...options, { value: selected, label: `${selected} (unavailable)`, disabled: true }]}
+          : [...options, {
+              value: selected,
+              label: t('settings.appearance.unavailableFont', { name: selected }),
+              disabled: true,
+            }]}
       />
     );
   }
@@ -78,9 +84,9 @@ export function AppearancePanel() {
     <VStack gap={5} aria-busy={save.isPending}>
       <SettingsCard>
         <SettingsRow
-          title="Color theme"
+          title="settings.appearance.theme.label"
           icon={PaintBrushIcon}
-          description="Applies to all Foundry windows on this device."
+          description="settings.appearance.theme.description"
           detail={(
             <ThemeChoiceCards
               value={settings[colorTheme]}
@@ -91,32 +97,32 @@ export function AppearancePanel() {
       </SettingsCard>
       {fonts.isError && (
         <VStack gap={2}>
-          <Text role="alert">Could not load installed fonts.</Text>
-          <Button label="Retry" isLoading={fonts.isFetching} onClick={() => void fonts.refetch()} />
+          <Text role="alert">{t('settings.appearance.loadFontsError')}</Text>
+          <Button label={t('common.retry')} isLoading={fonts.isFetching} onClick={() => void fonts.refetch()} />
         </VStack>
       )}
-      <SettingsCard title="Typography">
+      <SettingsCard title="settings.appearance.typography">
         <SettingsRow
-          title="Interface font"
+          title="settings.appearance.interfaceFont.label"
           icon={DocumentTextIcon}
-          description="Menus, labels, and message text."
-          control={selector(interfaceFont, 'Interface font')}
+          description="settings.appearance.interfaceFont.description"
+          control={selector(interfaceFont, t('settings.appearance.interfaceFont.label'))}
           detail={(
             <Card padding={3} width="100%">
               <VStack gap={1}>
-                <Text type="label">Check your connection</Text>
+                <Text type="label">{t('settings.appearance.interfaceFont.sampleTitle')}</Text>
                 <Text type="supporting" color="secondary">
-                  Run the command below to see if the local Foundry server is running.
+                  {t('settings.appearance.interfaceFont.sampleBody')}
                 </Text>
               </VStack>
             </Card>
           )}
         />
         <SettingsRow
-          title="Monospace font"
+          title="settings.appearance.monospaceFont.label"
           icon={CodeBracketIcon}
-          description="Code and terminal output."
-          control={selector(monospaceFont, 'Monospace font')}
+          description="settings.appearance.monospaceFont.description"
+          control={selector(monospaceFont, t('settings.appearance.monospaceFont.label'))}
           detail={(
             <CodeBlock code="foundry ping --json" language="shell" hasLanguageLabel={false} width="100%" />
           )}

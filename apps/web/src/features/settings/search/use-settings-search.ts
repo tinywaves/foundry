@@ -3,65 +3,90 @@
 
 import { useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
-import { ViewColumnsIcon, BellIcon, DocumentTextIcon, CodeBracketIcon, PaintBrushIcon } from '@heroicons/react/24/outline';
+import { ViewColumnsIcon, BellIcon, DocumentTextIcon, CodeBracketIcon, PaintBrushIcon, LanguageIcon } from '@heroicons/react/24/outline';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { definitions, language } from '@foundry/contracts';
 import { PANELS } from '../panels';
 import type { PanelId } from '../panels';
+
+const languages = definitions[language].choices;
 
 const SEARCHABLE_SETTINGS = [
   ...PANELS.map(({ label, description, id, icon }) => ({ title: label, description, panel: id, icon })),
   {
-    title: 'Toggle sidebar',
-    description: 'Show or hide the sidebar',
+    title: 'settings.shortcuts.toggleSidebar.label',
+    description: 'settings.shortcuts.toggleSidebar.description',
     panel: 'shortcuts',
     icon: ViewColumnsIcon,
   },
-  ...[
-    ['In-app notifications', 'Show notifications inside Foundry'],
-    ['Position', 'In-app notification placement'],
-    ['Duration', 'In-app notification timeout'],
-    ['Desktop notifications', 'Show system notifications'],
-    ['Notify me when', 'Always or when the app is unfocused'],
-    ['Play sound', 'Desktop notification sound'],
-    ['Show message previews', 'Desktop notification privacy'],
-    ['Test notification', 'Send a test in-app or desktop notification'],
-  ].map(([title, description]) => ({ title, description, panel: 'notifications' as const, icon: BellIcon })),
+  ...([
+    ['settings.notifications.inApp.title', 'settings.notifications.inApp.description'],
+    ['settings.notifications.position.label', 'settings.search.position'],
+    ['settings.notifications.duration.label', 'settings.search.duration'],
+    ['settings.notifications.desktop.title', 'settings.search.desktop'],
+    ['settings.notifications.when.label', 'settings.search.when'],
+    ['settings.notifications.sound.label', 'settings.search.sound'],
+    ['settings.notifications.previews.label', 'settings.search.previews'],
+    ['settings.search.testNotification', 'settings.search.testDescription'],
+  ] as const).map(([title, description]) => ({ title, description, panel: 'notifications' as const, icon: BellIcon })),
   {
-    title: 'Color theme',
-    description: 'Light, dark or system',
+    title: 'settings.appearance.theme.label',
+    description: 'settings.search.theme',
     panel: 'appearance',
     icon: PaintBrushIcon,
   },
   {
-    title: 'Interface font',
-    description: 'Interface typography',
+    title: 'settings.appearance.interfaceFont.label',
+    description: 'settings.search.interfaceFont',
     panel: 'appearance',
     icon: DocumentTextIcon,
   },
   {
-    title: 'Monospace font',
-    description: 'Monospace typography for code',
+    title: 'settings.appearance.monospaceFont.label',
+    description: 'settings.search.monospaceFont',
     panel: 'appearance',
     icon: CodeBracketIcon,
   },
+  {
+    title: 'settings.language.label',
+    description: 'settings.language.description',
+    panel: 'language',
+    icon: LanguageIcon,
+  },
 ] as const;
 export type SearchableSetting = typeof SEARCHABLE_SETTINGS[number];
-function isMatch(setting: SearchableSetting, query: string) {
-  return [setting.title, setting.description].some((value) => value.toLowerCase().includes(query));
+function isMatch(setting: SearchableSetting, query: string, t: TFunction) {
+  const terms: string[] = [t(setting.title), t(setting.description)];
+  if (setting.title === 'settings.language.label') {
+    // Keep the language control searchable in every supported language.
+    for (const lng of languages) {
+      if (lng === 'system') {
+        terms.push(t('common.system'));
+      } else {
+        terms.push(t('settings.language.label', { lng }), t('settings.language.nativeName', { lng }));
+      }
+    }
+  }
+  return terms.some((value) => value.toLowerCase().includes(query));
 }
 export function useSettingsSearch(onSelectPanel: (panel: PanelId) => void) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [index, setIndex] = useState(0);
   const normalized = query.trim().toLowerCase();
   const isActive = normalized.length > 0;
   const results = useMemo(
     () =>
       isActive
         ? SEARCHABLE_SETTINGS.filter((setting) =>
-            isMatch(setting, normalized),
+            isMatch(setting, normalized, t),
           )
         : [],
-    [isActive, normalized],
+    [isActive, normalized, t],
   );
+  // A language change in another window can narrow the current result set.
+  const activeIndex = index < results.length ? index : 0;
   const onKeyDown: ComponentProps<'input'>['onKeyDown'] = (event) => {
     if (query && event.key === 'Escape') {
       event.preventDefault();
@@ -74,12 +99,12 @@ export function useSettingsSearch(onSelectPanel: (panel: PanelId) => void) {
     switch (event.key) {
       case 'ArrowDown': {
         event.preventDefault();
-        setActiveIndex((index) => (index + 1) % results.length);
+        setIndex((activeIndex + 1) % results.length);
         break;
       }
       case 'ArrowUp': {
         event.preventDefault();
-        setActiveIndex((index) => (index - 1 + results.length) % results.length);
+        setIndex((activeIndex - 1 + results.length) % results.length);
         break;
       }
       case 'Enter': {
@@ -93,12 +118,12 @@ export function useSettingsSearch(onSelectPanel: (panel: PanelId) => void) {
     query,
     setQuery: (value: string) => {
       setQuery(value);
-      setActiveIndex(0);
+      setIndex(0);
     },
     isActive,
     results,
     activeIndex,
-    setActiveIndex,
+    setActiveIndex: setIndex,
     onKeyDown,
     activeResultId:
       isActive && results.length > 0

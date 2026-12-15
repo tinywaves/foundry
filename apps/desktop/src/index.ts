@@ -40,6 +40,12 @@ async function start() {
       nodeIntegration: false,
     },
   });
+  window.webContents.ipc.handle('foundry:preferred-languages', (event) => {
+    const frame = event.senderFrame;
+    return frame && frame === window.webContents.mainFrame && frame.origin === url
+      ? app.getPreferredSystemLanguages()
+      : [];
+  });
   window.webContents.ipc.on('foundry:set-theme', (event, mode: unknown, isSystem: unknown) => {
     const frame = event.senderFrame;
     if (!frame || frame !== window.webContents.mainFrame || frame.origin !== url) {

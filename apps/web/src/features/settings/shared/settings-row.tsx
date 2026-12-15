@@ -8,6 +8,8 @@ import { Stack, StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
+import { useTranslation } from 'react-i18next';
+import type { MessageKey } from '../../../app/i18n';
 import { row } from './row.stylex';
 
 export function SettingsRow({
@@ -17,12 +19,13 @@ export function SettingsRow({
   control,
   detail,
 }: {
-  title: string;
-  description?: ReactNode;
+  title: MessageKey;
+  description?: MessageKey;
   icon?: IconType;
   control?: ReactNode;
   detail?: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <VStack padding={4} gap={2}>
       <Stack xstyle={row.line} data-settings-line>
@@ -34,10 +37,10 @@ export function SettingsRow({
               </VStack>
             )}
             <VStack gap={0.5} xstyle={row.textColumn}>
-              <Text type="label">{title}</Text>
+              <Text type="label">{t(title)}</Text>
               {description != null && (
                 <Text type="supporting" color="secondary">
-                  {description}
+                  {t(description)}
                 </Text>
               )}
             </VStack>

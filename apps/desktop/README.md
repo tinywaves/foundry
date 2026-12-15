@@ -44,6 +44,13 @@ In a native icon build, System leaves the Dock appearance to macOS.
 Light and Dark select the corresponding PNG. Development and PNG builds
 use the resolved theme for all three settings.
 
+## Language
+
+In [Language & region](../web/README.md#language--region), **System** uses
+the operating system's preferred languages in order. The window checks
+them again on focus. If the native list is unavailable, the renderer uses
+its browser preferences. An explicit choice applies to Web and Desktop.
+
 ## Notifications
 
 The renderer uses the same [notification API](../web/README.md#notifications)

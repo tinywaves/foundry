@@ -1,7 +1,23 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, it, vi } from 'vitest';
+import { webRoutes } from '../apps/server/src/routes/web';
 import { colorTheme, serverLogLimit, serverPath } from '../packages/contracts/src';
-import { openTestApp } from './fixture';
+import { openTestApp, temporaryDatabase } from './fixture';
+
+it('serves the Web shell for direct page links and leaves missing assets as 404s', async ({ onTestFinished }) => {
+  const { options, dispose } = temporaryDatabase();
+  onTestFinished(dispose);
+  writeFileSync(path.join(options.root, 'index.html'), '<title>Foundry</title>');
+  const app = webRoutes(options.root);
+  for (const url of ['/', '/library/sites', '/settings', '/settings/workspace/appearance']) {
+    const response = await app.request(url);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('<title>Foundry</title>');
+  }
+  const missing = await app.request('/assets/missing.js');
+  expect(missing.status).toBe(404);
+});
 
 it('reports the running server and limits both read-only routes to local requests', async ({ onTestFinished }) => {
   const { app, core, options, close } = await openTestApp();

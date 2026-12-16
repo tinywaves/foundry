@@ -9,7 +9,7 @@ import { VStack } from '@astryxdesign/core/Stack';
 import * as stylex from '@stylexjs/stylex';
 import { SettingsIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { panelPath } from '../../../../features/settings/panels';
 import { LocalServerItem } from './local-server';
@@ -26,6 +26,7 @@ const styles = stylex.create({
 export function NavigationFooter(serverProps: ComponentProps<typeof LocalServerItem>) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isCollapsible, isCollapsed } = useSideNavCollapse();
   return (
     <VStack gap={0} width="100%" xstyle={isCollapsible && !isCollapsed && styles.expandedFooter}>
@@ -39,7 +40,7 @@ export function NavigationFooter(serverProps: ComponentProps<typeof LocalServerI
           <SideNavItem
             label={t('settings.title')}
             icon={SettingsIcon}
-            onClick={() => void navigate(panelPath('appearance'))}
+            onClick={() => void navigate(panelPath('appearance'), { state: { background: location } })}
           />
           <LocalServerItem {...serverProps} />
         </Grid>

@@ -7,7 +7,7 @@ import { VStack } from '@astryxdesign/core/Stack';
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 import { ConversationItem } from './conversation-item';
-import { SELECTED_CHAT, WORKSPACES } from './mock-data';
+import { WORKSPACES } from './mock-data';
 
 const styles = stylex.create({
   desktopWorkspaces: {
@@ -37,7 +37,6 @@ export function WorkspaceSection({ isDrawer }: { isDrawer: boolean }) {
                 label={t(chat.label)}
                 status={chat.status}
                 statusLabel={t(chat.statusLabel)}
-                isSelected={chat.label === SELECTED_CHAT}
               />
             ))}
           </VStack>

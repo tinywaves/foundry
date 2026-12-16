@@ -150,6 +150,7 @@ export const ko: Messages = {
       newChat: '새 채팅',
       search: '검색',
       library: '라이브러리',
+      sites: '사이트',
       showSidebar: '사이드바 표시',
       workspaces: '워크스페이스',
       application: '앱',
@@ -186,7 +187,6 @@ export const ko: Messages = {
       idle: '대기 중',
       needsReview: '검토 필요',
       inProgress: '진행 중',
-      blocked: '차단됨',
     },
   },
   demo: {
@@ -200,7 +200,6 @@ export const ko: Messages = {
     workspaces: {
       personal: '개인',
       company: 'Acme Corp',
-      openSource: '오픈 소스',
     },
     conversations: {
       weekendTrip: '주말 여행 계획',
@@ -211,10 +210,6 @@ export const ko: Messages = {
       onboarding: '고객 온보딩 절차',
       pricing: '가격 전략 검토',
       standup: '스탠드업 요약',
-      stylexMigration: 'StyleX 마이그레이션 노트',
-      skeletons: '스켈레톤 로딩 상태',
-      accessibility: '접근성 점검',
-      releaseNotes: 'v4.0 릴리스 노트',
     },
   },
 };

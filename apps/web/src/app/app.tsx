@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react';
-import { Route, Routes, Navigate } from 'react-router';
+import { Route, Routes, Navigate, useLocation, useMatch } from 'react-router';
 import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
 import { LayerProvider } from '@astryxdesign/core/Layer';
 import { Theme } from '@astryxdesign/core/theme';
@@ -9,11 +9,35 @@ import { useLiveUpdates } from './server';
 import { DesktopTheme } from './desktop-theme';
 import { Favicon } from './favicon';
 import { LanguageProvider } from './i18n';
+import { sitesPath } from './paths';
 import { fontFamily } from '../features/settings/panels/appearance/font-family';
 import { NotificationsProvider } from '../features/notifications';
 import { SettingsDialog } from '../features/settings/dialog';
 import { panelPath } from '../features/settings/panels';
+import { SitesPage } from '../features/library/sites';
 import Shell from '../components/shell';
+
+function AppRoutes() {
+  const settingsOpen = useMatch('/settings/*');
+  const { state } = useLocation();
+  return (
+    <>
+      <Shell>
+        <Routes location={settingsOpen ? state?.background ?? '/' : undefined}>
+          <Route path="/" element={null} />
+          <Route path={sitesPath} element={<SitesPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Shell>
+      {settingsOpen && (
+        <Routes>
+          <Route path="/settings/:module/:panel" element={<SettingsDialog />} />
+          <Route path="/settings/*" element={<Navigate to={panelPath('appearance')} replace />} />
+        </Routes>
+      )}
+    </>
+  );
+}
 
 export function App() {
   const color = useSetting(colorTheme);
@@ -36,13 +60,7 @@ export function App() {
       <LanguageProvider>
         <NotificationsProvider>
           <LayerProvider>
-            <Shell />
-            <Routes>
-              <Route path="/" element={null} />
-              <Route path="/settings/:module/:panel" element={<SettingsDialog />} />
-              <Route path="/settings/*" element={<Navigate to={panelPath('appearance')} replace />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+            <AppRoutes />
           </LayerProvider>
         </NotificationsProvider>
       </LanguageProvider>

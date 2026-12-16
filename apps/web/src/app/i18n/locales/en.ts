@@ -148,6 +148,7 @@ export const en = {
       newChat: 'New chat',
       search: 'Search',
       library: 'Library',
+      sites: 'Sites',
       showSidebar: 'Show sidebar',
       workspaces: 'Workspaces',
       application: 'Application',
@@ -184,7 +185,6 @@ export const en = {
       idle: 'Idle',
       needsReview: 'Needs review',
       inProgress: 'In progress',
-      blocked: 'Blocked',
     },
   },
   demo: {
@@ -198,7 +198,6 @@ export const en = {
     workspaces: {
       personal: 'Personal',
       company: 'Acme Corp',
-      openSource: 'Open Source',
     },
     conversations: {
       weekendTrip: 'Weekend trip planning',
@@ -209,10 +208,6 @@ export const en = {
       onboarding: 'Customer onboarding flow',
       pricing: 'Pricing strategy review',
       standup: 'Standup summary',
-      stylexMigration: 'StyleX migration notes',
-      skeletons: 'Skeleton loading states',
-      accessibility: 'Accessibility audit',
-      releaseNotes: 'Release notes v4.0',
     },
   },
 } as const;

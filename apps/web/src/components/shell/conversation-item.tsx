@@ -17,12 +17,10 @@ export function ConversationItem({
   label,
   status,
   statusLabel,
-  isSelected,
 }: {
   label: string;
   status: StatusDotVariant;
   statusLabel: string;
-  isSelected?: boolean;
 }) {
   const { t } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -44,7 +42,6 @@ export function ConversationItem({
       <SideNavItem
         label={label}
         href="#"
-        isSelected={isSelected}
         endContent={<StatusDot variant={status} label={statusLabel} />}
         actions={(
           <span {...getContentRevealProps()}>

@@ -22,6 +22,12 @@ the development server on `11112`. For built output, run `pnpm build` first.
 The CLI launches [Server](../server/README.md), which serves the UI and API at
 [127.0.0.1:11111](http://127.0.0.1:11111).
 
+## Library
+
+Expand **Library** in the sidebar and select [Sites](http://127.0.0.1:5173/library/sites).
+The page at `/library/sites` currently displays `hello world`. You can bookmark
+the page or return to it by closing Settings.
+
 ## Local Server
 
 Choose **Local Server** next to **Settings**. Hover over the status dot
@@ -173,7 +179,8 @@ in the selected zone.
 
 | Task | Files |
 | --- | --- |
-| Change the app shell or routes | [Shell](src/components/shell/), [server queries](src/app/server.ts) and [app](src/app/app.tsx) |
+| Change the app shell or routes | [Shell](src/components/shell/), [app](src/app/app.tsx), [paths](src/app/paths.ts) and [Web routes](../server/src/routes/web.ts) |
+| Change a Library page | [Library](src/features/library/), including [Sites](src/features/library/sites.tsx) |
 | Change the sidebar footer or Local Server panel | [Footer](src/components/shell/navigation/footer/index.tsx) and [Local Server](src/components/shell/navigation/footer/local-server/) |
 | Change the settings layout or navigation | [Dialog](src/features/settings/dialog/index.tsx), [side navigation](src/features/settings/dialog/side-nav.tsx), [content pane](src/features/settings/dialog/content-pane.tsx) and [narrow layout](src/features/settings/dialog/narrow-shell.tsx) |
 | Add a panel or search result | [Panel registry](src/features/settings/panels/index.ts) and [search](src/features/settings/search/use-settings-search.ts) |

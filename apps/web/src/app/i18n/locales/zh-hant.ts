@@ -150,6 +150,7 @@ export const zhHant: Messages = {
       newChat: '新增對話',
       search: '搜尋',
       library: '資料庫',
+      sites: '網站',
       showSidebar: '顯示側邊欄',
       workspaces: '工作區',
       application: '應用程式',
@@ -186,7 +187,6 @@ export const zhHant: Messages = {
       idle: '閒置',
       needsReview: '待審核',
       inProgress: '進行中',
-      blocked: '受阻',
     },
   },
   demo: {
@@ -200,7 +200,6 @@ export const zhHant: Messages = {
     workspaces: {
       personal: '個人',
       company: 'Acme Corp',
-      openSource: '開放原始碼',
     },
     conversations: {
       weekendTrip: '週末旅行計畫',
@@ -211,10 +210,6 @@ export const zhHant: Messages = {
       onboarding: '新客戶引導流程',
       pricing: '定價策略審查',
       standup: '站立會議摘要',
-      stylexMigration: 'StyleX 遷移筆記',
-      skeletons: '骨架畫面載入狀態',
-      accessibility: '無障礙檢查',
-      releaseNotes: 'v4.0 版本說明',
     },
   },
 };

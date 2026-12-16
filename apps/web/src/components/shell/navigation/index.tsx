@@ -21,8 +21,9 @@ import {
   SearchIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useMatch } from 'react-router';
+import { useLinkClickHandler, useMatch } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { sitesPath } from '../../../app/paths';
 import { useSettings } from '../../../app/settings';
 import { WorkspaceSection } from '../workspace-section';
 import { NavigationFooter } from './footer';
@@ -41,6 +42,8 @@ export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
   }
   const { toggleMobileNav } = useAppShellMobile();
   const settingsOpen = useMatch('/settings/*');
+  const sitesActive = useMatch(sitesPath);
+  const openSites = useLinkClickHandler<Element>(sitesPath);
   const shortcut = useSettings().data?.[toggleSidebarShortcut];
   const isActive = mode === 'default' || mode === 'topbar';
   useHotkey(
@@ -64,7 +67,14 @@ export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
       <SideNavSection title={t('shell.navigation.menu')} isHeaderHidden>
         <SideNavItem label={t('shell.navigation.newChat')} icon={AddIcon} href="#" />
         <SideNavItem label={t('shell.navigation.search')} icon={SearchIcon} href="#" />
-        <SideNavItem label={t('shell.navigation.library')} icon={BookIcon} href="#" />
+        <SideNavItem label={t('shell.navigation.library')} icon={BookIcon} collapsible>
+          <SideNavItem
+            label={t('shell.navigation.sites')}
+            href={sitesPath}
+            onClick={openSites}
+            isSelected={sitesActive !== null}
+          />
+        </SideNavItem>
       </SideNavSection>
       <Divider xstyle={!isDrawer && styles.desktopDivider} />
     </>

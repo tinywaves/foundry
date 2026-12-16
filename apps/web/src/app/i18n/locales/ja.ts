@@ -150,6 +150,7 @@ export const ja: Messages = {
       newChat: '新しいチャット',
       search: '検索',
       library: 'ライブラリ',
+      sites: 'サイト',
       showSidebar: 'サイドバーを表示',
       workspaces: 'ワークスペース',
       application: 'アプリ',
@@ -186,7 +187,6 @@ export const ja: Messages = {
       idle: '待機中',
       needsReview: '要確認',
       inProgress: '進行中',
-      blocked: 'ブロック中',
     },
   },
   demo: {
@@ -200,7 +200,6 @@ export const ja: Messages = {
     workspaces: {
       personal: '個人用',
       company: 'Acme Corp',
-      openSource: 'オープンソース',
     },
     conversations: {
       weekendTrip: '週末の旅行計画',
@@ -211,10 +210,6 @@ export const ja: Messages = {
       onboarding: '新規顧客向けの導入手順',
       pricing: '価格戦略の見直し',
       standup: '朝会のまとめ',
-      stylexMigration: 'StyleX 移行メモ',
-      skeletons: 'スケルトンの読み込み状態',
-      accessibility: 'アクセシビリティ監査',
-      releaseNotes: 'v4.0 リリースノート',
     },
   },
 };

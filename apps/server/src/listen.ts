@@ -2,11 +2,11 @@ import process from 'node:process';
 import path from 'node:path';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { serve } from '@hono/node-server';
-import { serveStatic } from '@hono/node-server/serve-static';
 import { getPaths, serverURL } from '@foundry/runtime';
 import { createCore } from '@foundry/core';
 import { createLogger } from './logger';
 import { createApp } from './app';
+import { webRoutes } from './routes/web';
 
 export async function listen(migrations: string, web?: string) {
   const url = serverURL();
@@ -25,9 +25,7 @@ export async function listen(migrations: string, web?: string) {
   const app = createApp(core, logger);
   core.subscribe((event) => logger.info(event, 'Setting changed'));
   if (web) {
-    app.use('/*', serveStatic({ root: web }));
-    app.get('/settings/*', serveStatic({ root: web, path: 'index.html' }));
-    app.get('/settings', serveStatic({ root: web, path: 'index.html' }));
+    app.route('/', webRoutes(web));
   }
   const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port }, () => {
     const info = { url, pid: process.pid, startedAt: Date.now() };

@@ -2,7 +2,7 @@
 
 import type { IconType } from '@astryxdesign/core/Icon';
 import type { StatusDotVariant } from '@astryxdesign/core/StatusDot';
-import { BuildingIcon, CodeIcon, UserIcon } from 'lucide-react';
+import { BuildingIcon, UserIcon } from 'lucide-react';
 import type { MessageKey } from '../../app/i18n';
 
 type Conversation = {
@@ -58,24 +58,4 @@ export const WORKSPACES: Workspace[] = [
       { label: 'demo.conversations.standup', status: 'neutral', statusLabel: 'shell.status.idle' },
     ],
   },
-  {
-    name: 'demo.workspaces.openSource',
-    icon: CodeIcon,
-    chats: [
-      {
-        label: 'demo.conversations.stylexMigration',
-        status: 'accent',
-        statusLabel: 'shell.status.inProgress',
-      },
-      {
-        label: 'demo.conversations.skeletons',
-        status: 'success',
-        statusLabel: 'shell.status.active',
-      },
-      { label: 'demo.conversations.accessibility', status: 'error', statusLabel: 'shell.status.blocked' },
-      { label: 'demo.conversations.releaseNotes', status: 'neutral', statusLabel: 'shell.status.idle' },
-    ],
-  },
 ];
-
-export const SELECTED_CHAT = 'demo.conversations.stylexMigration';

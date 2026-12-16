@@ -2,7 +2,7 @@
 // Adapted from the Astryx settings-dialog template.
 
 import { useId } from 'react';
-import { Navigate, useParams, useNavigate } from 'react-router';
+import { Navigate, useLocation, useParams, useNavigate } from 'react-router';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Layout } from '@astryxdesign/core/Layout';
@@ -24,16 +24,17 @@ export function SettingsDialog() {
     ?.panels
     .find((item) => item.id === panel);
   const navigate = useNavigate();
+  const { state } = useLocation();
   const isNarrow = useMediaQuery('(max-width: 640px)');
   const search = useSettingsSearch(selectPanel);
   function selectPanel(id: PanelId) {
     search.setQuery('');
     if (active?.id !== id) {
-      void navigate(panelPath(id));
+      void navigate(panelPath(id), { state });
     }
   }
   function close() {
-    void navigate('/', { replace: true });
+    void navigate(state?.background ?? '/', { replace: true });
   }
   if (!active) {
     return <Navigate to={panelPath('appearance')} replace />;

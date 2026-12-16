@@ -24,7 +24,8 @@ adds its own `data` wrapper.
 
 `pnpm build:server` bundles the server and copies the SQL migrations.
 `pnpm start:server` runs the built server. To serve the UI at the same
-address, build [Web](../web/README.md) too.
+address, build [Web](../web/README.md) too. The [Web routes](src/routes/web.ts)
+serve the app entry point for direct links to `/library/sites` and Settings.
 
 ## HTTP API
 

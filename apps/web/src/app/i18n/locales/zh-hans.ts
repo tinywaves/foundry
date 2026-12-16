@@ -150,6 +150,7 @@ export const zhHans: Messages = {
       newChat: '新建对话',
       search: '搜索',
       library: '资料库',
+      sites: '站点',
       showSidebar: '显示侧边栏',
       workspaces: '工作区',
       application: '应用',
@@ -186,7 +187,6 @@ export const zhHans: Messages = {
       idle: '空闲',
       needsReview: '待审核',
       inProgress: '进行中',
-      blocked: '已阻塞',
     },
   },
   demo: {
@@ -200,7 +200,6 @@ export const zhHans: Messages = {
     workspaces: {
       personal: '个人',
       company: 'Acme Corp',
-      openSource: '开源',
     },
     conversations: {
       weekendTrip: '周末旅行计划',
@@ -211,10 +210,6 @@ export const zhHans: Messages = {
       onboarding: '新客户引导流程',
       pricing: '定价策略评审',
       standup: '站会摘要',
-      stylexMigration: 'StyleX 迁移笔记',
-      skeletons: '骨架屏加载状态',
-      accessibility: '无障碍检查',
-      releaseNotes: 'v4.0 发行说明',
     },
   },
 };

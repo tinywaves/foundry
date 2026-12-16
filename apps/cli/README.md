@@ -33,7 +33,7 @@ server on `11112`. The built and installed CLI use `11111`.
 | `open server-log` | Open the running server's `logs/server.log` in its default application. |
 | `pick <kind> [--extensions png,jpg] [--title <title>]` | Open the server host's file picker for a file, directory or macOS file-or-directory selection. |
 | `providers list` | List provider IDs and names. |
-| `providers get <id>` | Read one provider without secret values. |
+| `providers get <id>` | Read one provider including its saved API key. |
 | `providers add --file <path>` | Create from a JSON file. Use `-` to read stdin. |
 | `providers edit <id> --file <path>` | Update the fields in a JSON file or stdin. Arrays replace the previous list. |
 | `providers models <id>` | Discover live models with custom names taking precedence. |
@@ -113,6 +113,9 @@ pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
 ```
 
 ## Providers
+
+`providers get <id>` prints the saved API key in plain text in both standard
+and `--json` output. Keep this output out of shared logs and transcripts.
 
 Use the [provider fields](../../packages/contracts/README.md#providers) in a
 JSON file. Supply secrets via stdin or a protected file. To try an endpoint

@@ -175,8 +175,8 @@ it('persists and resets the color theme across temporary server processes withou
   expect(logs).not.toContain('dark');
 }, cliTimeout);
 
-it('creates, lists and edits providers through temporary servers without printing secrets', async (context) => {
-  const { options, cli } = await openCli(context);
+it('includes the saved API key only in provider detail output in both CLI formats', async (context) => {
+  const { options, cli, run } = await openCli(context);
   const file = path.join(options.root, 'provider.json');
   writeFileSync(file, JSON.stringify({
     name: 'Gateway',
@@ -187,11 +187,17 @@ it('creates, lists and edits providers through temporary servers without printin
   const created = await cli('providers', 'add', '--file', file, '--json') as { data: { id: string } };
   const { id } = created.data;
   expect(JSON.stringify(created)).not.toContain('sensitive-key');
+  const detail = { ...created.data, apiKey: 'sensitive-key' };
+  expect(await cli('providers', 'get', id, '--json')).toEqual({ data: detail });
+  const { stdout } = await run('providers', 'get', id);
+  expect(JSON.parse(stdout)).toEqual(detail);
   expect(await cli('providers', 'list', '--json')).toEqual({ data: [{ id, name: 'Gateway' }] });
   writeFileSync(file, JSON.stringify({ protocol: 'openai-responses' }));
-  expect(await cli('providers', 'edit', id, '--file', file, '--json')).toMatchObject({
+  const edited = await cli('providers', 'edit', id, '--file', file, '--json');
+  expect(edited).toMatchObject({
     data: { name: 'Gateway', protocol: 'openai-responses', hasApiKey: true },
   });
+  expect(edited).not.toHaveProperty('data.apiKey');
   expect(readFileSync(options.logFile, 'utf8')).not.toContain('sensitive-key');
   await expect(cli('providers', 'get', 'unknown', '--json')).rejects.toMatchObject({
     code: 1,

@@ -4,12 +4,11 @@ import { FormLayout } from '@astryxdesign/core/FormLayout';
 import { Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout';
 import { Selector } from '@astryxdesign/core/Selector';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
-import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { ApiError } from '@foundry/client';
 import { providerProtocol } from '@foundry/contracts';
-import type { Provider } from '@foundry/contracts';
+import type { ProviderDetail } from '@foundry/contracts';
 import * as stylex from '@stylexjs/stylex';
 import { EyeIcon, EyeOffIcon, ImagePlusIcon, XIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -17,6 +16,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { client, queryClient } from '../../../app/client';
 import type { MessageKey } from '../../../app/i18n';
+import { useNotifications } from '../../notifications/use-notifications';
 import { createModelDraft } from './model-draft';
 import { Models } from './models';
 import { validateProvider } from './validation';
@@ -68,17 +68,18 @@ const protocols = {
 
 export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
   header: ReactNode;
-  provider?: Provider;
+  provider?: ProviderDetail;
   onClose: () => void;
   isBusy: boolean;
   setIsBusy: (isBusy: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const notifications = useNotifications();
   const formId = useId();
   const [name, setName] = useState(provider?.name ?? '');
   const [protocol, setProtocol] = useState(provider?.protocol ?? 'openai-chat');
   const [baseUrl, setBaseUrl] = useState(provider?.baseUrl ?? '');
-  const [apiKey, setApiKey] = useState<string | null>('');
+  const [apiKey, setApiKey] = useState<string | null>();
   const [isKeyVisible, setIsKeyVisible] = useState(false);
   const [website, setWebsite] = useState(provider?.website ?? '');
   const [description, setDescription] = useState(provider?.description ?? '');
@@ -89,10 +90,11 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
   const formRef = useRef<HTMLFormElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [iconError, setIconError] = useState<MessageKey>();
-  const [saveError, setSaveError] = useState<MessageKey>();
+  const [requiresNewKey, setRequiresNewKey] = useState(false);
   const [isPicking, setIsPicking] = useState(false);
 
-  const connection = { protocol, baseUrl, apiKey: apiKey === '' ? undefined : apiKey };
+  const displayedKey = apiKey === undefined ? provider?.apiKey : apiKey;
+  const connection = { protocol, baseUrl, apiKey };
 
   function validate() {
     return validateProvider({
@@ -140,7 +142,7 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
     if (isBusy) {
       return;
     }
-    setSaveError(undefined);
+    setRequiresNewKey(false);
     const input = validation ?? validate();
     if (!input.data) {
       if (input.invalid.size === 1 && input.invalid.has('models')) {
@@ -157,15 +159,16 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
         await client.providers.create(input.data);
       }
       void queryClient.invalidateQueries({ queryKey: ['providers', 'list'] });
+      notifications.inApp({ body: t(provider ? 'providers.saved' : 'providers.added'), uniqueID: 'provider-save' });
       onClose();
     } catch (error_) {
       if (error_ instanceof ApiError && error_.code === 'REENTER_CREDENTIALS') {
-        setSaveError('providers.reenter');
+        setRequiresNewKey(true);
         setAttempt((value) => value + 1);
       } else if (error_ instanceof ApiError && error_.code === 'INVALID_ICON') {
         setIconError('providers.iconError');
       } else {
-        setSaveError('providers.saveError');
+        notifications.inApp({ type: 'error', body: t('providers.saveError'), uniqueID: 'provider-save' });
       }
     } finally {
       setIsBusy(false);
@@ -177,20 +180,17 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
       header={header}
       footer={(
         <LayoutFooter>
-          <VStack gap={2}>
-            {saveError === 'providers.saveError' && <Text role="alert">{t(saveError)}</Text>}
-            <HStack justify="end" gap={2}>
-              <Button label={t('providers.cancel')} onClick={onClose} isDisabled={isBusy} />
-              <Button
-                label={t(provider ? 'providers.save' : 'providers.create')}
-                variant="primary"
-                type="submit"
-                form={formId}
-                isLoading={isBusy && !isPicking}
-                isDisabled={isBusy}
-              />
-            </HStack>
-          </VStack>
+          <HStack justify="end" gap={2}>
+            <Button label={t('providers.cancel')} onClick={onClose} isDisabled={isBusy} />
+            <Button
+              label={t(provider ? 'providers.save' : 'providers.create')}
+              variant="primary"
+              type="submit"
+              form={formId}
+              isLoading={isBusy && !isPicking}
+              isDisabled={isBusy}
+            />
+          </HStack>
         </LayoutFooter>
       )}
     >
@@ -266,61 +266,43 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
               placeholder={protocols[protocol][1]}
               status={validation?.invalid.has('baseUrl')
                 ? status('providers.invalidUrl')
-                : status(saveError === 'providers.reenter' ? saveError : undefined)}
+                : status(requiresNewKey ? 'providers.reenter' : undefined)}
               onChange={(value) => {
                 setBaseUrl(value);
-                setSaveError(undefined);
+                setRequiresNewKey(false);
               }}
             />
-            <HStack align="end" gap={1}>
-              <StackItem size="fill">
-                <TextInput
-                  label={t('providers.apiKey')}
-                  value={apiKey ?? ''}
-                  type={isKeyVisible ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  autoCapitalize="none"
-                  hasAutoCorrect={false}
-                  hasSpellCheck={false}
-                  controlStyle={{ readingFlow: 'flex-visual' }}
-                  startIcon={(
-                    <Button
-                      type="button"
-                      isIconOnly
-                      size="sm"
-                      variant="ghost"
-                      xstyle={styles.keyToggle}
-                      icon={isKeyVisible ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
-                      label={t(isKeyVisible ? 'providers.hideKey' : 'providers.showKey')}
-                      isDisabled={!apiKey || isBusy}
-                      onClick={() => setIsKeyVisible((visible) => !visible)}
-                    />
-                  )}
-                  placeholder={apiKey !== null && provider?.hasApiKey ? t('providers.keep') : undefined}
-                  status={validation?.invalid.has('apiKey') ? status('providers.invalidKey') : undefined}
-                  onChange={(value) => {
-                    setApiKey(value);
-                    if (!value) {
-                      setIsKeyVisible(false);
-                    }
-                    setSaveError(undefined);
-                  }}
-                />
-              </StackItem>
-              {apiKey !== null && provider?.hasApiKey && (
+            <TextInput
+              label={t('providers.apiKey')}
+              value={displayedKey ?? ''}
+              type={isKeyVisible ? 'text' : 'password'}
+              autoComplete="new-password"
+              autoCapitalize="none"
+              hasAutoCorrect={false}
+              hasSpellCheck={false}
+              controlStyle={{ readingFlow: 'flex-visual' }}
+              startIcon={(
                 <Button
+                  type="button"
                   isIconOnly
+                  size="sm"
                   variant="ghost"
-                  icon={<XIcon size={16} />}
-                  label={t('providers.removeKey')}
-                  onClick={() => {
-                    setApiKey(null);
-                    setIsKeyVisible(false);
-                    setSaveError(undefined);
-                  }}
+                  xstyle={styles.keyToggle}
+                  icon={isKeyVisible ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                  label={t(isKeyVisible ? 'providers.hideKey' : 'providers.showKey')}
+                  isDisabled={!displayedKey || isBusy}
+                  onClick={() => setIsKeyVisible((visible) => !visible)}
                 />
               )}
-            </HStack>
+              status={validation?.invalid.has('apiKey') ? status('providers.invalidKey') : undefined}
+              onChange={(value) => {
+                setApiKey(value || (provider?.hasApiKey ? null : undefined));
+                if (!value) {
+                  setIsKeyVisible(false);
+                }
+                setRequiresNewKey(false);
+              }}
+            />
             <TextInput
               label={t('providers.website')}
               type="url"

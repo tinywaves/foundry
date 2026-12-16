@@ -49,7 +49,7 @@ it('shares one picker, handles cancellation and stores only the selected image d
   expect(response.status).toBe(400);
 });
 
-it('validates provider writes, redacts credentials and publishes committed changes only', async () => {
+it('returns the key only on detail reads and publishes committed changes only', async () => {
   const { app, options, core, close } = await openTestApp();
   onTestFinished(close);
   vi.stubGlobal('fetch', (url: URL, init: RequestInit) => app.request(url.href, init));
@@ -77,14 +77,20 @@ it('validates provider writes, redacts credentials and publishes committed chang
   expect(created.models).toEqual([{ modelId: 'shared', name: 'shared' }]);
   expect(changed).toHaveBeenCalledExactlyOnceWith({ type: 'providers.changed', id });
   expect(await client.list()).toEqual([{ id, name: 'Gateway' }]);
-  expect(JSON.stringify(await client.get(id))).not.toContain('private-');
+  expect(created).not.toHaveProperty('apiKey');
+  expect(await client.get(id)).toEqual({ ...created, apiKey: 'private-key' });
+  const detail = await app.request(`${providersPath}/${id}`);
+  expect(detail.headers.get('cache-control')).toBe('no-store');
   await expect(client.update(id, { ...base, baseUrl: 'https://another.example' }))
     .rejects
     .toMatchObject({ code: 'REENTER_CREDENTIALS' });
   const updated = await client.update(id, { ...base, protocol: 'anthropic' });
   expect(updated).toMatchObject({ id, protocol: 'anthropic', hasApiKey: true });
+  expect(updated).not.toHaveProperty('apiKey');
+  expect(await client.get(id)).toMatchObject({ apiKey: 'private-key' });
   expect(changed).toHaveBeenCalledTimes(2);
   expect(await client.update(id, { ...base, apiKey: null, enabled: false })).toMatchObject({ hasApiKey: false });
+  expect(await client.get(id)).toMatchObject({ apiKey: null });
   await expect(client.models(id)).rejects.toMatchObject({ code: 'PROVIDER_DISABLED' });
 });
 
@@ -120,7 +126,7 @@ it('previews draft connections without saving or forwarding stored keys to other
   expect(new Headers(remote.mock.calls[2][1].headers).has('x-api-key')).toBe(false);
   remote.mockRejectedValueOnce(new Error('Offline'));
   expect(await client.previewModels(edit)).toEqual({ models: [], remoteAvailable: false });
-  expect(await client.get(saved.id)).toEqual(saved);
+  expect(await client.get(saved.id)).toEqual({ ...saved, apiKey: 'saved' });
   expect(changed).toHaveBeenCalledOnce();
 });
 
@@ -140,6 +146,7 @@ it('keeps custom models across restarts and discovers remote models on every req
   onTestFinished(() => {
     core.close();
   });
+  expect(core.providers.get(id).apiKey).toBe(input.apiKey);
   const remote = vi.fn((url: URL, init: RequestInit) => {
     expect(url.href).toBe('https://example.com/v1/models');
     const headers = new Headers(init.headers);

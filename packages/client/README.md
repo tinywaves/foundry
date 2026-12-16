@@ -30,7 +30,8 @@ handles [server startup](../runtime/README.md#server-lifecycle).
 | `open('data-directory')` or `open('server-log')` | Open the named target on the server host and return `{ opened }` |
 | `pick(options)` | Absolute path on the server host, or a null path on cancellation |
 | `providers.pickIcon(title?)` | Encoded image or a null icon on cancellation |
-| `providers.list()`, `providers.get(id)` | Provider summaries or one redacted configuration |
+| `providers.list()` | Provider IDs and names |
+| `providers.get(id)` | Provider details including the decrypted API key or null |
 | `providers.create(input)`, `providers.update(id, input)` | Saved provider without secrets |
 | `providers.previewModels(input, signal?)` | Remote models for a draft connection |
 | `providers.models(id)` | Merged models and remote availability |

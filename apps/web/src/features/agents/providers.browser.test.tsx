@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { detectPlatform } from '@tanstack/react-hotkeys';
 import { client } from '../../app/client';
 import { mockSettings, mount } from '../settings/test-utils';
 
@@ -17,6 +18,7 @@ const provider = {
   createdAt: 1,
   updatedAt: 1,
 };
+const detail = { ...provider, apiKey: 'saved-key' };
 
 it('keeps the draft across errors and rejects duplicate custom IDs before creating a provider', async () => {
   await page.viewport(1280, 800);
@@ -72,9 +74,14 @@ it('keeps the draft across errors and rejects duplicate custom IDs before creati
   await modelId.fill('  ');
   await userEvent.keyboard('{Escape}');
   await button('Add').click();
-  await expect.element(dialog.getByText('Could not save the provider. Try again.')).toBeVisible();
+  const notifications = page.getByRole('region', { name: 'Notifications' });
+  const error = notifications.getByText('Could not save the provider. Try again.');
+  await expect.element(error).toBeVisible();
+  await expect.element(name).toHaveValue(provider.name);
   await button('Add').click();
   await expect.element(dialog).not.toBeInTheDocument();
+  await expect.element(notifications.getByText('Provider added.')).toBeVisible();
+  await expect.element(error).not.toBeInTheDocument();
   expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, icon, models: provider.models }));
   await expect.element(page.getByRole('button', { name: 'Example' })).toBeVisible();
   await expect.element(page.getByRole('heading', { name: 'No providers yet' })).not.toBeInTheDocument();
@@ -134,11 +141,46 @@ it('shows errors under their fields and focuses the first invalid control', asyn
   expect(url.element().getBoundingClientRect().left).toBeGreaterThan(bounds.left);
 });
 
+it('manually retries model discovery without submitting or losing custom drafts', async () => {
+  await page.viewport(375, 650);
+  mockSettings();
+  vi.spyOn(client.providers, 'list').mockResolvedValue([]);
+  const create = vi.spyOn(client.providers, 'create').mockResolvedValue(provider);
+  const pending = Promise.withResolvers<Awaited<ReturnType<typeof client.providers.previewModels>>>();
+  const preview = vi.spyOn(client.providers, 'previewModels')
+    .mockResolvedValueOnce({ models: [], remoteAvailable: false })
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue({ models: [{ modelId: 'next', name: 'Next' }], remoteAvailable: true });
+  await mount('/agents/providers');
+  await page.getByRole('button', { name: 'Add provider' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add provider' });
+  const refresh = dialog.getByRole('button', { name: 'Refresh models' });
+  await expect.element(refresh).toBeDisabled();
+  await dialog.getByRole('textbox', { name: /^Name/ }).fill(provider.name);
+  await dialog.getByRole('textbox', { name: /^Base URL/ }).fill(provider.baseUrl);
+  await expect.element(dialog.getByLabelText('Could not load models.')).toBeInTheDocument();
+  await dialog.getByRole('button', { name: 'Add model' }).click();
+  await page.getByRole('textbox', { name: /^Model ID/ }).fill('custom');
+  await userEvent.keyboard('{Escape}');
+  await refresh.click();
+  expect(preview).toHaveBeenCalledTimes(2);
+  expect(preview.mock.calls[1][0]).toEqual(preview.mock.calls[0][0]);
+  await expect.element(dialog.getByRole('button', { name: 'Loading models…' })).toHaveAttribute('aria-busy', 'true');
+  pending.resolve({ models: [{ modelId: 'remote', name: 'Remote' }], remoteAvailable: true });
+  await expect.element(dialog.getByText('Remote', { exact: true })).toBeVisible();
+  await expect.element(dialog.getByLabelText('Could not load models.')).not.toBeInTheDocument();
+  await refresh.click();
+  await expect.element(dialog.getByText('Next', { exact: true })).toBeVisible();
+  await expect.element(dialog.getByText('Remote', { exact: true })).not.toBeInTheDocument();
+  await expect.element(dialog.getByRole('button', { name: 'custom', exact: true })).toBeVisible();
+  expect(create).not.toHaveBeenCalled();
+});
+
 it('refreshes only the current connection and saves only custom tokens', async () => {
   await page.viewport(1280, 800);
   mockSettings();
   vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
-  vi.spyOn(client.providers, 'get').mockResolvedValue(provider);
+  vi.spyOn(client.providers, 'get').mockResolvedValue(detail);
   const update = vi.spyOn(client.providers, 'update').mockResolvedValue(provider);
   const pending = Promise.withResolvers<Awaited<ReturnType<typeof client.providers.previewModels>>>();
   const preview = vi.spyOn(client.providers, 'previewModels')
@@ -153,7 +195,7 @@ it('refreshes only the current connection and saves only custom tokens', async (
   await page.getByText('Example', { exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit provider' });
   const key = dialog.getByRole('textbox', { name: 'API key' });
-  await expect.element(dialog.getByRole('progressbar', { name: 'Loading models…' })).toBeInTheDocument();
+  await expect.element(dialog.getByRole('button', { name: 'Loading models…' })).toHaveAttribute('aria-busy', 'true');
   await vi.waitFor(() => expect(preview).toHaveBeenCalledOnce(), { timeout: 2000 });
   const [input, signal] = preview.mock.calls[0];
   expect(input).toEqual({ baseUrl: provider.baseUrl, protocol: provider.protocol, providerId: provider.id });
@@ -183,13 +225,48 @@ it('refreshes only the current connection and saves only custom tokens', async (
   expect(update).toHaveBeenCalledWith(provider.id, expect.objectContaining({ models: provider.models }));
 });
 
-it('edits the protocol on narrow screens and preserves disabled status and masked values', async () => {
+it.each([false, true])('keeps a saved key unless explicitly cleared (clear: %s)', async (shouldClear) => {
+  await page.viewport(1280, 800);
+  mockSettings();
+  vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
+  const get = vi.spyOn(client.providers, 'get').mockResolvedValue(detail);
+  const preview = vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
+  const update = vi.spyOn(client.providers, 'update').mockResolvedValue(provider);
+  await mount('/agents/providers');
+  await page.getByText('Example', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit provider' });
+  const key = dialog.getByRole('textbox', { name: 'API key' });
+  await expect.element(dialog.getByRole('button', { name: 'Remove API key' })).not.toBeInTheDocument();
+  await expect.element(key).toHaveAttribute('type', 'password');
+  await dialog.getByRole('button', { name: 'Show API key' }).click();
+  await expect.element(key).toHaveAttribute('type', 'text');
+  await expect.element(key).toHaveValue(detail.apiKey);
+  await dialog.getByRole('button', { name: 'Hide API key' }).click();
+  await expect.element(key).toHaveAttribute('type', 'password');
+  expect(get).toHaveBeenCalledOnce();
+  await key.click();
+  if (shouldClear) {
+    const mod = detectPlatform() === 'mac' ? 'Meta' : 'Control';
+    await userEvent.keyboard(`{${mod}>}a{/${mod}}`);
+    await userEvent.keyboard('{Backspace}');
+    await expect.element(key).toHaveValue('');
+  }
+  await dialog.getByRole('textbox', { name: /^Name/ }).fill('Renamed');
+  await vi.waitFor(() => {
+    expect(preview).toHaveBeenCalled();
+    expect(preview.mock.calls.at(-1)?.[0].apiKey).toBe(shouldClear ? null : undefined);
+  }, { timeout: 2000 });
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  expect(update.mock.calls[0][1].apiKey).toBe(shouldClear ? null : undefined);
+});
+
+it('edits the protocol on narrow screens and preserves disabled status when clearing a replacement key', async () => {
   await page.viewport(375, 650);
   mockSettings();
   vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
   vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
-  vi.spyOn(client.providers, 'get').mockResolvedValue({ ...provider, enabled: false });
-  const update = vi.spyOn(client.providers, 'update').mockResolvedValue(provider);
+  vi.spyOn(client.providers, 'get').mockResolvedValue({ ...detail, enabled: false });
+  const update = vi.spyOn(client.providers, 'update').mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(provider);
   await mount('/agents/providers');
   const card = page.getByRole('button', { name: 'Example' });
   await expect.element(card).toBeInTheDocument();
@@ -198,9 +275,9 @@ it('edits the protocol on narrow screens and preserves disabled status and maske
   const dialog = page.getByRole('dialog', { name: 'Edit provider' });
   const key = dialog.getByRole('textbox', { name: 'API key' });
   const showKey = dialog.getByRole('button', { name: 'Show API key' });
-  await expect.element(key).toHaveValue('');
+  await expect.element(key).toHaveValue(detail.apiKey);
   await expect.element(dialog.getByRole('switch')).not.toBeInTheDocument();
-  await expect.element(showKey).toBeDisabled();
+  await expect.element(showKey).toBeEnabled();
   await key.fill('example-key');
   await expect.element(key).toHaveAttribute('type', 'password');
   const control = key.element().parentElement!;
@@ -221,10 +298,16 @@ it('edits the protocol on narrow screens and preserves disabled status and maske
   expect(update).not.toHaveBeenCalled();
   await dialog.getByRole('combobox', { name: /^API protocol/ }).click();
   await page.getByText('Anthropic Messages', { exact: true }).click();
+  const notifications = page.getByRole('region', { name: 'Notifications' });
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect.element(notifications.getByText('Could not save the provider. Try again.')).toBeVisible();
+  await expect.element(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect.element(dialog).not.toBeInTheDocument();
+  await expect.element(notifications.getByText('Provider saved.')).toBeVisible();
   expect(update).toHaveBeenCalledWith(provider.id, expect.objectContaining({
     enabled: false,
+    apiKey: null,
     protocol: 'anthropic',
     models: provider.models,
     baseUrl: provider.baseUrl,

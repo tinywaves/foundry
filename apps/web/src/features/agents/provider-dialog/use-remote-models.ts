@@ -1,11 +1,11 @@
 import { providerPreview } from '@foundry/contracts';
 import type { ProviderPreview, ProviderModel } from '@foundry/contracts';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { client } from '../../../app/client';
 
 interface Preview {
   input: ProviderPreview;
-  status: 'ready' | 'error';
+  status: 'loading' | 'ready' | 'error';
   models: ProviderModel[];
 }
 
@@ -16,29 +16,48 @@ export function useRemoteModels({ providerId, protocol, baseUrl, apiKey }: Provi
     [providerId, protocol, baseUrl, apiKey],
   );
   const [preview, setPreview] = useState<Preview>();
+  const refreshRef = useRef<() => void>(null);
 
   useEffect(() => {
     if (!input) {
       return;
     }
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
+    const { signal } = controller;
+    const load = async () => {
+      setPreview((previous) => ({
+        input,
+        status: 'loading',
+        models: previous?.input === input ? previous.models : [],
+      }));
       try {
-        const { models, remoteAvailable } = await client.providers.previewModels(input, controller.signal);
-        if (!controller.signal.aborted) {
+        const { models, remoteAvailable } = await client.providers.previewModels(input, signal);
+        if (!signal.aborted) {
           setPreview({ input, status: remoteAvailable ? 'ready' : 'error', models });
         }
       } catch {
-        if (!controller.signal.aborted) {
+        if (!signal.aborted) {
           setPreview({ input, status: 'error', models: [] });
         }
       }
-    }, 500);
+    };
+    const timer = setTimeout(load, 500);
+    refreshRef.current = () => {
+      clearTimeout(timer);
+      void load();
+    };
     return () => {
+      refreshRef.current = null;
       clearTimeout(timer);
       controller.abort();
     };
   }, [input]);
 
-  return preview && preview.input === input ? preview : { status: input ? 'loading' : 'idle', models: [] };
+  const current = preview?.input === input ? preview : undefined;
+  return {
+    models: current?.models ?? [],
+    status: current?.status ?? 'idle',
+    canRefresh: Boolean(input),
+    refresh: () => refreshRef.current?.(),
+  };
 }

@@ -22,8 +22,9 @@ version where applicable. These examples show how discovery resolves paths.
 Optional fields are `enabled` (default true), `description`, `website`, `icon`
 (Base64 image data URL or null), `models` (custom entries with a unique
 `modelId` and optional `name`), and `apiKey`. Blank model names default to
-the trimmed model ID. Responses expose only `hasApiKey`. On edit, omit
-`apiKey` to retain it or send null to clear it.
+the trimmed model ID. A detail read returns the decrypted `apiKey` or null.
+Create and update responses indicate key presence with `hasApiKey`. On edit,
+omit `apiKey` to retain it or send null to clear it.
 
 Model previews take `protocol`, `baseUrl`, and optional `apiKey` and `providerId`.
 A stored key can be reused only for the same origin. Previews return remote
@@ -103,7 +104,7 @@ milliseconds regardless of the display format.
 | [Settings](src/settings.ts) | `settingKey`, `settingValue`, `settingChange` | Validate a key, a PUT body, or a complete change. |
 | [Settings](src/settings.ts) | `settingResponse`, `settingsResponse` | Validate one effective setting or a list. |
 | [File picker](src/file-picker.ts) | `filePickerInput`, `filePickerResponse` | Select one local path. |
-| [Providers](src/providers.ts) | `providerInput`, `providerResponse`, `providerPreview`, `providerModels` | Configure providers and discover models. |
+| [Providers](src/providers.ts) | `providerInput`, `providerResponse`, `providerDetail`, `providerPreview`, `providerModels` | Configure providers and discover models. |
 | [Events](src/events.ts) | `eventsPath`, `serverEvent` | Identify a changed setting key or provider ID. |
 | [Errors](src/errors.ts) | `errorResponse` | Read a structured error code and message. |
 

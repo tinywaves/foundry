@@ -55,6 +55,8 @@ export const providerResponse = providerSummary.extend({
   updatedAt: z.number(),
 });
 export type Provider = z.infer<typeof providerResponse>;
+export const providerDetail = providerResponse.extend({ apiKey: secret.nullable() });
+export type ProviderDetail = z.infer<typeof providerDetail>;
 export const providerModels = z.object({
   models: z.array(providerModel),
   remoteAvailable: z.boolean(),

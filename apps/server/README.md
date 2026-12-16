@@ -42,7 +42,7 @@ The default base URL is `http://127.0.0.1:11112` in development and
 | POST | `/api/v1/providers/icon` | Pick and encode an image, returning `{ icon }` or a null icon on cancellation |
 | GET | `/api/v1/providers` | List provider IDs and names |
 | POST | `/api/v1/providers` | Create a provider and return its redacted configuration (201) |
-| GET | `/api/v1/providers/:id` | Read one redacted configuration |
+| GET | `/api/v1/providers/:id` | Read the configuration including the decrypted API key or null. The response uses `Cache-Control: no-store`. |
 | PUT | `/api/v1/providers/:id` | Replace the configuration using the [provider input](../../packages/contracts/README.md#providers) |
 | POST | `/api/v1/providers/models` | Preview remote models for a [draft connection](../../packages/contracts/README.md#providers) without saving or publishing events. |
 | GET | `/api/v1/providers/:id/models` | Merge custom and live models. A failed lookup returns custom models with `remoteAvailable: false`. |

@@ -1,12 +1,12 @@
+import { Button } from '@astryxdesign/core/Button';
 import { FieldStatus } from '@astryxdesign/core/Field';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import type { ProviderPreview } from '@foundry/contracts';
 import * as stylex from '@stylexjs/stylex';
-import { CircleAlertIcon, PlusIcon } from 'lucide-react';
+import { CircleAlertIcon, PlusIcon, RefreshCwIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CustomModel } from './custom-model';
 import { createModelDraft } from './model-draft';
@@ -42,7 +42,17 @@ export function Models({ connection, models, errors, onChange, active, onActiveC
     <VStack gap={2}>
       <HStack gap={1.5} align="center">
         <Text type="label" weight="semibold">{t('providers.models')}</Text>
-        {remote.status === 'loading' && <Spinner size="sm" aria-label={t('providers.loadingModels')} />}
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          isIconOnly
+          icon={<RefreshCwIcon size={14} />}
+          label={t(remote.status === 'loading' ? 'providers.loadingModels' : 'providers.refreshModels')}
+          isDisabled={isDisabled || !remote.canRefresh}
+          isLoading={remote.status === 'loading'}
+          onClick={remote.refresh}
+        />
         {remote.status === 'error' && (
           <Tooltip content={t('providers.modelsError')}>
             <CircleAlertIcon size={14} aria-label={t('providers.modelsError')} />

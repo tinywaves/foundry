@@ -1,4 +1,4 @@
-import { iconResponse, providerModels, providerResponse, providersPath, providerSummary } from '@foundry/contracts';
+import { iconResponse, providerDetail, providerModels, providerResponse, providersPath, providerSummary } from '@foundry/contracts';
 import type { ProviderInput, ProviderPreview } from '@foundry/contracts';
 import type { Transport } from '../transport';
 
@@ -17,7 +17,7 @@ export function providersClient(request: Transport) {
       return providerSummary.array().parse(await request(providersPath));
     },
     async get(id: string) {
-      return providerResponse.parse(await request(path(id)));
+      return providerDetail.parse(await request(path(id)));
     },
     create: (input: ProviderInput) => save(input),
     update: (id: string, input: ProviderInput) => save(input, id),

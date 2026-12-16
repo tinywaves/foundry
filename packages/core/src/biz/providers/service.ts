@@ -62,7 +62,10 @@ export function createProvidersService(
   }
   return {
     list: () => repository.list(),
-    get: (id: string) => describe(find(id)),
+    get(id: string) {
+      const row = find(id);
+      return { ...describe(row), apiKey: vault.read(row) };
+    },
     create: (input: ProviderWrite) => save(input),
     update: (id: string, input: ProviderWrite) => save(input, find(id)),
     pickIcon: (title?: string) => pickIcon(pick, title),

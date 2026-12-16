@@ -9,6 +9,7 @@ function apiProxy(defaultPort: string) {
 
 export default defineConfig({
   plugins: [stylex.vite({
+    classNamePrefix: 'foundry-',
     runtimeInjection: false,
     // Vite injects the dev stylesheet before Astryx and appends it in production.
     useCSSLayers: { before: ['reset', 'astryx-base', 'astryx-theme'] },

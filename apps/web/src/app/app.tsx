@@ -1,7 +1,6 @@
 import { useLayoutEffect } from 'react';
 import { Route, Routes, Navigate, useLocation, useMatch } from 'react-router';
 import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
-import { LayerProvider } from '@astryxdesign/core/Layer';
 import { Theme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { useSetting } from './settings';
@@ -59,9 +58,7 @@ export function App() {
       <Favicon />
       <LanguageProvider>
         <NotificationsProvider>
-          <LayerProvider>
-            <AppRoutes />
-          </LayerProvider>
+          <AppRoutes />
         </NotificationsProvider>
       </LanguageProvider>
     </Theme>

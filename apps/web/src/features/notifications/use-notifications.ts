@@ -1,5 +1,5 @@
-import { createContext, use } from 'react';
-import type { ShowToastFn, ToastOptions } from '@astryxdesign/core/Toast';
+import { useToast } from '@astryxdesign/core/Toast';
+import type { ToastOptions } from '@astryxdesign/core/Toast';
 import {
   desktopEnabled,
   desktopPreview,
@@ -13,9 +13,6 @@ import type { TFunction } from 'i18next';
 import { getSetting, hasLoadedSettings } from '../../app/settings';
 import { canNotifyDesktop, showDesktopNotification } from './desktop';
 import type { DesktopMessage } from './desktop';
-
-export const InAppToastContext = createContext<ShowToastFn | null>(null);
-InAppToastContext.displayName = 'InAppToastContext';
 
 async function sendDesktop(message: DesktopMessage, isTest: boolean, t: TFunction) {
   function isAllowed() {
@@ -39,9 +36,9 @@ async function sendDesktop(message: DesktopMessage, isTest: boolean, t: TFunctio
 
 export function useNotifications() {
   const { t } = useTranslation();
-  const toast = use(InAppToastContext);
+  const toast = useToast();
   function inApp(message: Omit<ToastOptions, 'autoHideDuration' | 'isAutoHide'>) {
-    if (!toast || !hasLoadedSettings() || getSetting(inAppEnabled) !== 'on') {
+    if (!hasLoadedSettings() || getSetting(inAppEnabled) !== 'on') {
       return;
     }
     const duration = getSetting(inAppDuration);

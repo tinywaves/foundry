@@ -4,20 +4,20 @@ import { Grid } from '@astryxdesign/core/Grid';
 import { Icon } from '@astryxdesign/core/Icon';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { useToast } from '@astryxdesign/core/Toast';
 import type { OpenTarget } from '@foundry/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { ActivityIcon, LogsIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { client } from '../../../../../app/client';
 import { connectionQuery, serverInfoQuery } from '../../../../../app/server';
+import { useNotifications } from '../../../../../features/notifications/use-notifications';
 import { ServerStatus } from './server-status';
 import { ServerValue } from './server-value';
 import { styles } from './index.stylex';
 
 export function ServerPanel({ onClose }: { onClose?: () => void }) {
   const { t } = useTranslation();
-  const toast = useToast();
+  const notifications = useNotifications();
   const connection = useQuery(connectionQuery);
   const info = useQuery({ ...serverInfoQuery, enabled: connection.isSuccess });
 
@@ -26,19 +26,19 @@ export function ServerPanel({ onClose }: { onClose?: () => void }) {
       await client.open(target);
     } catch {
       const message = target === 'server-log' ? 'shell.connection.logsError' : 'shell.connection.directoryError';
-      toast({ type: 'error', body: t(message) });
+      notifications.inApp({ type: 'error', body: t(message) });
     }
   }
 
   async function check() {
     const result = await connection.refetch();
     if (result.isSuccess) {
-      toast({ body: t('shell.connection.success'), uniqueID: 'connectivity' });
+      notifications.inApp({ body: t('shell.connection.success'), uniqueID: 'connectivity' });
       if (connection.isSuccess) {
         void info.refetch();
       }
     } else {
-      toast({ body: t('shell.connection.error'), type: 'error', uniqueID: 'connectivity' });
+      notifications.inApp({ body: t('shell.connection.error'), type: 'error', uniqueID: 'connectivity' });
     }
   }
 

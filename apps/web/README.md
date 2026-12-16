@@ -112,8 +112,10 @@ async function sendDesktop() {
 ```
 
 Each call checks the latest cached [preferences](../../packages/contracts/README.md#notification-settings).
-Neither channel forwards messages to the other. Direct Astryx `useToast`
-calls keep their own viewport and behavior.
+Neither channel forwards messages to the other. Use `notifications.inApp`
+for all toasts, including connection results and errors. They share one
+viewport and follow the in-app position, duration and visibility settings.
+Turning off in-app notifications leaves inline status and errors visible.
 
 Enabling desktop notifications requests permission when needed. Loading
 settings or syncing a change from another client never prompts. If the

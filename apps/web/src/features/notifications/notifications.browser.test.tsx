@@ -2,14 +2,18 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 import { I18nextProvider } from 'react-i18next';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { desktopEnabled, desktopWhen, inAppEnabled } from '@foundry/contracts';
+import { desktopEnabled, desktopWhen, inAppDuration, inAppEnabled } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
 import { client, queryClient } from '../../app/client';
 import { createI18n } from '../../app/i18n/i18next';
 import { settingsQuery } from '../../app/settings';
-import { InAppToastContext, useNotifications } from './use-notifications';
+import { useNotifications } from './use-notifications';
+
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@astryxdesign/core/Toast', () => ({ useToast: () => toast }));
 
 afterEach(() => {
+  toast.mockClear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   queryClient.clear();
@@ -21,7 +25,6 @@ async function setup() {
     list.mockResolvedValueOnce(settings);
     await queryClient.query({ ...settingsQuery, staleTime: 0 });
   }
-  const toast = vi.fn();
   const show = vi.fn();
   const request = vi.fn().mockResolvedValue('granted');
   class TestNotification extends EventTarget {
@@ -38,19 +41,17 @@ async function setup() {
   const { result } = await renderHook(useNotifications, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={queryClient}>
-        <I18nextProvider i18n={i18n}>
-          <InAppToastContext value={toast}>{children}</InAppToastContext>
-        </I18nextProvider>
+        <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
       </QueryClientProvider>
     ),
   });
-  return { ...result.current, load, toast, show, request, hasFocus, TestNotification };
+  return { ...result.current, load, show, request, hasFocus, TestNotification };
 }
 
 const enabled = { key: desktopEnabled, value: 'on', updatedAt: 1 } as const;
 
 it('checks current preferences per call without routing between channels', async () => {
-  const { load, inApp, desktop, toast, show, request, hasFocus } = await setup();
+  const { load, inApp, desktop, show, request, hasFocus } = await setup();
   const message = { title: 'Foundry', body: 'Example' };
   inApp({ body: message.body });
   await load([]);
@@ -78,8 +79,19 @@ it('checks current preferences per call without routing between channels', async
   expect(toast).toHaveBeenCalledOnce();
 });
 
+it('applies the current duration to error toasts', async () => {
+  const { load, inApp } = await setup();
+  const error = { type: 'error', body: 'Offline' } as const;
+  await load([{ key: inAppDuration, value: '10', updatedAt: 1 }]);
+  inApp(error);
+  expect(toast).toHaveBeenLastCalledWith({ ...error, isAutoHide: true, autoHideDuration: 10_000 });
+  await load([{ key: inAppDuration, value: 'manual', updatedAt: 2 }]);
+  inApp(error);
+  expect(toast).toHaveBeenLastCalledWith({ ...error, isAutoHide: false, autoHideDuration: undefined });
+});
+
 it('skips blocked or unsupported notifications and rechecks settings after permission', async () => {
-  const { load, desktop, show, toast, request, hasFocus, TestNotification } = await setup();
+  const { load, desktop, show, request, hasFocus, TestNotification } = await setup();
   hasFocus.mockReturnValue(false);
   await load([enabled]);
   const message = { title: 'Foundry' };

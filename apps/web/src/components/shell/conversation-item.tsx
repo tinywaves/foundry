@@ -9,9 +9,9 @@ import { SideNavItem } from '@astryxdesign/core/SideNav';
 import { Stack } from '@astryxdesign/core/Stack';
 import type { StatusDotVariant } from '@astryxdesign/core/StatusDot';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
-import { useToast } from '@astryxdesign/core/Toast';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNotifications } from '../../features/notifications/use-notifications';
 
 export function ConversationItem({
   label,
@@ -28,11 +28,11 @@ export function ConversationItem({
   // on focus anywhere in the row, and under a coarse pointer, and stays shown
   // while its menu is open.
   const { getContainerProps, getContentRevealProps } = useContainerReveal();
-  const showToast = useToast();
+  const notifications = useNotifications();
   const confirm = useImperativeAlertDialog();
   // Demo only: replace these toasts with the calls that act on the conversation.
   const demoAction = (verb: 'pin' | 'rename' | 'archive' | 'delete') =>
-    showToast({
+    notifications.inApp({
       body: t(`demo.actions.${verb}`, { name: label }),
       uniqueID: `${verb}-${label}`,
     });

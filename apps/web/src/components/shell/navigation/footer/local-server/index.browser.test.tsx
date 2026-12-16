@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { inAppEnabled, inAppPosition } from '@foundry/contracts';
 import { client } from '../../../../../app/client';
+import { getSetting } from '../../../../../app/settings';
 import { mockSettings, mount } from '../../../../../features/settings/test-utils';
 
 const details = { url: 'http://127.0.0.1:12456', dataDirectory: '/tmp/foundry-test' };
@@ -52,11 +54,42 @@ it('copies the full server values and opens named targets without reading logs i
   await test.click();
   await expect.element(trigger.getByRole('img', { name: 'Connected' })).toBeVisible();
   await expect.element(view).toBeEnabled();
+  const toast = page.getByRole('region', { name: 'Notifications' }).getByText('Connected to Foundry');
+  await expect.element(toast).toBeVisible();
+  const bounds = toast.element().getBoundingClientRect();
+  expect(bounds.left).toBeGreaterThan(window.innerWidth / 2);
+  expect(bounds.bottom).toBeLessThan(window.innerHeight / 2);
   await userEvent.keyboard('{Escape}');
   await expect.element(panel).not.toBeInTheDocument();
   await expect.element(trigger).toHaveFocus();
   await settings.click();
   expect(router.state.location.pathname).toBe('/settings/workspace/appearance');
+});
+
+it('respects live notification preferences when testing the connection', async () => {
+  await page.viewport(1280, 850);
+  const list = vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: inAppEnabled, value: 'off', updatedAt: 1 }]);
+  const info = vi.spyOn(client.server, 'info').mockResolvedValue(details);
+  await mount('/');
+  await page.getByRole('button', { name: /Local Server/ }).click();
+  const panel = page.getByRole('dialog', { name: 'Local Server' });
+  const test = panel.getByRole('button', { name: 'Test connection' });
+  await expect.element(panel.getByText(details.url)).toBeVisible();
+  info.mockResolvedValue({ ...details, dataDirectory: '/tmp/reconnected' });
+  await test.hover();
+  await test.click();
+  await expect.element(panel.getByText('/tmp/reconnected')).toBeVisible();
+  const notifications = page.getByRole('region', { name: 'Notifications' });
+  expect(notifications.query()).toBeNull();
+  list.mockResolvedValue([{ key: inAppPosition, value: 'bottom-left', updatedAt: 2 }]);
+  vi.mocked(client.subscribe).mock.calls[0][0]();
+  await expect.poll(() => getSetting(inAppPosition)).toBe('bottom-left');
+  await test.click();
+  const toast = notifications.getByText('Connected to Foundry');
+  await expect.element(toast).toBeVisible();
+  const bounds = toast.element().getBoundingClientRect();
+  expect(bounds.right).toBeLessThan(window.innerWidth / 2);
+  expect(bounds.top).toBeGreaterThan(window.innerHeight / 2);
 });
 
 it('copies the new directory after replacing a disconnected server', async () => {

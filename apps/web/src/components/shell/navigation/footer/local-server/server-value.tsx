@@ -2,9 +2,9 @@ import { Button } from '@astryxdesign/core/Button';
 import { useClipboard } from '@astryxdesign/core/hooks';
 import { HStack, StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { useToast } from '@astryxdesign/core/Toast';
 import { CheckIcon, CopyIcon, FolderOpenIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useNotifications } from '../../../../../features/notifications/use-notifications';
 import { styles } from './index.stylex';
 
 export function ServerValue({ value, copyLabel, onOpen }: {
@@ -13,7 +13,7 @@ export function ServerValue({ value, copyLabel, onOpen }: {
   onOpen?: () => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const toast = useToast();
+  const notifications = useNotifications();
   const copied = t('shell.connection.copied');
   const { copy, isCopied } = useClipboard({ announce: copied });
   const openLabel = t('shell.connection.openDirectory');
@@ -45,7 +45,7 @@ export function ServerValue({ value, copyLabel, onOpen }: {
         icon={isCopied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
         clickAction={async () => {
           if (!await copy(value)) {
-            toast({ type: 'error', body: t('shell.connection.copyError') });
+            notifications.inApp({ type: 'error', body: t('shell.connection.copyError') });
           }
         }}
         xstyle={styles.iconButton}

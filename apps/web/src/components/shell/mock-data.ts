@@ -2,7 +2,7 @@
 
 import type { IconType } from '@astryxdesign/core/Icon';
 import type { StatusDotVariant } from '@astryxdesign/core/StatusDot';
-import { BuildingIcon, UserIcon } from 'lucide-react';
+import { UserIcon } from 'lucide-react';
 import type { MessageKey } from '../../app/i18n';
 
 type Conversation = {
@@ -38,24 +38,6 @@ export const WORKSPACES: Workspace[] = [
         statusLabel: 'shell.status.needsReview',
       },
       { label: 'demo.conversations.workoutPlan', status: 'neutral', statusLabel: 'shell.status.idle' },
-    ],
-  },
-  {
-    name: 'demo.workspaces.company',
-    icon: BuildingIcon,
-    chats: [
-      { label: 'demo.conversations.roadmap', status: 'accent', statusLabel: 'shell.status.inProgress' },
-      {
-        label: 'demo.conversations.onboarding',
-        status: 'success',
-        statusLabel: 'shell.status.active',
-      },
-      {
-        label: 'demo.conversations.pricing',
-        status: 'warning',
-        statusLabel: 'shell.status.needsReview',
-      },
-      { label: 'demo.conversations.standup', status: 'neutral', statusLabel: 'shell.status.idle' },
     ],
   },
 ];

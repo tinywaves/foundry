@@ -18,12 +18,13 @@ import * as stylex from '@stylexjs/stylex';
 import {
   PlusIcon as AddIcon,
   BookOpenIcon as BookIcon,
+  BotIcon,
   SearchIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useLinkClickHandler, useMatch } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { sitesPath } from '../../../app/paths';
+import { providersPath, sitesPath } from '../../../app/paths';
 import { useSettings } from '../../../app/settings';
 import { WorkspaceSection } from '../workspace-section';
 import { NavigationFooter } from './footer';
@@ -42,6 +43,8 @@ export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
   }
   const { toggleMobileNav } = useAppShellMobile();
   const settingsOpen = useMatch('/settings/*');
+  const providersActive = useMatch(providersPath);
+  const openProviders = useLinkClickHandler<Element>(providersPath);
   const sitesActive = useMatch(sitesPath);
   const openSites = useLinkClickHandler<Element>(sitesPath);
   const shortcut = useSettings().data?.[toggleSidebarShortcut];
@@ -67,6 +70,14 @@ export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
       <SideNavSection title={t('shell.navigation.menu')} isHeaderHidden>
         <SideNavItem label={t('shell.navigation.newChat')} icon={AddIcon} href="#" />
         <SideNavItem label={t('shell.navigation.search')} icon={SearchIcon} href="#" />
+        <SideNavItem label={t('shell.navigation.agents')} icon={BotIcon} collapsible>
+          <SideNavItem
+            label={t('shell.navigation.providers')}
+            href={providersPath}
+            onClick={openProviders}
+            isSelected={providersActive !== null}
+          />
+        </SideNavItem>
         <SideNavItem label={t('shell.navigation.library')} icon={BookIcon} collapsible>
           <SideNavItem
             label={t('shell.navigation.sites')}

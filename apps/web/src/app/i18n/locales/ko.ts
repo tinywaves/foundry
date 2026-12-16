@@ -149,6 +149,8 @@ export const ko: Messages = {
       menu: '메뉴',
       newChat: '새 채팅',
       search: '검색',
+      agents: '에이전트',
+      providers: '제공업체',
       library: '라이브러리',
       sites: '사이트',
       showSidebar: '사이드바 표시',
@@ -186,7 +188,6 @@ export const ko: Messages = {
       active: '활성',
       idle: '대기 중',
       needsReview: '검토 필요',
-      inProgress: '진행 중',
     },
   },
   demo: {
@@ -199,17 +200,12 @@ export const ko: Messages = {
     },
     workspaces: {
       personal: '개인',
-      company: 'Acme Corp',
     },
     conversations: {
       weekendTrip: '주말 여행 계획',
       recipeIdeas: '이번 주 요리 아이디어',
       bookRecommendations: '도서 추천',
       workoutPlan: '홈 트레이닝 계획',
-      roadmap: '3분기 로드맵 초안',
-      onboarding: '고객 온보딩 절차',
-      pricing: '가격 전략 검토',
-      standup: '스탠드업 요약',
     },
   },
 };

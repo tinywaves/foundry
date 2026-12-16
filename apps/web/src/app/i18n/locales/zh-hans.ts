@@ -149,6 +149,8 @@ export const zhHans: Messages = {
       menu: '菜单',
       newChat: '新建对话',
       search: '搜索',
+      agents: '智能体',
+      providers: '提供商',
       library: '资料库',
       sites: '站点',
       showSidebar: '显示侧边栏',
@@ -186,7 +188,6 @@ export const zhHans: Messages = {
       active: '活跃',
       idle: '空闲',
       needsReview: '待审核',
-      inProgress: '进行中',
     },
   },
   demo: {
@@ -199,17 +200,12 @@ export const zhHans: Messages = {
     },
     workspaces: {
       personal: '个人',
-      company: 'Acme Corp',
     },
     conversations: {
       weekendTrip: '周末旅行计划',
       recipeIdeas: '本周食谱灵感',
       bookRecommendations: '书籍推荐',
       workoutPlan: '居家锻炼计划',
-      roadmap: '第三季度路线图草案',
-      onboarding: '新客户引导流程',
-      pricing: '定价策略评审',
-      standup: '站会摘要',
     },
   },
 };

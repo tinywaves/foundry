@@ -149,6 +149,8 @@ export const zhHant: Messages = {
       menu: '選單',
       newChat: '新增對話',
       search: '搜尋',
+      agents: '智慧體',
+      providers: '供應商',
       library: '資料庫',
       sites: '網站',
       showSidebar: '顯示側邊欄',
@@ -186,7 +188,6 @@ export const zhHant: Messages = {
       active: '使用中',
       idle: '閒置',
       needsReview: '待審核',
-      inProgress: '進行中',
     },
   },
   demo: {
@@ -199,17 +200,12 @@ export const zhHant: Messages = {
     },
     workspaces: {
       personal: '個人',
-      company: 'Acme Corp',
     },
     conversations: {
       weekendTrip: '週末旅行計畫',
       recipeIdeas: '本週食譜靈感',
       bookRecommendations: '書籍推薦',
       workoutPlan: '居家運動計畫',
-      roadmap: '第三季路線圖草案',
-      onboarding: '新客戶引導流程',
-      pricing: '定價策略審查',
-      standup: '站立會議摘要',
     },
   },
 };

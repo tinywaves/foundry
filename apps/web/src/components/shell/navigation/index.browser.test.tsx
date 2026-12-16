@@ -2,53 +2,59 @@ import { expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { mockSettings, mount } from '../../../features/settings/test-utils';
 
-it('expands Library from the keyboard and keeps Sites in sync with browser history', async () => {
+const pages = [
+  { group: 'Agents', name: 'Providers', path: '/agents/providers' },
+  { group: 'Library', name: 'Sites', path: '/library/sites' },
+];
+
+it.each(pages)('expands $group from the keyboard and keeps $name in sync with browser history', async ({ group, name, path }) => {
   await page.viewport(1280, 850);
   mockSettings();
   const router = await mount('/');
-  const library = page.getByRole('button', { name: 'Library' });
-  const sites = page.getByRole('link', { name: 'Sites' });
+  const section = page.getByRole('button', { name: group });
+  const link = page.getByRole('link', { name });
   const main = page.getByRole('main');
   await expect.element(page.getByRole('button', { name: 'Open Source' })).not.toBeInTheDocument();
-  await expect.element(sites).toHaveAttribute('href', '/library/sites');
-  await library.click();
-  await expect.element(library).toHaveAttribute('aria-expanded', 'false');
-  await expect.element(sites).not.toBeInTheDocument();
+  await expect.element(page.getByRole('button', { name: 'Acme Corp' })).not.toBeInTheDocument();
+  await expect.element(link).toHaveAttribute('href', path);
+  await section.click();
+  await expect.element(section).toHaveAttribute('aria-expanded', 'false');
+  await expect.element(link).not.toBeInTheDocument();
   await userEvent.keyboard('{Enter}');
-  await expect.element(library).toHaveAttribute('aria-expanded', 'true');
+  await expect.element(section).toHaveAttribute('aria-expanded', 'true');
   await userEvent.keyboard('{Tab}');
-  await expect.element(sites).toHaveFocus();
+  await expect.element(link).toHaveFocus();
   await userEvent.keyboard('{Enter}');
   await expect.element(main).toHaveTextContent('hello world');
-  expect(router.state.location.pathname).toBe('/library/sites');
-  await expect.element(sites).toHaveAttribute('aria-current', 'page');
+  expect(router.state.location.pathname).toBe(path);
+  await expect.element(link).toHaveAttribute('aria-current', 'page');
   await router.navigate(-1);
   await expect.element(main).not.toHaveTextContent('hello world');
-  await expect.element(sites).not.toHaveAttribute('aria-current');
+  await expect.element(link).not.toHaveAttribute('aria-current');
   await router.navigate(1);
   await expect.element(main).toHaveTextContent('hello world');
 });
 
-it('returns to a bookmarked Sites page after changing settings panels', async () => {
+it.each(pages)('returns to a bookmarked $name page after changing settings panels', async ({ path }) => {
   await page.viewport(1280, 850);
   mockSettings();
-  const router = await mount('/library/sites');
+  const router = await mount(path);
   const main = page.getByRole('main');
   await expect.element(main).toHaveTextContent('hello world');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Notifications', exact: true }).click();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect.element(main).toHaveTextContent('hello world');
-  expect(router.state.location.pathname).toBe('/library/sites');
+  expect(router.state.location.pathname).toBe(path);
 });
 
-it('closes the narrow navigation drawer when opening Sites', async () => {
+it.each(pages)('closes the narrow navigation drawer when opening $name', async ({ name }) => {
   await page.viewport(375, 750);
   mockSettings();
   await mount('/');
   const open = page.getByRole('button', { name: 'Open navigation' });
   await open.click();
-  await page.getByRole('link', { name: 'Sites' }).click();
+  await page.getByRole('link', { name }).click();
   await expect.element(open).toBeVisible();
   await expect.element(page.getByRole('main')).toHaveTextContent('hello world');
 });

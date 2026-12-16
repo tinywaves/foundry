@@ -149,6 +149,8 @@ export const ja: Messages = {
       menu: 'メニュー',
       newChat: '新しいチャット',
       search: '検索',
+      agents: 'エージェント',
+      providers: 'プロバイダー',
       library: 'ライブラリ',
       sites: 'サイト',
       showSidebar: 'サイドバーを表示',
@@ -186,7 +188,6 @@ export const ja: Messages = {
       active: 'アクティブ',
       idle: '待機中',
       needsReview: '要確認',
-      inProgress: '進行中',
     },
   },
   demo: {
@@ -199,17 +200,12 @@ export const ja: Messages = {
     },
     workspaces: {
       personal: '個人用',
-      company: 'Acme Corp',
     },
     conversations: {
       weekendTrip: '週末の旅行計画',
       recipeIdeas: '今週の献立のアイデア',
       bookRecommendations: 'おすすめの本',
       workoutPlan: '自宅での運動プラン',
-      roadmap: '第3四半期のロードマップ案',
-      onboarding: '新規顧客向けの導入手順',
-      pricing: '価格戦略の見直し',
-      standup: '朝会のまとめ',
     },
   },
 };

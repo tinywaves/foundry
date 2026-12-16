@@ -10,7 +10,7 @@ it('serves the Web shell for direct page links and leaves missing assets as 404s
   onTestFinished(dispose);
   writeFileSync(path.join(options.root, 'index.html'), '<title>Foundry</title>');
   const app = webRoutes(options.root);
-  for (const url of ['/', '/library/sites', '/settings', '/settings/workspace/appearance']) {
+  for (const url of ['/', '/agents/providers', '/library/sites', '/settings', '/settings/workspace/appearance']) {
     const response = await app.request(url);
     expect(response.status).toBe(200);
     expect(await response.text()).toBe('<title>Foundry</title>');

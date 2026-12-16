@@ -8,11 +8,12 @@ import { useLiveUpdates } from './server';
 import { DesktopTheme } from './desktop-theme';
 import { Favicon } from './favicon';
 import { LanguageProvider } from './i18n';
-import { sitesPath } from './paths';
+import { providersPath, sitesPath } from './paths';
 import { fontFamily } from '../features/settings/panels/appearance/font-family';
 import { NotificationsProvider } from '../features/notifications';
 import { SettingsDialog } from '../features/settings/dialog';
 import { panelPath } from '../features/settings/panels';
+import { ProvidersPage } from '../features/agents/providers';
 import { SitesPage } from '../features/library/sites';
 import Shell from '../components/shell';
 
@@ -24,6 +25,7 @@ function AppRoutes() {
       <Shell>
         <Routes location={settingsOpen ? state?.background ?? '/' : undefined}>
           <Route path="/" element={null} />
+          <Route path={providersPath} element={<ProvidersPage />} />
           <Route path={sitesPath} element={<SitesPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

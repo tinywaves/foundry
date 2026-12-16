@@ -123,6 +123,9 @@ Press **Command+B** on macOS or **Ctrl+B** elsewhere to toggle the sidebar.
 On narrow screens this opens or closes the navigation drawer. The shortcut
 pauses in Settings and while typing in a field.
 
+When the sidebar is collapsed, hover over the left edge to preview it.
+Click **Expand sidebar** at the top to keep it open, or move away to hide it.
+
 In [Keyboard shortcuts](http://127.0.0.1:5173/settings/workspace/shortcuts),
 focus the shortcut field and press a new combination to save it immediately.
 Clearing the field removes the binding and keeps the field ready for a new

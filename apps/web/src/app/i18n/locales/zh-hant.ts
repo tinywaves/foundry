@@ -144,6 +144,9 @@ export const zhHant: Messages = {
     private: '你有一則新通知。',
     desktopEnabled: '已開啟桌面通知。',
   },
+  providers: {
+    add: '新增供應商',
+  },
   shell: {
     navigation: {
       menu: '選單',

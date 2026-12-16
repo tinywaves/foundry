@@ -142,6 +142,9 @@ export const en = {
     private: 'You have a new notification.',
     desktopEnabled: 'Desktop notifications enabled.',
   },
+  providers: {
+    add: 'Add provider',
+  },
   shell: {
     navigation: {
       menu: 'Menu',

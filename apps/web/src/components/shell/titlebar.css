@@ -1,28 +1,38 @@
-#root {
+:root {
   --titlebar-height: 48px;
+  --window-controls-width: 0px;
 }
 
 .titlebar-toggle {
   position: fixed;
   top: 0;
-  left: var(--spacing-2);
+  left: calc(var(--window-controls-width) + var(--spacing-2));
   height: var(--titlebar-height);
   display: flex;
   align-items: center;
   z-index: 1;
 }
 
-.astryx-app-shell:has(.titlebar-toggle) .shell-content {
-  padding-block-start: var(--titlebar-height);
+/* Keep the mobile drawer toggle in the same row as the page actions. */
+.astryx-app-shell .astryx-app-shell-header {
+  position: fixed;
+  top: 0;
+  left: var(--window-controls-width);
+  width: var(--titlebar-height);
+  z-index: 1;
+}
+
+.astryx-app-shell:has(.titlebar-toggle[data-collapsed='true'], .astryx-app-shell-header) {
+  :is(.page-toolbar, .page-without-toolbar) {
+    padding-inline-start: calc(var(--window-controls-width) + var(--titlebar-height));
+  }
 }
 
 html[data-titlebar='hidden'] {
+  --window-controls-width: 78px;
+
   #root {
     --dialog-block-margin: var(--titlebar-height);
-  }
-
-  .titlebar-toggle {
-    left: 86px;
   }
 
   #root::before {

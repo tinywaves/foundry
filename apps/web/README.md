@@ -26,8 +26,14 @@ The CLI launches [Server](../server/README.md), which serves the UI and API at
 
 In the sidebar, expand **Agents** to open [Providers](http://127.0.0.1:5173/agents/providers)
 or **Library** to open [Sites](http://127.0.0.1:5173/library/sites).
-Both pages currently display `hello world`. You can bookmark either page
+Both pages currently display `hello world`. The **Add provider** button is
+disabled until provider creation is available. You can bookmark either page
 or return to it by closing Settings.
+
+[PageLayout](src/components/shell/page-layout.tsx) gives each page a full-width
+scroll area with 16px padding. Pass `toolbar={{ left, right }}` to reserve a
+48px row above the content. Both slots are optional. Omit `toolbar` to start
+the content at the top, as Sites does.
 
 ## Local Server
 

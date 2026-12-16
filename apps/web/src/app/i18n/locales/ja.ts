@@ -144,6 +144,9 @@ export const ja: Messages = {
     private: '新しい通知があります。',
     desktopEnabled: 'デスクトップ通知を有効にしました。',
   },
+  providers: {
+    add: 'プロバイダーを追加',
+  },
   shell: {
     navigation: {
       menu: 'メニュー',

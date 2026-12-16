@@ -144,6 +144,9 @@ export const ko: Messages = {
     private: '새 알림이 있습니다.',
     desktopEnabled: '데스크톱 알림이 켜졌습니다.',
   },
+  providers: {
+    add: '제공업체 추가',
+  },
   shell: {
     navigation: {
       menu: '메뉴',

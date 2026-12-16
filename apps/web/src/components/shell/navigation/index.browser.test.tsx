@@ -13,7 +13,7 @@ it.each(pages)('expands $group from the keyboard and keeps $name in sync with br
   const router = await mount('/');
   const section = page.getByRole('button', { name: group });
   const link = page.getByRole('link', { name });
-  const main = page.getByRole('main');
+  const content = page.getByRole('main').getByText('hello world', { exact: true });
   await expect.element(page.getByRole('button', { name: 'Open Source' })).not.toBeInTheDocument();
   await expect.element(page.getByRole('button', { name: 'Acme Corp' })).not.toBeInTheDocument();
   await expect.element(link).toHaveAttribute('href', path);
@@ -25,26 +25,26 @@ it.each(pages)('expands $group from the keyboard and keeps $name in sync with br
   await userEvent.keyboard('{Tab}');
   await expect.element(link).toHaveFocus();
   await userEvent.keyboard('{Enter}');
-  await expect.element(main).toHaveTextContent('hello world');
+  await expect.element(content).toBeVisible();
   expect(router.state.location.pathname).toBe(path);
   await expect.element(link).toHaveAttribute('aria-current', 'page');
   await router.navigate(-1);
-  await expect.element(main).not.toHaveTextContent('hello world');
+  await expect.element(content).not.toBeInTheDocument();
   await expect.element(link).not.toHaveAttribute('aria-current');
   await router.navigate(1);
-  await expect.element(main).toHaveTextContent('hello world');
+  await expect.element(content).toBeVisible();
 });
 
 it.each(pages)('returns to a bookmarked $name page after changing settings panels', async ({ path }) => {
   await page.viewport(1280, 850);
   mockSettings();
   const router = await mount(path);
-  const main = page.getByRole('main');
-  await expect.element(main).toHaveTextContent('hello world');
+  const content = page.getByRole('main').getByText('hello world', { exact: true });
+  await expect.element(content).toBeVisible();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Notifications', exact: true }).click();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect.element(main).toHaveTextContent('hello world');
+  await expect.element(content).toBeVisible();
   expect(router.state.location.pathname).toBe(path);
 });
 
@@ -56,7 +56,32 @@ it.each(pages)('closes the narrow navigation drawer when opening $name', async (
   await open.click();
   await page.getByRole('link', { name }).click();
   await expect.element(open).toBeVisible();
-  await expect.element(page.getByRole('main')).toHaveTextContent('hello world');
+  await expect.element(page.getByRole('main').getByText('hello world', { exact: true })).toBeVisible();
+});
+
+it.each([1280, 375])('reserves one toolbar row only on Providers at %ipx', async (width) => {
+  await page.viewport(width, 750);
+  mockSettings();
+  const router = await mount('/agents/providers');
+  const main = page.getByRole('main');
+  const add = main.getByRole('button', { name: 'Add provider' });
+  const content = main.getByText('hello world', { exact: true });
+  await expect.element(add).toBeDisabled();
+  const bounds = main.element().getBoundingClientRect();
+  const button = add.element().getBoundingClientRect();
+  const providers = content.element().getBoundingClientRect();
+  expect(button.right).toBe(bounds.right - 16);
+  expect(button.top + button.height / 2).toBe(bounds.top + 24);
+  expect(providers.left).toBe(bounds.left + 16);
+  if (width === 375) {
+    const toggle = page.getByRole('button', { name: 'Open navigation' }).element().getBoundingClientRect();
+    expect(toggle.top + toggle.height / 2).toBe(button.top + button.height / 2);
+    expect(toggle.right).toBeLessThan(button.left);
+  }
+
+  await router.navigate('/library/sites');
+  await expect.element(add).not.toBeInTheDocument();
+  expect(content.element().getBoundingClientRect().top).toBe(providers.top - 48);
 });
 
 it('keeps the sidebar preview open while moving to the expand button on macOS', async ({ onTestFinished }) => {

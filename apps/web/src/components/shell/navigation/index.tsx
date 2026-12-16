@@ -144,7 +144,7 @@ export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
         }
       }}
     >
-      <div className="titlebar-toggle">
+      <div className="titlebar-toggle" data-collapsed={collapsed}>
         <SideNavCollapseButton
           size="sm"
           collapsible={{ isCollapsed: collapsed, onCollapsedChange: toggleSidebar }}

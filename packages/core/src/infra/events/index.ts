@@ -1,7 +1,7 @@
-import type { SettingsEvent } from '@foundry/contracts';
+import type { ServerEvent } from '@foundry/contracts';
 
 export function createEvents() {
-  type Listener = (event: SettingsEvent) => void;
+  type Listener = (event: ServerEvent) => void;
   const listeners = new Set<Listener>();
   return {
     subscribe: (listener: Listener) => {
@@ -10,7 +10,7 @@ export function createEvents() {
         listeners.delete(listener);
       };
     },
-    publish: (event: SettingsEvent) => {
+    publish: (event: ServerEvent) => {
       for (const listener of listeners) {
         listener(event);
       }

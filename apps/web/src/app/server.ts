@@ -23,8 +23,13 @@ export const serverInfoQuery = queryOptions({
 
 export function subscribeToUpdates() {
   return client.subscribe(
-    () => {
-      void queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey });
+    (event) => {
+      if (!event || event.type === 'providers.changed') {
+        void queryClient.invalidateQueries({ queryKey: ['providers'] });
+      }
+      if (!event || event.type === 'settings.changed') {
+        void queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey });
+      }
     },
     (isOpen) => {
       // Check reachability on stream errors. A reopened stream may belong to a new server.

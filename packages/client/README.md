@@ -28,6 +28,12 @@ handles [server startup](../runtime/README.md#server-lifecycle).
 | --- | --- |
 | `ping()` | The validated service identity, status, and API version |
 | `open('data-directory')` or `open('server-log')` | Open the named target on the server host and return `{ opened }` |
+| `pick(options)` | Absolute path on the server host, or a null path on cancellation |
+| `providers.pickIcon(title?)` | Encoded image or a null icon on cancellation |
+| `providers.list()`, `providers.get(id)` | Provider summaries or one redacted configuration |
+| `providers.create(input)`, `providers.update(id, input)` | Saved provider without secrets |
+| `providers.previewModels(input, signal?)` | Remote models for a draft connection |
+| `providers.models(id)` | Merged models and remote availability |
 | `server.info()` | The running server's URL and data directory |
 | `server.logs()` | Recent sanitized log entries, newest first |
 | `settings.list()` | All effective settings |
@@ -46,17 +52,18 @@ saved value again.
 In a browser, `client.subscribe(refresh)` opens an `EventSource` and
 returns a function that closes it. The [subscription](src/events.ts)
 calls `refresh` on initial connection, on reconnect, and on each valid
-`settings.changed` event. The callback receives no arguments.
+`settings.changed` or `providers.changed` event. The callback receives the event
+on changes and no arguments on connection.
 
 Pass an optional second callback to receive `true` when the event stream
 opens and `false` on errors. [Web](../../apps/web/src/app/server.ts) checks
 the API on stream errors and restores the subscription after recovery.
-Changes refresh settings and any open log view.
+Changes invalidate the matching settings or provider queries.
 
 ## Errors
 
 The [transport](src/transport.ts) rejects redirects and sets a five-second
-timeout for HTTP requests. A structured API error becomes an `ApiError`
+default timeout. Native pickers wait for user input and model discovery allows 20 seconds. A structured API error becomes an `ApiError`
 with `code` and `message`. A non-JSON HTTP failure uses `HTTP_ERROR`.
 Network errors and response validation failures can also reject the call.
 See the [connectivity tests](../../tests/connectivity.test.ts) for examples.

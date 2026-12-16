@@ -26,9 +26,26 @@ The CLI launches [Server](../server/README.md), which serves the UI and API at
 
 In the sidebar, expand **Agents** to open [Providers](http://127.0.0.1:5173/agents/providers)
 or **Library** to open [Sites](http://127.0.0.1:5173/library/sites).
-Both pages currently display `hello world`. The **Add provider** button is
-disabled until provider creation is available. You can bookmark either page
-or return to it by closing Settings.
+Use **Add provider** to configure a model endpoint for Foundry services.
+New providers are enabled by default. Select a name card to edit it in the
+same form. Editing preserves the current enabled state. Each provider uses one
+[protocol and base URL](../../packages/contracts/README.md#providers).
+Switching protocols keeps the other fields. Check the URL before saving.
+
+The icon button opens a native picker on the server computer. Choose a PNG,
+JPEG, WebP, or GIF up to 1 MiB. Saving embeds the image in SQLite. Cancelling
+the picker keeps the current icon.
+
+**Models** refreshes automatically after changes to the protocol, base URL or
+API key. Hover over a model to see its ID. Select **Add model** to enter a
+custom ID and optional name. Click a custom model to edit it or use its remove
+button. A blank name defaults to the ID. Only custom models are saved. If a
+remote lookup fails, you can still edit and save the provider.
+
+Leave the API key blank to keep the saved key or remove it with the adjacent
+button. Changing the server origin requires replacing or removing the saved
+key. **Show API key** reveals only the value typed in the current form.
+Local agent configurations are unaffected.
 
 [PageLayout](src/components/shell/page-layout.tsx) gives each page a full-width
 scroll area with 16px padding. Pass `toolbar={{ left, right }}` to reserve a

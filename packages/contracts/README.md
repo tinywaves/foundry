@@ -6,6 +6,30 @@ This package defines the paths, Zod schemas, and TypeScript types shared
 by the server and its clients. Keep the [public exports](src/index.ts)
 usable in the browser.
 
+## Providers
+
+[Provider input](src/providers.ts) requires `name`, `protocol`, and an HTTP(S)
+`baseUrl` without credentials, query, or fragment. The base includes the API
+version where applicable. These examples show how discovery resolves paths.
+
+| Protocol | Example base URL | Appended path |
+| --- | --- | --- |
+| `openai-chat`, `openai-responses` | `https://api.openai.com/v1` | `/models` |
+| `anthropic` | `https://api.anthropic.com/v1` | `/models` |
+| `google` | `https://generativelanguage.googleapis.com/v1beta` | `/models` |
+| `ollama` | `http://localhost:11434` | `/api/tags` |
+
+Optional fields are `enabled` (default true), `description`, `website`, `icon`
+(Base64 image data URL or null), `models` (custom entries with a unique
+`modelId` and optional `name`), and `apiKey`. Blank model names default to
+the trimmed model ID. Responses expose only `hasApiKey`. On edit, omit
+`apiKey` to retain it or send null to clear it.
+
+Model previews take `protocol`, `baseUrl`, and optional `apiKey` and `providerId`.
+A stored key can be reused only for the same origin. Previews return remote
+models only. Discovery for a saved provider merges them with its custom models,
+giving custom names precedence for matching IDs.
+
 ## Appearance settings
 
 A setting has a stable `module.panel.card.row` key. Use `default` for the
@@ -78,7 +102,9 @@ milliseconds regardless of the display format.
 | [Open](src/open.ts) | `openPath`, `openTarget`, `openRequest`, `openResponse` | Identify a file or folder by a registered name. |
 | [Settings](src/settings.ts) | `settingKey`, `settingValue`, `settingChange` | Validate a key, a PUT body, or a complete change. |
 | [Settings](src/settings.ts) | `settingResponse`, `settingsResponse` | Validate one effective setting or a list. |
-| [Events](src/events.ts) | `eventsPath`, `settingsEvent` | Identify a changed key so clients can refresh. |
+| [File picker](src/file-picker.ts) | `filePickerInput`, `filePickerResponse` | Select one local path. |
+| [Providers](src/providers.ts) | `providerInput`, `providerResponse`, `providerPreview`, `providerModels` | Configure providers and discover models. |
+| [Events](src/events.ts) | `eventsPath`, `serverEvent` | Identify a changed setting key or provider ID. |
 | [Errors](src/errors.ts) | `errorResponse` | Read a structured error code and message. |
 
 A `SettingChange` contains `key` and `value`. In an HTTP PUT request, the

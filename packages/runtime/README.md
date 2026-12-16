@@ -32,7 +32,8 @@ at startup.
 
 | Path | Contents |
 | --- | --- |
-| `data/foundry.db` | SQLite settings and migration history |
+| `data/foundry.db` | SQLite settings, providers, and migration history |
+| `data/providers.key` | Local encryption key created on the first provider credential write |
 | `backups/` | [Database backups](../core/README.md#database-migrations) before upgrades |
 | `logs/server.log` | Structured server logs without setting values |
 | `runtime/server-<port>.json` | Process ID, URL, and start time of a running server |

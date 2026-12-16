@@ -1,0 +1,175 @@
+import { Buffer } from 'node:buffer';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
+import { createClient } from '../packages/client/src';
+import { providerInput, providersPath } from '../packages/contracts/src';
+import { createCore } from '../packages/core/src';
+import * as native from '../packages/core/src/infra/pick-path';
+import { openTestApp, temporaryDatabase } from './fixture';
+
+const base = { name: 'Gateway', protocol: 'openai-chat', baseUrl: 'https://example.com/v1' } as const;
+const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it('shares one picker, handles cancellation and stores only the selected image data', async () => {
+  const { app, options, close } = await openTestApp();
+  onTestFinished(close);
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => app.request(url.href, init));
+  const client = createClient(options.url);
+  const pending = Promise.withResolvers<string | null>();
+  const pick = vi.spyOn(native, 'pickPath').mockReturnValueOnce(pending.promise);
+  const first = client.pick({ kind: 'directory' });
+  await vi.waitFor(() => expect(pick).toHaveBeenCalledOnce());
+  await expect(client.providers.pickIcon()).rejects.toMatchObject({ code: 'FILE_PICKER_BUSY' });
+  pending.resolve(null);
+  expect(await first).toEqual({ path: null });
+  const source = path.join(options.root, 'icon image.png');
+  writeFileSync(source, Buffer.from(png, 'base64'));
+  pick.mockResolvedValue(source);
+  const { icon } = await client.providers.pickIcon('Choose icon');
+  expect(icon).toBe(`data:image/png;base64,${png}`);
+  const created = await client.providers.create({ ...base, icon });
+  writeFileSync(source, 'invalid');
+  expect(await client.providers.get(created.id)).toMatchObject({ icon });
+  await expect(client.providers.pickIcon()).rejects.toMatchObject({ code: 'INVALID_ICON' });
+  pick.mockRejectedValueOnce(new Error('Private path'));
+  await expect(client.pick({ kind: 'file' })).rejects.toMatchObject({ code: 'FILE_PICKER_FAILED' });
+  pick.mockResolvedValueOnce(null);
+  expect(await client.providers.pickIcon()).toEqual({ icon: null });
+  const response = await app.request(`${providersPath}/icon`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: source }),
+  });
+  expect(response.status).toBe(400);
+});
+
+it('validates provider writes, redacts credentials and publishes committed changes only', async () => {
+  const { app, options, core, close } = await openTestApp();
+  onTestFinished(close);
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => app.request(url.href, init));
+  const client = createClient(options.url).providers;
+  const changed = vi.fn();
+  core.subscribe(changed);
+  for (const invalid of [
+    { name: ' ' },
+    { baseUrl: 'invalid' },
+    { baseUrl: 'https://a:b@example.com' },
+    { models: [{ modelId: 'x' }, { modelId: ' x ' }] },
+    { models: [{ modelId: '' }] },
+    { headers: [{ name: 'Test', value: 'a' }] },
+    { icon: 'file:///secret' },
+  ]) {
+    await expect(client.create({ ...base, ...invalid })).rejects.toMatchObject({ code: 'INVALID_PROVIDER' });
+  }
+  expect(changed).not.toHaveBeenCalled();
+  const created = await client.create({
+    ...base,
+    apiKey: 'private-key',
+    models: [{ modelId: ' shared ', name: ' ' }],
+  });
+  const { id } = created;
+  expect(created.models).toEqual([{ modelId: 'shared', name: 'shared' }]);
+  expect(changed).toHaveBeenCalledExactlyOnceWith({ type: 'providers.changed', id });
+  expect(await client.list()).toEqual([{ id, name: 'Gateway' }]);
+  expect(JSON.stringify(await client.get(id))).not.toContain('private-');
+  await expect(client.update(id, { ...base, baseUrl: 'https://another.example' }))
+    .rejects
+    .toMatchObject({ code: 'REENTER_CREDENTIALS' });
+  const updated = await client.update(id, { ...base, protocol: 'anthropic' });
+  expect(updated).toMatchObject({ id, protocol: 'anthropic', hasApiKey: true });
+  expect(changed).toHaveBeenCalledTimes(2);
+  expect(await client.update(id, { ...base, apiKey: null, enabled: false })).toMatchObject({ hasApiKey: false });
+  await expect(client.models(id)).rejects.toMatchObject({ code: 'PROVIDER_DISABLED' });
+});
+
+it('previews draft connections without saving or forwarding stored keys to other origins', async () => {
+  const { app, options, core, close } = await openTestApp();
+  onTestFinished(close);
+  const remote = vi.fn((_url: URL, _init: RequestInit) => Promise.resolve(Response.json({
+    data: [{ id: 'one', name: 'Remote' }, { id: 'one' }],
+  })));
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => (
+    url.origin === options.url ? app.request(url.href, init) : remote(url, init)
+  ));
+  const client = createClient(options.url).providers;
+  const changed = vi.fn();
+  core.subscribe(changed);
+  const draft = { protocol: base.protocol, baseUrl: base.baseUrl };
+  await expect(client.previewModels({ ...draft, baseUrl: 'invalid' })).rejects.toMatchObject({ code: 'INVALID_PROVIDER' });
+  expect(remote).not.toHaveBeenCalled();
+  const result = { models: [{ modelId: 'one', name: 'Remote' }], remoteAvailable: true };
+  expect(await client.previewModels({ ...draft, apiKey: 'typed' })).toEqual(result);
+  expect(new Headers(remote.mock.calls[0][1].headers).get('authorization')).toBe('Bearer typed');
+  expect(await client.list()).toEqual([]);
+  expect(changed).not.toHaveBeenCalled();
+
+  const saved = await client.create({ ...base, apiKey: 'saved', models: [{ modelId: 'local' }] });
+  const edit = { ...draft, providerId: saved.id, protocol: 'anthropic' as const };
+  expect(await client.previewModels(edit)).toEqual(result);
+  expect(new Headers(remote.mock.calls[1][1].headers).get('x-api-key')).toBe('saved');
+  const other = { ...edit, baseUrl: 'https://other.example' };
+  await expect(client.previewModels(other)).rejects.toMatchObject({ code: 'REENTER_CREDENTIALS' });
+  expect(remote).toHaveBeenCalledTimes(2);
+  expect(await client.previewModels({ ...other, apiKey: null })).toEqual(result);
+  expect(new Headers(remote.mock.calls[2][1].headers).has('x-api-key')).toBe(false);
+  remote.mockRejectedValueOnce(new Error('Offline'));
+  expect(await client.previewModels(edit)).toEqual({ models: [], remoteAvailable: false });
+  expect(await client.get(saved.id)).toEqual(saved);
+  expect(changed).toHaveBeenCalledOnce();
+});
+
+it('keeps custom models across restarts and discovers remote models on every request', async () => {
+  const { options, dispose } = temporaryDatabase();
+  onTestFinished(dispose);
+  const first = await createCore(options);
+  const input = providerInput.parse({
+    ...base,
+    models: [{ modelId: 'one', name: 'Custom' }],
+    apiKey: 'private-secret',
+  });
+  const { id } = first.providers.create(input);
+  first.close();
+  expect(readFileSync(options.database).includes('private-')).toBe(false);
+  const core = await createCore(options);
+  onTestFinished(() => {
+    core.close();
+  });
+  const remote = vi.fn((url: URL, init: RequestInit) => {
+    expect(url.href).toBe('https://example.com/v1/models');
+    const headers = new Headers(init.headers);
+    expect(headers.get('authorization')).toBe('Bearer private-secret');
+    return Promise.resolve(Response.json({ data: [{ id: 'one' }, { id: 'two' }] }));
+  });
+  vi.stubGlobal('fetch', remote);
+  expect(await core.providers.models(id)).toEqual({
+    models: [...input.models, { modelId: 'two', name: 'two' }],
+    remoteAvailable: true,
+  });
+  remote.mockResolvedValueOnce(new Response(null, { status: 401 }));
+  expect(await core.providers.models(id)).toEqual({ models: input.models, remoteAvailable: false });
+  expect(core.providers.get(id).models).toEqual(input.models);
+  expect(remote).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  { protocol: 'google', body: { models: [{ name: 'models/one', displayName: 'One' }] }, header: 'x-goog-api-key' },
+  { protocol: 'anthropic', body: { data: [{ id: 'one', display_name: 'One' }] }, header: 'x-api-key' },
+  { protocol: 'ollama', body: { models: [{ model: 'one', name: 'One' }] }, header: 'authorization' },
+  { protocol: 'openai-responses', body: { data: [{ id: 'one' }] }, header: 'authorization' },
+])('uses the $protocol model list format', async ({ protocol, body, header }) => {
+  const { core, close } = await openTestApp();
+  onTestFinished(close);
+  const { id } = core.providers.create(providerInput.parse({ ...base, protocol, apiKey: 'test-token' }));
+  const remote = vi.fn((_url: URL, _init: RequestInit) => Promise.resolve(Response.json(body)));
+  vi.stubGlobal('fetch', remote);
+  expect(await core.providers.models(id)).toMatchObject({ remoteAvailable: true, models: [{ modelId: 'one' }] });
+  const [url, init] = remote.mock.calls[0];
+  expect(url.pathname).toBe(protocol === 'ollama' ? '/v1/api/tags' : '/v1/models');
+  expect(new Headers(init.headers).get(header)).toContain('test-token');
+});

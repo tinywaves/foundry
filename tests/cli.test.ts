@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import path from 'node:path';
 import process from 'node:process';
@@ -173,6 +173,30 @@ it('persists and resets the color theme across temporary server processes withou
   const logs = readFileSync(path.join(options.logs, 'server.log'), 'utf8');
   expect(logs).toContain('settings.changed');
   expect(logs).not.toContain('dark');
+}, cliTimeout);
+
+it('creates, lists and edits providers through temporary servers without printing secrets', async (context) => {
+  const { options, cli } = await openCli(context);
+  const file = path.join(options.root, 'provider.json');
+  writeFileSync(file, JSON.stringify({
+    name: 'Gateway',
+    protocol: 'openai-chat',
+    baseUrl: 'http://localhost:11434/v1',
+    apiKey: 'sensitive-key',
+  }));
+  const created = await cli('providers', 'add', '--file', file, '--json') as { data: { id: string } };
+  const { id } = created.data;
+  expect(JSON.stringify(created)).not.toContain('sensitive-key');
+  expect(await cli('providers', 'list', '--json')).toEqual({ data: [{ id, name: 'Gateway' }] });
+  writeFileSync(file, JSON.stringify({ protocol: 'openai-responses' }));
+  expect(await cli('providers', 'edit', id, '--file', file, '--json')).toMatchObject({
+    data: { name: 'Gateway', protocol: 'openai-responses', hasApiKey: true },
+  });
+  expect(readFileSync(options.logFile, 'utf8')).not.toContain('sensitive-key');
+  await expect(cli('providers', 'get', 'unknown', '--json')).rejects.toMatchObject({
+    code: 1,
+    stdout: expect.stringContaining('INVALID_PROVIDER_ID'),
+  });
 }, cliTimeout);
 
 it('persists and resets the notification duration', async (context) => {

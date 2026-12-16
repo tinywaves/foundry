@@ -1,19 +1,24 @@
-import { expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { mockSettings, mount } from '../../../features/settings/test-utils';
+import { client } from '../../../app/client';
+
+beforeEach(() => {
+  vi.spyOn(client.providers, 'list').mockResolvedValue([]);
+});
 
 const pages = [
-  { group: 'Agents', name: 'Providers', path: '/agents/providers' },
-  { group: 'Library', name: 'Sites', path: '/library/sites' },
+  { text: 'No providers yet', group: 'Agents', name: 'Providers', path: '/agents/providers' },
+  { text: 'hello world', group: 'Library', name: 'Sites', path: '/library/sites' },
 ];
 
-it.each(pages)('expands $group from the keyboard and keeps $name in sync with browser history', async ({ group, name, path }) => {
+it.each(pages)('expands $group from the keyboard and keeps $name in sync with browser history', async ({ group, name, path, text }) => {
   await page.viewport(1280, 850);
   mockSettings();
   const router = await mount('/');
   const section = page.getByRole('button', { name: group });
   const link = page.getByRole('link', { name });
-  const content = page.getByRole('main').getByText('hello world', { exact: true });
+  const content = page.getByRole('main').getByText(text, { exact: true });
   await expect.element(page.getByRole('button', { name: 'Open Source' })).not.toBeInTheDocument();
   await expect.element(page.getByRole('button', { name: 'Acme Corp' })).not.toBeInTheDocument();
   await expect.element(link).toHaveAttribute('href', path);
@@ -35,11 +40,11 @@ it.each(pages)('expands $group from the keyboard and keeps $name in sync with br
   await expect.element(content).toBeVisible();
 });
 
-it.each(pages)('returns to a bookmarked $name page after changing settings panels', async ({ path }) => {
+it.each(pages)('returns to a bookmarked $name page after changing settings panels', async ({ path, text }) => {
   await page.viewport(1280, 850);
   mockSettings();
   const router = await mount(path);
-  const content = page.getByRole('main').getByText('hello world', { exact: true });
+  const content = page.getByRole('main').getByText(text, { exact: true });
   await expect.element(content).toBeVisible();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Notifications', exact: true }).click();
@@ -48,7 +53,7 @@ it.each(pages)('returns to a bookmarked $name page after changing settings panel
   expect(router.state.location.pathname).toBe(path);
 });
 
-it.each(pages)('closes the narrow navigation drawer when opening $name', async ({ name }) => {
+it.each(pages)('closes the narrow navigation drawer when opening $name', async ({ name, text }) => {
   await page.viewport(375, 750);
   mockSettings();
   await mount('/');
@@ -56,17 +61,34 @@ it.each(pages)('closes the narrow navigation drawer when opening $name', async (
   await open.click();
   await page.getByRole('link', { name }).click();
   await expect.element(open).toBeVisible();
-  await expect.element(page.getByRole('main').getByText('hello world', { exact: true })).toBeVisible();
+  await expect.element(page.getByRole('main').getByText(text, { exact: true })).toBeVisible();
+});
+
+it('highlights an inactive sidebar link only while hovered', async () => {
+  await page.viewport(1280, 800);
+  mockSettings();
+  await mount('/agents/providers');
+  const sites = page.getByRole('link', { name: 'Sites' });
+  const main = page.getByRole('main');
+  await main.hover();
+  const background = () => getComputedStyle(sites.element()).backgroundColor;
+  const resting = background();
+  await sites.hover();
+  await expect.poll(background).not.toBe(resting);
+  await main.hover();
+  await expect.poll(background).toBe(resting);
 });
 
 it.each([1280, 375])('reserves one toolbar row only on Providers at %ipx', async (width) => {
   await page.viewport(width, 750);
   mockSettings();
+  vi.spyOn(client.providers, 'list').mockReturnValue(Promise.withResolvers<never>().promise);
   const router = await mount('/agents/providers');
   const main = page.getByRole('main');
   const add = main.getByRole('button', { name: 'Add provider' });
-  const content = main.getByText('hello world', { exact: true });
-  await expect.element(add).toBeDisabled();
+  const content = main.getByText('Loading providers…', { exact: true });
+  await expect.element(add).toBeEnabled();
+  await expect.element(content).toBeVisible();
   const bounds = main.element().getBoundingClientRect();
   const button = add.element().getBoundingClientRect();
   const providers = content.element().getBoundingClientRect();
@@ -81,7 +103,7 @@ it.each([1280, 375])('reserves one toolbar row only on Providers at %ipx', async
 
   await router.navigate('/library/sites');
   await expect.element(add).not.toBeInTheDocument();
-  expect(content.element().getBoundingClientRect().top).toBe(providers.top - 48);
+  expect(main.getByText('hello world').element().getBoundingClientRect().top).toBe(providers.top - 48);
 });
 
 it('keeps the sidebar preview open while moving to the expand button on macOS', async ({ onTestFinished }) => {

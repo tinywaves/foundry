@@ -10,7 +10,7 @@ these operations through the [HTTP client](../client/README.md).
 
 [createCore](src/create-core.ts) receives the server URL, data directory
 and paths for the log, database, backups, and migrations. It opens the
-database and exposes `ping`, `open`, `server`, `settings`,
+database and exposes `ping`, `open`, `pick`, `providers`, `server`, `settings`,
 `subscribe`, and `close`. The server calls `close()` on shutdown.
 
 Keep each feature's service and repository together in [biz](src/biz).
@@ -24,6 +24,19 @@ log schema. These reads do not write settings or publish change events.
 The [open service](src/biz/open.ts) maps each registered target to a
 server-owned path and its expected type. The [system opener](src/infra/open-path.ts)
 checks the type and launches the default application for that file or directory.
+
+## Providers
+
+The [provider service](src/biz/providers/service.ts) saves custom models and
+encoded icons in SQLite. It encrypts API keys with AES-256-GCM
+using a local key in `data/providers.key`. Keep the key available when restoring
+the database. A database backup alone cannot decrypt the API keys. Access to
+both files allows recovery of the secrets.
+
+The [file picker](src/biz/file-picker.ts) serializes native selection by rejecting
+overlapping requests. It uses AppKit on macOS, Windows Forms on Windows, and
+Zenity or KDialog on Linux. The provider service checks the size and file
+signature before returning an icon.
 
 ## Settings storage
 

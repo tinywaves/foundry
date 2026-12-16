@@ -1,3 +1,7 @@
+import path from 'node:path';
+import { createFilePicker } from './biz/file-picker';
+import { createProvidersRepository } from './biz/providers/repository';
+import { createProvidersService } from './biz/providers/service';
 import { openDatabase } from './infra/database/connection';
 import type { DatabaseOptions } from './infra/database/connection';
 import { createEvents } from './infra/events';
@@ -11,8 +15,12 @@ import type { ServerOptions } from './biz/server';
 export async function createCore(options: DatabaseOptions & ServerOptions) {
   const db = await openDatabase(options);
   const events = createEvents();
+  const pick = createFilePicker();
+  const key = path.join(path.dirname(options.database), 'providers.key');
   return {
     ping,
+    pick,
+    providers: createProvidersService(createProvidersRepository(db), key, pick, events.publish),
     open: createOpenService(options),
     server: createServerService(options),
     settings: createSettingsService(createSettingsRepository(db), events.publish),

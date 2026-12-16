@@ -23,7 +23,7 @@ export async function listen(migrations: string, web?: string) {
     throw error;
   }
   const app = createApp(core, logger);
-  core.subscribe((event) => logger.info(event, 'Setting changed'));
+  core.subscribe((event) => logger.info(event, event.type === 'settings.changed' ? 'Setting changed' : 'Provider changed'));
   if (web) {
     app.route('/', webRoutes(web));
   }

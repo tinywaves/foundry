@@ -16,6 +16,7 @@ export const serverLogEntry = z.object({
     'Server ready',
     'Server stopped',
     'Setting changed',
+    'Provider changed',
     'Request failed',
     'Server failed',
     'Database initialization failed',

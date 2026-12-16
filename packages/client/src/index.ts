@@ -1,6 +1,7 @@
-import { openPath, openResponse, pingPath, pingResponse } from '@foundry/contracts';
-import type { OpenTarget } from '@foundry/contracts';
+import { filePickerPath, filePickerResponse, openPath, openResponse, pingPath, pingResponse } from '@foundry/contracts';
+import type { FilePickerInput, OpenTarget, ServerEvent } from '@foundry/contracts';
 import { transport } from './transport';
+import { providersClient } from './resources/providers';
 import { serverClient } from './resources/server';
 import { settingsClient } from './resources/settings';
 import { subscribe } from './events';
@@ -24,9 +25,18 @@ export function createClient(base: string) {
         body: JSON.stringify({ target }),
       }));
     },
+    async pick(input: FilePickerInput) {
+      return filePickerResponse.parse(await request(filePickerPath, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+        signal: null,
+      }));
+    },
+    providers: providersClient(request),
     server: serverClient(request),
     settings: settingsClient(request),
-    subscribe: (refresh: () => void, onConnectionChange?: (isOpen: boolean) => void) =>
+    subscribe: (refresh: (event?: ServerEvent) => void, onConnectionChange?: (isOpen: boolean) => void) =>
       subscribe(base, refresh, onConnectionChange),
   };
 }

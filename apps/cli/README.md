@@ -31,6 +31,12 @@ server on `11112`. The built and installed CLI use `11111`.
 | `ping` | Check a running server's identity and API version without starting one. |
 | `open data-directory` | Open the running server's data directory in the system file manager. |
 | `open server-log` | Open the running server's `logs/server.log` in its default application. |
+| `pick <kind> [--extensions png,jpg] [--title <title>]` | Open the server host's file picker for a file, directory or macOS file-or-directory selection. |
+| `providers list` | List provider IDs and names. |
+| `providers get <id>` | Read one provider without secret values. |
+| `providers add --file <path>` | Create from a JSON file. Use `-` to read stdin. |
+| `providers edit <id> --file <path>` | Update the fields in a JSON file or stdin. Arrays replace the previous list. |
+| `providers models <id>` | Discover live models with custom names taking precedence. |
 | `server info` | Show the running API's URL and its resolved data directory. |
 | `server logs` | Show up to 50 recent server log entries, newest first. |
 | `settings list` | List all settings with their effective values. |
@@ -39,7 +45,7 @@ server on `11112`. The built and installed CLI use `11111`.
 | `settings set <key> <value>` | Save a value and notify connected windows if the record changes. |
 | `settings reset <key>` | Clear the saved value and return the default. |
 
-The `open` and `server` commands require a running server. They use the
+The `open`, `pick` and `server` commands require a running server. They use the
 selected port even when the CLI's own `FOUNDRY_HOME` differs.
 `open` accepts only the two named targets above. It reports `INVALID_TARGET`
 for an unknown target and `OPEN_FAILED` when it cannot launch the application
@@ -51,7 +57,7 @@ contain Unix milliseconds, level, message and an optional setting key.
 The text format uses UTC timestamps. When the server is unreachable,
 the commands exit nonzero with `SERVER_INFO_FAILED` or `SERVER_LOGS_FAILED`.
 
-Settings commands reuse a running server or start one for the duration of
+Settings and provider commands reuse a running server or start one for the duration of
 the command. The saved values persist after that process exits.
 
 Use `system` for the platform default or pass an exact family name from
@@ -106,9 +112,23 @@ pnpm dev:cli settings set workspace.language-region.region.time-format 'DD/MM/YY
 pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
 ```
 
+## Providers
+
+Use the [provider fields](../../packages/contracts/README.md#providers) in a
+JSON file. Supply secrets via stdin or a protected file. To try an endpoint
+without credentials, run the following commands in a POSIX shell.
+
+```sh
+echo '{"name":"Local","protocol":"ollama","baseUrl":"http://localhost:11434"}' | pnpm dev:cli providers add --file - --json
+pnpm dev:cli providers list --json
+```
+
+Discovery reports `remoteAvailable: false` when only custom models are
+available after a failed remote request.
+
 ## JSON output
 
-Use `--json` with `ping`, `server` and `settings`. For scripts that parse stdout, invoke
+Use `--json` with `ping`, `open`, `pick`, `providers`, `server` and `settings`. For scripts that parse stdout, invoke
 the built entry point directly. Run `pnpm build` first and keep a server
 running for this probe.
 

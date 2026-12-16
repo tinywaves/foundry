@@ -56,7 +56,7 @@ it(
     const core = await createCore(options);
     core.close();
     const db = new SQLite(options.database);
-    db.exec('DROP TABLE settings; DELETE FROM __drizzle_migrations');
+    db.exec('DROP TABLE providers; DELETE FROM __drizzle_migrations WHERE rowid = (SELECT max(rowid) FROM __drizzle_migrations)');
     db.close();
     const upgraded = await createCore(options);
     upgraded.close();

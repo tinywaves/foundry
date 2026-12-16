@@ -38,6 +38,14 @@ The default base URL is `http://127.0.0.1:11112` in development and
 | --- | --- | --- |
 | GET | `/api/v1/ping` | Service identity, status, and API version |
 | POST | `/api/v1/open` | Open a registered file or directory with the system application |
+| POST | `/api/v1/file-picker` | Select one local path or return `{ "path": null }` on cancellation |
+| POST | `/api/v1/providers/icon` | Pick and encode an image, returning `{ icon }` or a null icon on cancellation |
+| GET | `/api/v1/providers` | List provider IDs and names |
+| POST | `/api/v1/providers` | Create a provider and return its redacted configuration (201) |
+| GET | `/api/v1/providers/:id` | Read one redacted configuration |
+| PUT | `/api/v1/providers/:id` | Replace the configuration using the [provider input](../../packages/contracts/README.md#providers) |
+| POST | `/api/v1/providers/models` | Preview remote models for a [draft connection](../../packages/contracts/README.md#providers) without saving or publishing events. |
+| GET | `/api/v1/providers/:id/models` | Merge custom and live models. A failed lookup returns custom models with `remoteAvailable: false`. |
 | GET | `/api/v1/server/info` | The running API's loopback `url` and absolute `dataDirectory` (`FOUNDRY_HOME`) |
 | GET | `/api/v1/server/logs` | Up to 50 recent sanitized server log entries, newest first |
 | GET | `/api/v1/settings` | All effective settings, including defaults |
@@ -46,6 +54,12 @@ The default base URL is `http://127.0.0.1:11112` in development and
 | PUT | `/api/v1/settings/:key` | Saved setting. Send only `{"value":"dark"}` for the dark theme. |
 | DELETE | `/api/v1/settings/:key` | Default value with `updatedAt: null` |
 | GET | `/api/v1/events` | Server-sent events for committed changes |
+
+Send JSON for picker and provider writes. The picker accepts `kind` (`file`,
+`directory`, or macOS-only `file-or-directory`), optional `title`, and optional
+`extensions` without leading dots. The icon endpoint accepts only an optional
+title and reads the selected image on the server. Provider writes publish
+`providers.changed` with the ID after the commit.
 
 The [open route](src/routes/open.ts) accepts an `application/json` body
 of `{"target":"data-directory"}` or `{"target":"server-log"}`. The running
@@ -69,6 +83,11 @@ API errors include `error.code` and `error.message`. Check the
 | Status | Code | Cause |
 | --- | --- | --- |
 | 400 | `INVALID_JSON`, `INVALID_TARGET`, or `INVALID_SETTING` | Invalid content type, malformed JSON, extra fields, or an invalid value |
+| 400 | `INVALID_PICKER`, `INVALID_PROVIDER`, `INVALID_PROVIDER_ID`, `INVALID_ICON`, `REENTER_CREDENTIALS` | Invalid selection or provider input |
+| 404 | `PROVIDER_NOT_FOUND` | Unknown provider |
+| 409 | `FILE_PICKER_BUSY`, `PROVIDER_DISABLED` | A picker is already open or discovery is disabled |
+| 500 | `FILE_PICKER_FAILED` | Native selection failed |
+| 503 | `FILE_PICKER_UNAVAILABLE` | Unsupported mode or unavailable desktop picker |
 | 403 | `FORBIDDEN` | A nonlocal host or a browser origin that differs from the request origin |
 | 404 | `SETTING_NOT_FOUND` or `NOT_FOUND` | Unknown setting key or API endpoint |
 | 500 | `OPEN_FAILED` | The file or directory could not be opened |

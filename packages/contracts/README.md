@@ -74,6 +74,8 @@ milliseconds regardless of the display format.
 | Source | Exports | Purpose |
 | --- | --- | --- |
 | [Connectivity](src/connectivity.ts) | `pingPath`, `pingResponse` | Check the service identity, status, and API version. |
+| [Server](src/server.ts) | `serverPath`, `serverInfoResponse`, `serverLogsResponse` | Validate the API address, data directory and recent log entries. |
+| [Open](src/open.ts) | `openPath`, `openTarget`, `openRequest`, `openResponse` | Identify a file or folder by a registered name. |
 | [Settings](src/settings.ts) | `settingKey`, `settingValue`, `settingChange` | Validate a key, a PUT body, or a complete change. |
 | [Settings](src/settings.ts) | `settingResponse`, `settingsResponse` | Validate one effective setting or a list. |
 | [Events](src/events.ts) | `eventsPath`, `settingsEvent` | Identify a changed key so clients can refresh. |

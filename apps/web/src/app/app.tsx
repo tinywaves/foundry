@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { Route, Routes, Navigate } from 'react-router';
 import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
 import { LayerProvider } from '@astryxdesign/core/Layer';
 import { Theme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
-import { subscribeToSettings, useSetting } from './settings';
+import { useSetting } from './settings';
+import { useLiveUpdates } from './server';
 import { DesktopTheme } from './desktop-theme';
 import { Favicon } from './favicon';
 import { LanguageProvider } from './i18n';
@@ -27,7 +28,7 @@ export function App() {
       style.removeProperty('--monospace-font');
     };
   }, [face, mono]);
-  useEffect(subscribeToSettings, []);
+  useLiveUpdates();
   return (
     <Theme theme={neutralTheme} mode={color}>
       <DesktopTheme isSystem={color === 'system'} />

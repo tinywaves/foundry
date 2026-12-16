@@ -3,12 +3,14 @@ import { defineCommand, runCommand, runMain } from 'citty';
 import { version } from '../../../package.json';
 import { failure } from './lib/output';
 import { manifest, settingSchema } from './lib/discovery';
+import { open } from './commands/open';
 import { ping } from './commands/ping';
+import { server } from './commands/server';
 import { web } from './commands/web';
 import { settings } from './commands/settings';
 
 export async function runCli(startWeb: (url: string) => Promise<string>, devEntry?: URL) {
-  const subCommands = { web: web(startWeb), ping, settings: settings(devEntry) };
+  const subCommands = { web: web(startWeb), ping, open, server, settings: settings(devEntry) };
   const args = process.argv.slice(2);
   if (args.includes('--llms')) {
     console.log(JSON.stringify(manifest));

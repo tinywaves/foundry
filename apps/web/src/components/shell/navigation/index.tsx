@@ -24,16 +24,17 @@ import { useState } from 'react';
 import { useMatch } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../../app/settings';
-import { AccountSection } from '../account-section';
 import { WorkspaceSection } from '../workspace-section';
+import { NavigationFooter } from './footer';
 import { styles } from './index.stylex';
 
-export function Navigation() {
+export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
   const { t } = useTranslation();
   const mode = useSideNavRenderMode();
   const isDrawer = mode === 'drawer';
   const [collapsed, setCollapsed] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [serverOpen, setServerOpen] = useState(false);
   function toggleSidebar(isCollapsed: boolean) {
     setPreview(false);
     setCollapsed(isCollapsed);
@@ -52,7 +53,7 @@ export function Navigation() {
       }
     },
     {
-      enabled: !settingsOpen,
+      enabled: !settingsOpen && !serverOpen,
       ignoreInputs: true,
       ignoreDefaultPrevented: true,
       requireReset: true,
@@ -69,6 +70,13 @@ export function Navigation() {
     </>
   );
   const workspaces = <WorkspaceSection isDrawer={isDrawer} />;
+  const footer = (
+    <NavigationFooter
+      onOpenDialog={isDrawer ? onOpenServer : undefined}
+      isOpen={serverOpen}
+      onOpenChange={setServerOpen}
+    />
+  );
 
   const navigation = (
     <SideNav
@@ -76,7 +84,7 @@ export function Navigation() {
       collapsible={{ hasButton: false, isCollapsed: false, onCollapsedChange: toggleSidebar }}
       resizable={{ defaultWidth: 300, minWidth: 220, maxWidth: 420 }}
       topContent={isDrawer ? undefined : menu}
-      footer={isDrawer ? undefined : <AccountSection />}
+      footer={isDrawer ? undefined : footer}
     >
       {isDrawer
         ? (
@@ -87,7 +95,7 @@ export function Navigation() {
                   {workspaces}
                 </VStack>
               </StackItem>
-              <AccountSection />
+              {footer}
             </VStack>
           )
         : workspaces}
@@ -97,7 +105,7 @@ export function Navigation() {
     return navigation;
   }
 
-  const isHidden = collapsed && !preview;
+  const isHidden = collapsed && !preview && !serverOpen;
   return (
     <div
       {...stylex.props(styles.sidebar, collapsed && styles.floatingSidebar)}

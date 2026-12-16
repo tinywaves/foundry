@@ -10,6 +10,7 @@ export function temporaryDatabase() {
   const root = mkdtempSync(path.join(tmpdir(), 'foundry-'));
   const options = {
     ...getPaths(root),
+    url: 'http://127.0.0.1:12345',
     migrations: fileURLToPath(new URL('../packages/core/migrations/', import.meta.url)),
   };
   return { options, dispose: () => rmSync(root, { recursive: true, force: true }) };
@@ -21,6 +22,7 @@ export async function openTestApp() {
   return {
     app: createApp(core),
     core,
+    options,
     close: () => {
       core.close();
       dispose();

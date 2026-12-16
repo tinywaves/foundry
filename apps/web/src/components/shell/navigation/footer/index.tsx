@@ -3,13 +3,19 @@
 'use client';
 
 import { Divider } from '@astryxdesign/core/Divider';
+import { Grid } from '@astryxdesign/core/Grid';
 import { SideNavItem, SideNavSection, useSideNavCollapse } from '@astryxdesign/core/SideNav';
 import { VStack } from '@astryxdesign/core/Stack';
 import * as stylex from '@stylexjs/stylex';
-import { SettingsIcon, CircleUserIcon as UserCircleIcon } from 'lucide-react';
+import { SettingsIcon } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { panelPath } from '../../features/settings/panels';
+import { panelPath } from '../../../../features/settings/panels';
+import { LocalServerItem } from './local-server';
+import './index.css';
+
+export { LocalServerDialog } from './local-server';
 
 const styles = stylex.create({
   expandedFooter: {
@@ -17,7 +23,7 @@ const styles = stylex.create({
   },
 });
 
-export function AccountSection() {
+export function NavigationFooter(serverProps: ComponentProps<typeof LocalServerItem>) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { isCollapsible, isCollapsed } = useSideNavCollapse();
@@ -25,16 +31,18 @@ export function AccountSection() {
     <VStack gap={0} width="100%" xstyle={isCollapsible && !isCollapsed && styles.expandedFooter}>
       <Divider />
       <SideNavSection
-        className="shell-account"
-        title={t('shell.navigation.account')}
+        className="shell-footer"
+        title={t('shell.navigation.application')}
         isHeaderHidden
       >
-        <SideNavItem
-          label={t('settings.title')}
-          icon={SettingsIcon}
-          onClick={() => void navigate(panelPath('appearance'))}
-        />
-        <SideNavItem label="Sarah Chen" icon={UserCircleIcon} href="#" />
+        <Grid columns={2} gap={1} align="center">
+          <SideNavItem
+            label={t('settings.title')}
+            icon={SettingsIcon}
+            onClick={() => void navigate(panelPath('appearance'))}
+          />
+          <LocalServerItem {...serverProps} />
+        </Grid>
       </SideNavSection>
     </VStack>
   );

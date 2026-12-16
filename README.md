@@ -30,8 +30,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [Foundry](http://127.0.0.1:5173) and click **Test connection**.
-You should see **Connected to Foundry**. To open the desktop app alongside
+Open [Foundry](http://127.0.0.1:5173) and select **Local Server** next to
+**Settings** in the sidebar. Check the server address and data directory,
+then click **Test connection**. You should see **Connected to Foundry**.
+Use the folder button to open the data directory or **View logs** to open
+`logs/server.log` in its default application. To run the desktop app alongside
 the browser, run `pnpm dev:desktop` in another terminal.
 
 ### Try the CLI with the app open
@@ -41,6 +44,8 @@ In another terminal at the repository root, run these commands.
 
 ```sh
 pnpm dev:cli ping --json
+pnpm dev:cli server info --json
+pnpm dev:cli server logs --json
 pnpm dev:cli settings set workspace.appearance.default.color-theme dark --json
 ```
 

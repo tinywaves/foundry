@@ -27,6 +27,9 @@ handles [server startup](../runtime/README.md#server-lifecycle).
 | Method | Result |
 | --- | --- |
 | `ping()` | The validated service identity, status, and API version |
+| `open('data-directory')` or `open('server-log')` | Open the named target on the server host and return `{ opened }` |
+| `server.info()` | The running server's URL and data directory |
+| `server.logs()` | Recent sanitized log entries, newest first |
 | `settings.list()` | All effective settings |
 | `settings.fonts()` | Installed font family names for both font settings |
 | `settings.get(key)` | The current setting or its default |
@@ -45,8 +48,10 @@ returns a function that closes it. The [subscription](src/events.ts)
 calls `refresh` on initial connection, on reconnect, and on each valid
 `settings.changed` event. The callback receives no arguments.
 
-[Web](../../apps/web/src/app/app.tsx) uses the callback to invalidate the
-settings query. It returns the cleanup function from its React effect.
+Pass an optional second callback to receive `true` when the event stream
+opens and `false` on errors. [Web](../../apps/web/src/app/server.ts) checks
+the API on stream errors and restores the subscription after recovery.
+Changes refresh settings and any open log view.
 
 ## Errors
 

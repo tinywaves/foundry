@@ -16,10 +16,6 @@
   padding-block-start: var(--titlebar-height);
 }
 
-nav.astryx-side-nav .shell-account {
-  padding-block-end: 0;
-}
-
 html[data-titlebar='hidden'] {
   #root {
     --dialog-block-margin: var(--titlebar-height);

@@ -24,6 +24,21 @@ Each application builds into its own dist directory. Build dependencies before l
 - apps/web keeps routes and providers under app and business UI under features. React Router owns the active settings panel. TanStack Query owns server state. SSE invalidates affected queries, including after a reconnect.
 - apps/desktop owns windows and platform capabilities. Add a restricted preload bridge only when a native interaction requires it.
 
+## Server diagnostics
+
+The local server passes its listening URL and resolved paths to Core.
+The sidebar and CLI read `/api/v1/server/info` through the same typed client.
+The CLI also reads `/api/v1/server/logs`, where Core filters a bounded tail
+of the configured log file to known events. The connection probe stays
+independent of these reads.
+After a failed probe, Web reopens the shared event stream on recovery
+and refreshes any visible details.
+
+Web, Desktop and the CLI share `POST /api/v1/open`. Clients send a
+registered target name. Core resolves the path against the running
+server's configuration and asks the operating system to open the file
+or folder. This action returns no file contents and publishes no changes.
+
 ## Settings and storage
 
 The data home defaults to `~/.foundry-dev` in development and `~/.foundry` in built and installed apps. Only the new data, logs, backups and runtime locations belong to this application. Do not import older JSON files, rewrite existing links or scan other resource directories. Run tracked Drizzle migrations on startup before accepting requests. Generate and review SQL with pnpm db:generate. Ship the SQL and journal with Server. Keep released migrations immutable. Back up an existing DB before an upgrade and reject unknown migration history. Never run schema push on a user's database.

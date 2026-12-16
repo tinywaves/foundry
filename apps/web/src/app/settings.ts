@@ -62,9 +62,3 @@ export async function saveSetting(change: SettingChange | { key: SettingKey; res
   }
   return saved;
 }
-
-export function subscribeToSettings() {
-  return client.subscribe(() => {
-    void queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey });
-  });
-}

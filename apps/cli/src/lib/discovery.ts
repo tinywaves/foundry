@@ -1,9 +1,12 @@
-import { definitions, settingKey } from '@foundry/contracts';
+import { definitions, openTarget, settingKey } from '@foundry/contracts';
 
 export const manifest = {
   commands: [
     'web [--no-open]',
     'ping',
+    ...openTarget.options.map((target) => `open ${target}`),
+    'server info',
+    'server logs',
     'settings list',
     'settings fonts',
     'settings get <key>',
@@ -11,7 +14,7 @@ export const manifest = {
     'settings reset <key>',
   ],
   settings: definitions,
-  output: 'Pass --json to ping and settings commands. Success returns {data}. Failure returns {error: {code, message}} and exits nonzero.',
+  output: 'Pass --json to ping, open, server and settings commands. Success returns {data}. Failure returns {error: {code, message}} and exits nonzero.',
 };
 
 export function settingSchema() {

@@ -4,7 +4,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { colorTheme, desktopEnabled, inAppDuration, interfaceFont } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
 import { client, queryClient } from './client';
-import { getSetting, hasLoadedSettings, saveSetting, subscribeToSettings, useSetting } from './settings';
+import { getSetting, hasLoadedSettings, saveSetting, useSetting } from './settings';
+import { subscribeToUpdates } from './server';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -53,7 +54,7 @@ it('refreshes subscribers on live updates and keeps cached values through a fail
     wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
   });
   await expect.poll(hasLoadedSettings).toBe(true);
-  const unsubscribe = subscribeToSettings();
+  const unsubscribe = subscribeToUpdates();
   const refresh = subscribe.mock.calls[0][0];
   list.mockResolvedValue([{ key: colorTheme, value: 'dark', updatedAt: 1 }]);
   refresh();

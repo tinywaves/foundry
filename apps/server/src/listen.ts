@@ -11,13 +11,13 @@ import { createApp } from './app';
 export async function listen(migrations: string, web?: string) {
   const url = serverURL();
   const paths = getPaths();
-  const logger = createLogger(paths.logs);
+  const logger = createLogger(paths.logFile);
   const port = Number(new URL(url).port || 80);
   const marker = path.join(paths.runtime, `server-${port}.json`);
   mkdirSync(paths.runtime, { recursive: true, mode: 0o700 });
   let core;
   try {
-    core = await createCore({ ...paths, migrations });
+    core = await createCore({ ...paths, migrations, url });
   } catch (error) {
     logger.error({ err: error }, 'Database initialization failed');
     throw error;

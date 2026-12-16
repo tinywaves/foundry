@@ -5,7 +5,7 @@ import { createServer } from 'node:net';
 import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { TestContext } from 'vitest';
 import {
   inAppDuration,
@@ -18,6 +18,7 @@ import {
   toggleSidebarShortcut,
 } from '../packages/contracts/src';
 import { temporaryDatabase } from './fixture';
+import { ensureServer, serverURL } from '../packages/runtime/src';
 
 const execute = promisify(execFile);
 const cliTimeout = 20_000;
@@ -45,7 +46,7 @@ async function openCli({ onTestFinished, signal }: TestContext) {
     const result = await run(...args);
     return JSON.parse(result.stdout) as unknown;
   }
-  return { options, run, cli };
+  return { options, port, run, cli };
 }
 
 it('discovers commands offline and reports an unavailable server', async (context) => {
@@ -97,7 +98,9 @@ it('discovers commands offline and reports an unavailable server', async (contex
       } }),
     ]) });
   }
-  expect(manifest).toMatchObject({ commands: expect.arrayContaining(['settings fonts']) });
+  expect(manifest).toMatchObject({
+    commands: expect.arrayContaining(['settings fonts', 'server info', 'server logs', 'open data-directory', 'open server-log']),
+  });
   expect(manifest).toMatchObject({
     settings: { [toggleSidebarShortcut]: { defaultValue: 'mod+b', pattern: expect.any(String) } },
   });
@@ -124,7 +127,39 @@ it('discovers commands offline and reports an unavailable server', async (contex
   }
   await expect(cli('settings', 'set', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_COMMAND') });
   await expect(cli('ping', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('PING_FAILED') });
+  await expect(cli('server', 'info', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('SERVER_INFO_FAILED') });
+  await expect(cli('server', 'logs', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('SERVER_LOGS_FAILED') });
+  await expect(cli('open', 'server-log', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('OPEN_FAILED') });
+  await expect(cli('open', '../other', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_TARGET') });
   expect(readdirSync(options.root)).toEqual([]);
+}, cliTimeout);
+
+it('inspects the running server even when the CLI has a different home', async (context) => {
+  const { cli, options, port } = await openCli(context);
+  const server = temporaryDatabase();
+  const url = serverURL(port);
+  vi.stubEnv('HOME', server.options.root);
+  vi.stubEnv('FOUNDRY_HOME', server.options.root);
+  try {
+    const child = await ensureServer(url, new URL('../apps/server/src/dev.ts', import.meta.url));
+    try {
+      expect(await cli('server', 'info', '--json')).toEqual({
+        data: { url, dataDirectory: server.options.root },
+      });
+      expect(await cli('server', 'logs', '--json')).toEqual({
+        data: [{ level: 'info', message: 'Server ready', time: expect.any(Number) }],
+      });
+      expect(readdirSync(options.root)).toEqual([]);
+    } finally {
+      if (child?.connected) {
+        child.disconnect();
+        await once(child, 'exit');
+      }
+    }
+  } finally {
+    vi.unstubAllEnvs();
+    server.dispose();
+  }
 }, cliTimeout);
 
 it('persists and resets the color theme across temporary server processes without logging its value', async (context) => {

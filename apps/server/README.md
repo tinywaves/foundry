@@ -35,12 +35,25 @@ The default base URL is `http://127.0.0.1:11112` in development and
 | Method | Path | Result |
 | --- | --- | --- |
 | GET | `/api/v1/ping` | Service identity, status, and API version |
+| POST | `/api/v1/open` | Open a registered file or directory with the system application |
+| GET | `/api/v1/server/info` | The running API's loopback `url` and absolute `dataDirectory` (`FOUNDRY_HOME`) |
+| GET | `/api/v1/server/logs` | Up to 50 recent sanitized server log entries, newest first |
 | GET | `/api/v1/settings` | All effective settings, including defaults |
 | GET | `/api/v1/settings/fonts` | Sorted, unique font family names installed on the server host |
 | GET | `/api/v1/settings/:key` | One effective setting |
 | PUT | `/api/v1/settings/:key` | Saved setting. Send only `{"value":"dark"}` for the dark theme. |
 | DELETE | `/api/v1/settings/:key` | Default value with `updatedAt: null` |
 | GET | `/api/v1/events` | Server-sent events for committed changes |
+
+The [open route](src/routes/open.ts) accepts an `application/json` body
+of `{"target":"data-directory"}` or `{"target":"server-log"}`. The running
+server resolves the target and returns its name in `opened`. The request
+cannot specify a path or application. Opening a target emits no events.
+
+The [server routes](src/routes/server.ts) are read-only. The log reader
+only inspects the final 64 KiB of `logs/server.log`. It returns complete,
+recognized entries with `time` in Unix milliseconds, `level`, `message` and
+an optional setting `key`. It excludes setting values and exception details.
 
 A settings response includes `key`, `value`, and `updatedAt`. The
 [event stream](src/routes/events.ts) sends the changed key. Clients
@@ -53,9 +66,10 @@ API errors include `error.code` and `error.message`. Check the
 
 | Status | Code | Cause |
 | --- | --- | --- |
-| 400 | `INVALID_JSON` or `INVALID_SETTING` | Malformed JSON, extra fields, or an invalid value |
+| 400 | `INVALID_JSON`, `INVALID_TARGET`, or `INVALID_SETTING` | Invalid content type, malformed JSON, extra fields, or an invalid value |
 | 403 | `FORBIDDEN` | A nonlocal host or a browser origin that differs from the request origin |
 | 404 | `SETTING_NOT_FOUND` or `NOT_FOUND` | Unknown setting key or API endpoint |
+| 500 | `OPEN_FAILED` | The file or directory could not be opened |
 | 500 | `INTERNAL_ERROR` | An unexpected error during the request |
 
 [app.ts](src/app.ts) registers the routes and [local request checks](src/middleware/local.ts).

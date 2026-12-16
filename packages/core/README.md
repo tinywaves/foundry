@@ -8,13 +8,22 @@ these operations through the [HTTP client](../client/README.md).
 
 ## Service lifecycle
 
-[createCore](src/create-core.ts) receives paths for the database, backups,
-and migrations. It opens the database and exposes `ping`, `settings`,
+[createCore](src/create-core.ts) receives the server URL, data directory
+and paths for the log, database, backups, and migrations. It opens the
+database and exposes `ping`, `open`, `server`, `settings`,
 `subscribe`, and `close`. The server calls `close()` on shutdown.
 
 Keep each feature's service and repository together in [biz](src/biz).
 Shared [database code](src/infra/database) and [events](src/infra/events)
 live in `infra`.
+
+The [server service](src/biz/server.ts) reports startup configuration and
+filters a [bounded log tail](src/infra/server-log.ts) through the shared
+log schema. These reads do not write settings or publish change events.
+
+The [open service](src/biz/open.ts) maps each registered target to a
+server-owned path and its expected type. The [system opener](src/infra/open-path.ts)
+checks the type and launches the default application for that file or directory.
 
 ## Settings storage
 

@@ -4,22 +4,23 @@
 
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
-import { ConnectivityButton } from './connectivity-button';
+import { useState } from 'react';
 import { Navigation } from './navigation';
+import { LocalServerDialog } from './navigation/footer';
 import './titlebar.css';
 
 export default function Shell() {
+  const [serverOpen, setServerOpen] = useState(false);
   return (
-    <AppShell variant="wash" contentPadding={0} sideNav={<Navigation />}>
-      <Layout
-        height="fill"
-        contentWidth={768}
-        content={(
-          <LayoutContent className="shell-content" padding={6}>
-            <ConnectivityButton />
-          </LayoutContent>
-        )}
-      />
-    </AppShell>
+    <>
+      <AppShell variant="wash" contentPadding={0} sideNav={<Navigation onOpenServer={() => setServerOpen(true)} />}>
+        <Layout
+          height="fill"
+          contentWidth={768}
+          content={<LayoutContent className="shell-content" padding={6} />}
+        />
+      </AppShell>
+      {serverOpen && <LocalServerDialog onClose={() => setServerOpen(false)} />}
+    </>
   );
 }

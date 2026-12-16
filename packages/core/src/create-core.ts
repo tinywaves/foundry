@@ -4,12 +4,17 @@ import { createEvents } from './infra/events';
 import { createSettingsRepository } from './biz/settings/repository';
 import { createSettingsService } from './biz/settings/service';
 import { ping } from './biz/connectivity';
+import { createOpenService } from './biz/open';
+import { createServerService } from './biz/server';
+import type { ServerOptions } from './biz/server';
 
-export async function createCore(options: DatabaseOptions) {
+export async function createCore(options: DatabaseOptions & ServerOptions) {
   const db = await openDatabase(options);
   const events = createEvents();
   return {
     ping,
+    open: createOpenService(options),
+    server: createServerService(options),
     settings: createSettingsService(createSettingsRepository(db), events.publish),
     subscribe: events.subscribe,
     close: () => db.$client.close(),

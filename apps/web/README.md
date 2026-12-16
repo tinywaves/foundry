@@ -22,6 +22,27 @@ the development server on `11112`. For built output, run `pnpm build` first.
 The CLI launches [Server](../server/README.md), which serves the UI and API at
 [127.0.0.1:11111](http://127.0.0.1:11111).
 
+## Local Server
+
+Choose **Local Server** next to **Settings**. Hover over the status dot
+to check the connection. On narrow screens, open the navigation menu
+first. The dialog keeps the status dot visible after the drawer closes.
+
+Use the copy buttons to copy the full API address or data directory.
+Both lines follow the selected monospace font. In development the
+address shows the API port behind Vite. The folder button opens the
+directory in the system file manager.
+
+**Test connection** runs the same probe as `foundry ping`. The sidebar
+checks the connection every 30 seconds while visible, on event stream
+errors and when the window regains focus. After a failed check it retries
+every five seconds. Recovery restores live updates and refreshes open
+server details.
+
+**View logs** opens the running server's `logs/server.log` in the default
+application. The panel never loads log contents. For a filtered summary,
+run [`foundry server logs`](../cli/README.md#commands).
+
 ## Appearance
 
 Open [Appearance](http://127.0.0.1:5173/settings/workspace/appearance) in
@@ -149,7 +170,8 @@ in the selected zone.
 
 | Task | Files |
 | --- | --- |
-| Change the app shell or routes | [Shell](src/shell.tsx) and [app](src/app/app.tsx) |
+| Change the app shell or routes | [Shell](src/components/shell/), [server queries](src/app/server.ts) and [app](src/app/app.tsx) |
+| Change the sidebar footer or Local Server panel | [Footer](src/components/shell/navigation/footer/index.tsx) and [Local Server](src/components/shell/navigation/footer/local-server/) |
 | Change the settings layout or navigation | [Dialog](src/features/settings/dialog/index.tsx), [side navigation](src/features/settings/dialog/side-nav.tsx), [content pane](src/features/settings/dialog/content-pane.tsx) and [narrow layout](src/features/settings/dialog/narrow-shell.tsx) |
 | Add a panel or search result | [Panel registry](src/features/settings/panels/index.ts) and [search](src/features/settings/search/use-settings-search.ts) |
 | Change a panel | [Appearance](src/features/settings/panels/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx) or [Language & region](src/features/settings/panels/language-region/index.tsx) |

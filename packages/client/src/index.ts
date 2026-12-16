@@ -1,5 +1,7 @@
-import { pingPath, pingResponse } from '@foundry/contracts';
+import { openPath, openResponse, pingPath, pingResponse } from '@foundry/contracts';
+import type { OpenTarget } from '@foundry/contracts';
 import { transport } from './transport';
+import { serverClient } from './resources/server';
 import { settingsClient } from './resources/settings';
 import { subscribe } from './events';
 
@@ -15,7 +17,16 @@ export function createClient(base: string) {
       }
       return result.data;
     },
+    async open(target: OpenTarget) {
+      return openResponse.parse(await request(openPath, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target }),
+      }));
+    },
+    server: serverClient(request),
     settings: settingsClient(request),
-    subscribe: (refresh: () => void) => subscribe(base, refresh),
+    subscribe: (refresh: () => void, onConnectionChange?: (isOpen: boolean) => void) =>
+      subscribe(base, refresh, onConnectionChange),
   };
 }

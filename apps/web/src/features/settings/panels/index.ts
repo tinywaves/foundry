@@ -2,6 +2,7 @@
 // Adapted from the Astryx settings-dialog template.
 
 import {
+  BookOpenIcon,
   PaintBrushIcon,
   BellIcon as NotificationIcon,
   CommandLineIcon as KeyboardIcon,
@@ -12,9 +13,10 @@ import type { MessageKey } from '../../../app/i18n';
 import { AppearancePanel } from './appearance';
 import { ShortcutsPanel } from './keyboard-shortcuts';
 import { LanguagePanel } from './language-region';
+import { LibraryPanel } from './library';
 import { NotificationsPanel } from './notifications';
 
-export type PanelId = 'appearance' | 'notifications' | 'shortcuts' | 'language';
+export type PanelId = 'appearance' | 'notifications' | 'shortcuts' | 'language' | 'library';
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 interface PanelConfig {
   id: PanelId;
@@ -55,6 +57,19 @@ export const PANEL_GROUPS: Array<{ id: string; label: MessageKey; panels: PanelC
         description: 'settings.language.summary',
         icon: GlobeIcon,
         component: LanguagePanel,
+      },
+    ],
+  },
+  {
+    id: 'features',
+    label: 'settings.features',
+    panels: [
+      {
+        id: 'library',
+        label: 'shell.navigation.library',
+        description: 'settings.library.summary',
+        icon: BookOpenIcon,
+        component: LibraryPanel,
       },
     ],
   },

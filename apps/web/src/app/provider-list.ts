@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import { client } from '../../app/client';
+import { client } from './client';
 
 export const providerList = queryOptions({
   queryKey: ['providers', 'list'],

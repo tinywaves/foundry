@@ -14,6 +14,7 @@ import {
   language,
   monospaceFont,
   settingKey,
+  sitesModel,
   timeFormat,
   timeZone,
   toggleSidebarShortcut,
@@ -113,6 +114,14 @@ it('discovers commands offline and reports an unavailable server', async (contex
     expect.objectContaining({ properties: {
       key: { const: toggleSidebarShortcut },
       value: shortcut,
+    } }),
+  ]) });
+  const modelValue = expect.objectContaining({ pattern: expect.any(String), default: 'none' });
+  expect(manifest).toMatchObject({ settings: { [sitesModel]: { source: 'provider-models', defaultValue: 'none' } } });
+  expect(schema).toMatchObject({ oneOf: expect.arrayContaining([
+    expect.objectContaining({ properties: {
+      key: { const: sitesModel },
+      value: modelValue,
     } }),
   ]) });
   const durations = ['3', '5', '10', 'manual'];
@@ -283,4 +292,23 @@ it('lists fonts and rejects an unavailable font', async (context) => {
   await expect(cli('settings', 'set', monospaceFont, 'Missing Foundry Test Font', '--json'))
     .rejects
     .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
+}, cliTimeout);
+
+it('sets and clears the Sites model through the settings commands', async (context) => {
+  const { cli, options } = await openCli(context);
+  const file = path.join(options.root, 'provider.json');
+  writeFileSync(file, JSON.stringify({
+    name: 'Local',
+    protocol: 'ollama',
+    baseUrl: 'http://localhost:11434',
+    models: [{ modelId: 'local:latest' }],
+  }));
+  const { data: { id } } = await cli('providers', 'add', '--file', file, '--json') as { data: { id: string } };
+  const value = `${id}:local:latest`;
+  await expect(cli('settings', 'set', sitesModel, 'local:latest', '--json'))
+    .rejects
+    .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
+  expect(await cli('settings', 'set', sitesModel, value, '--json')).toMatchObject({ data: { value } });
+  expect(await cli('settings', 'get', sitesModel, '--json')).toMatchObject({ data: { value } });
+  expect(await cli('settings', 'reset', sitesModel, '--json')).toMatchObject({ data: { value: 'none', updatedAt: null } });
 }, cliTimeout);

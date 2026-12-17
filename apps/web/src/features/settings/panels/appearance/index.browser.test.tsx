@@ -99,3 +99,18 @@ it('keeps System available when font discovery fails or returns no fonts', async
   await expect.element(page.getByRole('option', { name: 'System' })).toBeVisible();
   expect(page.getByRole('option').all()).toHaveLength(1);
 });
+
+it.each([320, 390])('fits the three theme cards in one row at %ipx', async (width) => {
+  await page.viewport(width, 720);
+  mockSettings();
+  await mount(appearance);
+  const group = page.getByRole('radiogroup');
+  await expect.element(group).toBeVisible();
+  const [light, dark, system] = Array.from(group.element().children, (card) => card.getBoundingClientRect());
+  expect(dark.top).toBe(light.top);
+  expect(system.top).toBe(light.top);
+  expect(system.width).toBeCloseTo(light.width, 0);
+  expect(system.right).toBeCloseTo(group.element().getBoundingClientRect().right, 0);
+  await group.getByText('Dark', { exact: true }).click();
+  await expect.element(group.getByRole('checkbox', { name: 'Dark' })).toBeChecked();
+});

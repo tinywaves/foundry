@@ -219,14 +219,13 @@ it('localizes search, panels and the shell on live changes without a reload', as
   await expect.element(page.getByText('Local Server', { exact: true })).toBeVisible();
 });
 
-it('opens keyboard shortcuts from the Japanese settings tabs on narrow screens', async () => {
+it('opens keyboard shortcuts from the Japanese settings menu on narrow screens', async () => {
   await page.viewport(320, 720);
   vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: language, value: 'ja', updatedAt: 1 }]);
   await mount(path);
-  const nav = page.getByRole('navigation', { name: ja.settings.sections });
-  await expect.element(nav).toBeVisible();
+  await page.getByRole('button', { name: ja.settings.sections }).click();
   const { shortcuts } = ja.settings;
-  await nav.getByRole('button', { name: shortcuts.title }).click();
+  await page.getByRole('menuitem', { name: shortcuts.title }).click();
   await expect.element(page.getByRole('textbox', { name: shortcuts.toggleSidebar.inputLabel })).toBeVisible();
 });
 

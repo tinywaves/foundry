@@ -9,6 +9,12 @@ export const zhHans: Messages = {
   settings: {
     title: '设置',
     workspace: '工作区',
+    features: '功能',
+    library: {
+      summary: '设置资料库偏好。',
+      model: '默认 AI 模型',
+      description: '选择处理站点 AI 请求的提供商和模型。',
+    },
     sections: '设置分区',
     loading: '正在加载设置…',
     loadError: '无法加载设置。',
@@ -143,6 +149,14 @@ export const zhHans: Messages = {
     test: '这是一条测试通知。',
     private: '你有一条新通知。',
     desktopEnabled: '已开启桌面通知。',
+  },
+  modelSelector: {
+    select: '选择模型',
+    clear: '清除选择',
+    back: '返回提供商列表',
+    unavailable: '不可用',
+    noProviders: '请先在“智能体”中添加或启用提供商，再选择模型。',
+    noModels: '此提供商暂无可用模型。',
   },
   providers: {
     add: '添加提供商',

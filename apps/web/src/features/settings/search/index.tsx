@@ -78,7 +78,6 @@ export function SettingsSearchInput({ search }: { search: SettingsSearch }) {
       label={t('settings.search.label')}
       isLabelHidden
       placeholder={t('settings.search.label')}
-      size="sm"
       width="100%"
       hasClear
       startIcon={SearchIcon}

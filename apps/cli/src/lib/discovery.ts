@@ -27,6 +27,16 @@ export const manifest = {
   output: 'Pass --json to ping, open, pick, providers, server and settings commands. Success returns {data}. Failure returns {error: {code, message}} and exits nonzero.',
 };
 
+function valueSchema(definition: typeof definitions[keyof typeof definitions]) {
+  if ('choices' in definition) {
+    return { enum: definition.choices };
+  }
+  if ('pattern' in definition) {
+    return { pattern: definition.pattern, description: definition.description };
+  }
+  return { minLength: 1, description: 'Use system or a family from foundry settings fonts.' };
+}
+
 export function settingSchema() {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -39,17 +49,7 @@ export function settingSchema() {
         key: { const: key },
         value: {
           type: 'string',
-          ...('choices' in definitions[key]
-            ? { enum: definitions[key].choices }
-            : ('source' in definitions[key]
-                ? {
-                    minLength: 1,
-                    description: 'Use system or a family from foundry settings fonts.',
-                  }
-                : {
-                    pattern: definitions[key].pattern,
-                    description: definitions[key].description,
-                  })),
+          ...valueSchema(definitions[key]),
           default: definitions[key].defaultValue,
         },
       },

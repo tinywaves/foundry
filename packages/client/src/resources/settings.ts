@@ -1,4 +1,4 @@
-import { fontsResponse, settingsPath, settingsResponse, settingResponse } from '@foundry/contracts';
+import { fontsResponse, settingsPath, settingsResponse, settingResponse, sitesModel } from '@foundry/contracts';
 import type { SettingChange, SettingKey } from '@foundry/contracts';
 import type { Transport } from '../transport';
 
@@ -21,6 +21,7 @@ export function settingsClient(request: Transport) {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ value }),
+          ...(key === sitesModel && { signal: AbortSignal.timeout(20_000) }),
         },
       ));
     },

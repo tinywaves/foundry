@@ -115,6 +115,17 @@ pnpm dev:cli settings set workspace.language-region.region.time-format 'DD/MM/YY
 pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
 ```
 
+## Sites model
+
+Use `providers list` to find an enabled provider and `providers models <id>`
+to get its model IDs. Replace the placeholders with those IDs.
+
+```sh
+pnpm dev:cli settings set features.library.sites.model '<provider-id>:<model-id>' --json
+pnpm dev:cli settings get features.library.sites.model --json
+pnpm dev:cli settings reset features.library.sites.model --json
+```
+
 ## Providers
 
 `providers list` prints only IDs and names in both output formats, omitting

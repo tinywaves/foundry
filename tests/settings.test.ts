@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import {
   settingsPath,
+  sitesModel,
+  providerInput,
   toggleSidebarShortcut,
   colorTheme,
   monospaceFont,
@@ -38,6 +40,7 @@ it('validates settings and publishes only committed changes', async ({ onTestFin
     { key: language, value: 'system', updatedAt: null },
     { key: timeZone, value: 'system', updatedAt: null },
     { key: timeFormat, value: 'YYYY-MM-DD HH:mm:ss', updatedAt: null },
+    { key: sitesModel, value: 'none', updatedAt: null },
   ]);
   const url = `${settingsPath}/${colorTheme}`;
   const put = { method: 'PUT', body: JSON.stringify({ value: 'dark' }) };
@@ -173,4 +176,46 @@ it('validates sidebar shortcuts and publishes changes for disable and reset', as
   expect(await reset.json()).toEqual({ key, value: 'mod+b', updatedAt: null });
   expect(changed).toHaveBeenCalledTimes(4);
   expect(changed).toHaveBeenLastCalledWith({ type: 'settings.changed', key });
+});
+
+it('saves a single provider and model pair and preserves unavailable selections', async ({ onTestFinished }) => {
+  const { app, core, close } = await openTestApp();
+  onTestFinished(close);
+  const { id } = core.providers.create(providerInput.parse({
+    name: 'Local',
+    protocol: 'ollama',
+    baseUrl: 'http://localhost:11434',
+    models: [{ modelId: 'demo:latest' }],
+  }));
+  const url = `${settingsPath}/${sitesModel}`;
+  const put = (value: string) => app.request(url, { method: 'PUT', body: JSON.stringify({ value }) });
+  const remote = vi.fn(() => Promise.resolve(Response.json({ models: [{ model: 'remote' }] })));
+  vi.stubGlobal('fetch', remote);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const changed = vi.fn();
+  core.subscribe(changed);
+  for (const value of ['demo', 'unknown:demo', id, `${id}:`, `${id}: demo`, `${id} demo`]) {
+    await expect(put(value)).resolves.toMatchObject({ status: 400 });
+  }
+  expect(changed).not.toHaveBeenCalled();
+  const value = `${id}:demo:latest`;
+  const saved = await put(value);
+  expect(await saved.json()).toMatchObject({ value });
+  await put(value);
+  expect(remote).not.toHaveBeenCalled();
+  expect(changed).toHaveBeenCalledExactlyOnceWith({ type: 'settings.changed', key: sitesModel });
+  await expect(put(`${id}:missing`)).resolves.toMatchObject({ status: 400 });
+  await core.providers.models(id);
+  remote.mockClear();
+  await expect(put(`${id}:remote`)).resolves.toMatchObject({ status: 200 });
+  expect(remote).not.toHaveBeenCalled();
+  core.providers.setEnabled(id, false);
+  await expect(put(value)).resolves.toMatchObject({ status: 400 });
+  core.providers.delete(id);
+  await expect(put(value)).resolves.toMatchObject({ status: 400 });
+  expect(core.settings.get(sitesModel).value).toBe(`${id}:remote`);
+  const reset = await app.request(url, { method: 'DELETE' });
+  expect(await reset.json()).toEqual({ key: sitesModel, value: 'none', updatedAt: null });
 });

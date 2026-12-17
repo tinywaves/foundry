@@ -63,6 +63,35 @@ export function createProvidersService(
     publish({ type: 'providers.changed', id });
     return describe(row);
   }
+  // Reuse only the latest picker result for validation. Explicit discovery always refreshes it.
+  let recent: { id: string; updatedAt: number; expiresAt: number; ids: Set<string> } | undefined;
+  async function discover(row: ProviderRow) {
+    const result = await availableModels(row, vault.read(row));
+    recent = {
+      id: row.id,
+      updatedAt: row.updatedAt,
+      expiresAt: Date.now() + 60_000,
+      ids: new Set(result.models.map(({ modelId }) => modelId)),
+    };
+    return result;
+  }
+  async function hasModel(id: string, modelId: string) {
+    const row = repository.get(id);
+    if (!row?.enabled) {
+      return false;
+    }
+    if (row.models.some((model) => model.modelId === modelId)) {
+      return true;
+    }
+    if (recent?.id === id && recent.updatedAt === row.updatedAt && recent.expiresAt > Date.now()
+      && recent.ids.has(modelId)) {
+      return true;
+    }
+    const { models } = await discover(row);
+    const current = repository.get(id);
+    return Boolean(current?.enabled && current.updatedAt === row.updatedAt
+      && models.some((model) => model.modelId === modelId));
+  }
   return {
     list: () => repository.list(),
     get(id: string) {
@@ -96,7 +125,8 @@ export function createProvidersService(
       if (!row.enabled) {
         throw new ServiceError('PROVIDER_DISABLED', 'Provider is disabled', 409);
       }
-      return availableModels(row, vault.read(row));
+      return discover(row);
     },
+    hasModel,
   };
 }

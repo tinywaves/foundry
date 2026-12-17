@@ -13,6 +13,7 @@ import {
   PaintBrushIcon,
   LanguageIcon,
 } from '@heroicons/react/24/outline';
+import { BoxesIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { definitions, language } from '@foundry/contracts';
@@ -74,6 +75,12 @@ const SEARCHABLE_SETTINGS = [
     description: 'settings.region.timeFormat.description',
     panel: 'language',
     icon: ClockIcon,
+  },
+  {
+    title: 'settings.library.model',
+    description: 'settings.library.description',
+    panel: 'library',
+    icon: BoxesIcon,
   },
 ] as const;
 export type SearchableSetting = typeof SEARCHABLE_SETTINGS[number];

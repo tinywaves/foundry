@@ -68,6 +68,22 @@ scroll area with 16px padding. Pass `toolbar={{ left, right }}` to reserve a
 48px row above the content. Both slots are optional. Omit `toolbar` to start
 the content at the top, as Sites does.
 
+## Library settings
+
+Open **Settings → Features → [Library](http://127.0.0.1:5173/settings/features/library)**.
+The panel loads models from all enabled providers in parallel so **Sites**
+can show the saved model name before you open **Default AI model**.
+Selecting a provider displays its cached models on the right and refreshes
+them in the background. Use the refresh icon next to **Models** to reload
+the current provider’s list. On narrow screens, the model list replaces
+the provider list. Use the back arrow to return. Choosing a model saves both
+IDs together. Escape dismisses the picker without changing the selection.
+
+Reopen the picker to change the selection, or use the **×** button in the
+field to clear it. If discovery fails, saved custom models remain
+available. If a provider is disabled or deleted, the selection stays saved
+and shows **Unavailable** until you change it or the provider is enabled again.
+
 ## Local Server
 
 Choose **Local Server** next to **Settings**. Hover over the status dot
@@ -94,6 +110,7 @@ run [`foundry server logs`](../cli/README.md#commands).
 Open [Appearance](http://127.0.0.1:5173/settings/workspace/appearance) in
 development. Each settings panel has a bookmarkable `/settings/:module/:panel`
 URL. React Router keeps the active panel in sync with browser history.
+On narrow screens, use the menu next to the search field to switch panels.
 
 - **Color theme** follows your operating system or uses a fixed light or dark theme.
 - **Interface font** controls menus, labels, headings, and other UI text.
@@ -223,6 +240,7 @@ in the selected zone.
 | --- | --- |
 | Change the app shell or routes | [Shell](src/components/shell/), [app](src/app/app.tsx), [paths](src/app/paths.ts) and [Web routes](../server/src/routes/web.ts) |
 | Change an Agents page | [Agents](src/features/agents/), including [Providers](src/features/agents/providers.tsx) |
+| Change model selection | [Model selector](src/components/model-selector/), [shared provider query](src/app/provider-list.ts) and [Library settings](src/features/settings/panels/library/) |
 | Change a Library page | [Library](src/features/library/), including [Sites](src/features/library/sites.tsx) |
 | Change the sidebar footer or Local Server panel | [Footer](src/components/shell/navigation/footer/index.tsx) and [Local Server](src/components/shell/navigation/footer/local-server/) |
 | Change the settings layout or navigation | [Dialog](src/features/settings/dialog/index.tsx), [side navigation](src/features/settings/dialog/side-nav.tsx), [content pane](src/features/settings/dialog/content-pane.tsx) and [narrow layout](src/features/settings/dialog/narrow-shell.tsx) |

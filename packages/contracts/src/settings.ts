@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { providerId } from './providers';
 
 export const settingsPath = '/api/v1/settings';
 export const colorTheme = 'workspace.appearance.default.color-theme';
@@ -15,6 +16,7 @@ export const toggleSidebarShortcut = 'workspace.keyboard-shortcuts.default.toggl
 export const language = 'workspace.language-region.language.language';
 export const timeZone = 'workspace.language-region.region.time-zone';
 export const timeFormat = 'workspace.language-region.region.time-format';
+export const sitesModel = 'features.library.sites.model';
 export const settingKey = z.enum([
   colorTheme,
   interfaceFont,
@@ -30,6 +32,7 @@ export const settingKey = z.enum([
   language,
   timeZone,
   timeFormat,
+  sitesModel,
 ]);
 export type SettingKey = z.infer<typeof settingKey>;
 
@@ -40,6 +43,22 @@ const shortcutSetting = {
   description: 'Use off or mod+ with optional alt+ then shift+ and a non-reserved letter, digit, comma, period or slash.',
 } as const;
 const fontSetting = { source: 'fonts', defaultValue: 'system' } as const;
+const modelPattern = /^(?:none|[\da-fA-F-]{36}:\S(?:[\s\S]*\S)?)$/;
+const modelSetting = {
+  source: 'provider-models',
+  defaultValue: 'none',
+  pattern: modelPattern.source,
+  description: 'Use none or <provider-id>:<model-id> from foundry providers list and foundry providers models <id>.',
+} as const;
+
+export function parseModelSelection(value: string) {
+  if (value === modelSetting.defaultValue) {
+    return null;
+  }
+  const separator = value.indexOf(':');
+  return { providerId: value.slice(0, separator), modelId: value.slice(separator + 1) };
+}
+
 const enabled = { choices: ['on', 'off'], defaultValue: 'on' } as const;
 const disabled = { ...enabled, defaultValue: 'off' } as const;
 export const definitions = {
@@ -82,8 +101,9 @@ export const definitions = {
     ],
     defaultValue: 'YYYY-MM-DD HH:mm:ss',
   },
+  [sitesModel]: modelSetting,
 } as const satisfies Record<SettingKey, { defaultValue: string } & (
-  typeof fontSetting | typeof shortcutSetting | { choices: readonly string[] }
+  typeof fontSetting | typeof modelSetting | typeof shortcutSetting | { choices: readonly string[] }
 )>;
 
 const fontFamily = z.string()
@@ -99,6 +119,10 @@ export function settingAddress(key: SettingKey) {
 export const settingValue = z.strictObject({ value: z.string() });
 export const settingChange = z.strictObject({ key: settingKey, value: z.string() }).refine(
   ({ key, value }) => {
+    if (key === sitesModel) {
+      const selection = parseModelSelection(value);
+      return !selection || (modelPattern.test(value) && providerId.safeParse(selection.providerId).success);
+    }
     const definition = definitions[key];
     if ('pattern' in definition) {
       return shortcutPattern.test(value);

@@ -62,7 +62,6 @@ export function AppearancePanel() {
       <Selector
         label={label}
         isLabelHidden
-        size="sm"
         width={192}
         value={selected}
         renderOption={renderFont}

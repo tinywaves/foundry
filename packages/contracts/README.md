@@ -62,6 +62,17 @@ or a validation `pattern`. For `source: 'fonts'`, use `client.settings.fonts()` 
 `foundry settings fonts` to list installed families.
 Agents can discover the same catalog with `pnpm dev:cli --llms`.
 
+## Sites model
+
+`features.library.sites.model` defaults to `none`. A selection is a single
+string containing the provider UUID, a colon, and the full model ID. Split
+only at the first colon. A model ID can contain additional colons.
+
+For `source: 'provider-models'`, use `client.providers.list()` and
+`client.providers.models(id)`. Writes require an enabled provider and one
+of its custom or discovered models. Reads preserve the saved value even
+when the provider is unavailable.
+
 ## Notification settings
 
 | Key | Accepted values | Default |

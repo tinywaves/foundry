@@ -18,7 +18,7 @@ it('navigates between panels by URL and restores the previous panel on back', as
   expect(router.state.location.pathname).toBe('/');
 });
 
-it('searches across panels and returns to the tabs on narrow screens', async () => {
+it('searches across panels and switches sections from the narrow settings menu', async () => {
   await page.viewport(375, 750);
   mockSettings();
   const router = await mount('/settings/workspace/language');
@@ -34,6 +34,16 @@ it('searches across panels and returns to the tabs on narrow screens', async () 
   await expect.element(page.getByRole('textbox', { name: 'Toggle sidebar shortcut' })).toBeVisible();
   expect(router.state.location.pathname).toBe('/settings/workspace/shortcuts');
   await expect.element(search).toHaveValue('');
-  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  const trigger = page.getByRole('button', { name: 'Settings sections' });
+  expect(trigger.element().getBoundingClientRect().right).toBeLessThan(search.element().getBoundingClientRect().left);
+  await trigger.click();
+  const menu = page.getByRole('menu');
+  await expect.element(menu.getByRole('menuitem', { name: 'Keyboard shortcuts' })).toHaveAttribute('aria-current', 'page');
+  await expect.element(menu.getByRole('menuitem', { name: 'Library' })).toBeVisible();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(trigger).toHaveFocus();
+  await trigger.click();
+  await menu.getByRole('menuitem', { name: 'Appearance' }).click();
+  await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
 });

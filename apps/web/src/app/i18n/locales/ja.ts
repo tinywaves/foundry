@@ -9,6 +9,12 @@ export const ja: Messages = {
   settings: {
     title: '設定',
     workspace: 'ワークスペース',
+    features: '機能',
+    library: {
+      summary: 'ライブラリの設定を変更します。',
+      model: 'デフォルトの AI モデル',
+      description: 'サイトからの AI リクエストを処理するプロバイダーとモデルを選択します。',
+    },
     sections: '設定のセクション',
     loading: '設定を読み込んでいます…',
     loadError: '設定を読み込めませんでした。',
@@ -143,6 +149,14 @@ export const ja: Messages = {
     test: 'これはテスト通知です。',
     private: '新しい通知があります。',
     desktopEnabled: 'デスクトップ通知を有効にしました。',
+  },
+  modelSelector: {
+    select: 'モデルを選択',
+    clear: '選択を解除',
+    back: 'プロバイダー一覧に戻る',
+    unavailable: '使用不可',
+    noProviders: 'モデルを選択するには、「エージェント」でプロバイダーを追加するか、有効にしてください。',
+    noModels: 'このプロバイダーで利用できるモデルはありません。',
   },
   providers: {
     add: 'プロバイダーを追加',

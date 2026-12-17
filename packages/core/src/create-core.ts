@@ -17,13 +17,14 @@ export async function createCore(options: DatabaseOptions & ServerOptions) {
   const events = createEvents();
   const pick = createFilePicker();
   const key = path.join(path.dirname(options.database), 'providers.key');
+  const providers = createProvidersService(createProvidersRepository(db), key, pick, events.publish);
   return {
     ping,
     pick,
-    providers: createProvidersService(createProvidersRepository(db), key, pick, events.publish),
+    providers,
     open: createOpenService(options),
     server: createServerService(options),
-    settings: createSettingsService(createSettingsRepository(db), events.publish),
+    settings: createSettingsService(createSettingsRepository(db), events.publish, providers.hasModel),
     subscribe: events.subscribe,
     close: () => db.$client.close(),
   };

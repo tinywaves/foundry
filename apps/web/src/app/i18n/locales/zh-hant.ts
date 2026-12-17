@@ -9,6 +9,12 @@ export const zhHant: Messages = {
   settings: {
     title: '設定',
     workspace: '工作區',
+    features: '功能',
+    library: {
+      summary: '設定資料庫偏好。',
+      model: '預設 AI 模型',
+      description: '選擇處理網站 AI 請求的供應商和模型。',
+    },
     sections: '設定分區',
     loading: '正在載入設定…',
     loadError: '無法載入設定。',
@@ -143,6 +149,14 @@ export const zhHant: Messages = {
     test: '這是一則測試通知。',
     private: '你有一則新通知。',
     desktopEnabled: '已開啟桌面通知。',
+  },
+  modelSelector: {
+    select: '選擇模型',
+    clear: '清除選取項目',
+    back: '返回供應商清單',
+    unavailable: '無法使用',
+    noProviders: '請先在「智慧體」中新增或啟用供應商，再選擇模型。',
+    noModels: '此供應商目前沒有可用的模型。',
   },
   providers: {
     add: '新增供應商',

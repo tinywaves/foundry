@@ -1,6 +1,7 @@
 import {
   definitions,
   interfaceFont,
+  parseModelSelection,
   settingChange,
   settingKey,
   settingResponse,
@@ -12,6 +13,7 @@ import type { createSettingsRepository } from './repository';
 export function createSettingsService(
   repository: ReturnType<typeof createSettingsRepository>,
   publish: (event: SettingsEvent) => void,
+  hasModel: (providerId: string, modelId: string) => Promise<boolean>,
 ) {
   function get(key: SettingKey) {
     const saved = repository.get(key);
@@ -32,9 +34,16 @@ export function createSettingsService(
       const change = settingChange.parse(input);
       const definition = definitions[change.key];
       if ('source' in definition && change.value !== definition.defaultValue) {
-        const families = await listFonts();
-        if (!families.includes(change.value)) {
-          return null;
+        if (definition.source === 'provider-models') {
+          const selection = parseModelSelection(change.value);
+          if (!selection || !await hasModel(selection.providerId, selection.modelId)) {
+            return null;
+          }
+        } else {
+          const families = await listFonts();
+          if (!families.includes(change.value)) {
+            return null;
+          }
         }
       }
       const current = repository.get(change.key);

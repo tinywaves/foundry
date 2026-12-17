@@ -1,8 +1,8 @@
 // Copyright (c) Meta Platforms, Inc. and affiliates.
 // Adapted from the Astryx settings-dialog template.
 
-import { Button } from '@astryxdesign/core/Button';
 import { Divider } from '@astryxdesign/core/Divider';
+import { DropdownMenu, DropdownMenuGroup, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
@@ -10,14 +10,14 @@ import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useTranslation } from 'react-i18next';
-import { PANELS } from '../panels';
+import { PANEL_GROUPS } from '../panels';
 import type { PanelId } from '../panels';
 import { SettingsSearchInput, SettingsSearchResults } from '../search';
 import type { SettingsSearch } from '../search/use-settings-search';
 import { row } from '../shared/row.stylex';
 import { SettingsPanelBody, SettingsPanelHeading } from './content-pane';
 
-function SettingsPanelTabs({
+function SettingsPanelMenu({
   activePanel,
   onSelectPanel,
 }: {
@@ -26,26 +26,29 @@ function SettingsPanelTabs({
 }) {
   const { t } = useTranslation();
   return (
-    <HStack
-      as="nav"
-      aria-label={t('settings.sections')}
-      gap={1}
-      wrap="wrap"
-      isScrollable
-      paddingInline={3}
-      paddingBlock={2}
+    <DropdownMenu
+      button={{
+        label: t('settings.sections'),
+        icon: <Icon icon="menu" size="sm" />,
+        isIconOnly: true,
+        variant: 'ghost',
+      }}
     >
-      {PANELS.map((panel) => (
-        <Button
-          key={panel.id}
-          label={t(panel.label)}
-          icon={<Icon icon={panel.icon} size="sm" />}
-          variant={panel.id === activePanel ? 'secondary' : 'ghost'}
-          size="sm"
-          onClick={() => onSelectPanel(panel.id)}
-        />
+      {PANEL_GROUPS.map((group) => (
+        <DropdownMenuGroup key={group.id} title={t(group.label)}>
+          {group.panels.map((panel) => (
+            <DropdownMenuItem
+              key={panel.id}
+              label={t(panel.label)}
+              icon={panel.icon}
+              aria-current={panel.id === activePanel ? 'page' : undefined}
+              endContent={panel.id === activePanel && <Icon icon="check" size="sm" />}
+              onClick={() => onSelectPanel(panel.id)}
+            />
+          ))}
+        </DropdownMenuGroup>
       ))}
-    </HStack>
+    </DropdownMenu>
   );
 }
 
@@ -80,9 +83,12 @@ export function SettingsNarrowShell({
         />
       </HStack>
       <Divider />
-      <VStack paddingInline={3} paddingBlock={2}>
-        <SettingsSearchInput search={search} />
-      </VStack>
+      <HStack gap={2} align="center" paddingInline={3} paddingBlock={2}>
+        <SettingsPanelMenu activePanel={activePanel} onSelectPanel={onSelectPanel} />
+        <StackItem size="fill">
+          <SettingsSearchInput search={search} />
+        </StackItem>
+      </HStack>
       {search.isActive
         ? (
             <VStack paddingInline={3} isScrollable>
@@ -96,10 +102,6 @@ export function SettingsNarrowShell({
           )
         : (
             <>
-              <SettingsPanelTabs
-                activePanel={activePanel}
-                onSelectPanel={onSelectPanel}
-              />
               <Divider />
               <StackItem size="fill">
                 <VStack

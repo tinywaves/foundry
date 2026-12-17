@@ -90,7 +90,6 @@ export function NotificationsPanel() {
       <Selector
         label={label}
         isLabelHidden
-        size="sm"
         width={192}
         value={settings[key]}
         isDisabled={isDisabled || save.isPending}

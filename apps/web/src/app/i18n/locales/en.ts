@@ -7,6 +7,12 @@ export const en = {
   settings: {
     title: 'Settings',
     workspace: 'Workspace',
+    features: 'Features',
+    library: {
+      summary: 'Configure your library preferences.',
+      model: 'Default AI model',
+      description: 'Set which provider and model handle AI requests from Sites.',
+    },
     sections: 'Settings sections',
     loading: 'Loading settings…',
     loadError: 'Could not load settings.',
@@ -141,6 +147,14 @@ export const en = {
     test: 'This is a test notification.',
     private: 'You have a new notification.',
     desktopEnabled: 'Desktop notifications enabled.',
+  },
+  modelSelector: {
+    select: 'Select model',
+    clear: 'Clear selection',
+    back: 'Back to providers',
+    unavailable: 'Unavailable',
+    noProviders: 'Add or enable a provider in Agents to choose a model.',
+    noModels: 'This provider has no models.',
   },
   providers: {
     add: 'Add provider',

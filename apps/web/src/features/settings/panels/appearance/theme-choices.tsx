@@ -16,9 +16,20 @@ import { SunIcon, MoonIcon, ComputerDesktopIcon as DesktopIcon } from '@heroicon
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 
+const compact = '@container settings-panel (max-width: 400px)';
 const preview = stylex.create({
+  card: {
+    minWidth: 0,
+    padding: { default: null, [compact]: 'var(--spacing-1)' },
+  },
+  icon: {
+    display: { 'default': null, '@container settings-panel (max-width: 300px)': 'none' },
+  },
+  canvas: {
+    padding: { default: null, [compact]: 'var(--spacing-1)' },
+  },
   bar: {
-    height: 4,
+    height: { default: 4, [compact]: 2 },
     width: '50%',
     borderRadius: 999,
     backgroundColor: 'var(--color-border-emphasized)',
@@ -31,9 +42,11 @@ const preview = stylex.create({
     borderRadius: 'var(--radius-element)',
   },
   mutedSurface: {
+    rowGap: { default: 'var(--spacing-1-5)', [compact]: 'var(--spacing-1)' },
     backgroundColor: 'var(--color-background-muted)',
   },
   contentSurface: {
+    rowGap: { default: 'var(--spacing-1)', [compact]: 'var(--spacing-0-5)' },
     backgroundColor: 'var(--color-background-surface)',
   },
   inert: {
@@ -42,7 +55,7 @@ const preview = stylex.create({
 });
 function ThemePreviewCanvas({ mode }: { mode: 'light' | 'dark' }) {
   const canvas = (
-    <VStack padding={2} gap={1.5} height="100%" xstyle={preview.mutedSurface}>
+    <VStack padding={2} height="100%" xstyle={[preview.mutedSurface, preview.canvas]}>
       <VStack gap={1} align="center">
         <VStack xstyle={[preview.bar, preview.barWide]} />
         <VStack xstyle={preview.bar} />
@@ -50,10 +63,9 @@ function ThemePreviewCanvas({ mode }: { mode: 'light' | 'dark' }) {
       <StackItem size="fill">
         <VStack
           padding={2}
-          gap={1}
           justify="center"
           height="100%"
-          xstyle={preview.contentSurface}
+          xstyle={[preview.contentSurface, preview.canvas]}
         >
           {[0, 1, 2].map((row) => (
             <VStack key={row} xstyle={preview.bar} />
@@ -110,18 +122,23 @@ export function ThemeChoiceCards({
     <Grid
       role="radiogroup"
       aria-label={t('settings.appearance.theme.label')}
-      columns={{ minWidth: 96, max: 3 }}
+      columns={3}
       gap={2}
       maxWidth={480}
     >
       {THEME_CHOICES.map((choice) => {
         const isSelected = choice.value === value;
-        const label = t(choice.value === 'system' ? 'common.system' : `settings.appearance.theme.${choice.value}`);
+        const label = t(
+          choice.value === 'system'
+            ? 'common.system'
+            : `settings.appearance.theme.${choice.value}`,
+        );
         return (
           <SelectableCard
             key={choice.value}
             label={label}
             isSelected={isSelected}
+            xstyle={preview.card}
             padding={2}
             onChange={() => {
               if (!isSelected) {
@@ -132,7 +149,7 @@ export function ThemeChoiceCards({
             <VStack gap={1.5}>
               <ThemePreviewMock scheme={choice.value} />
               <HStack gap={1} align="center" justify="center">
-                <Icon icon={choice.icon} size="sm" color="secondary" />
+                <Icon icon={choice.icon} size="sm" color="secondary" xstyle={preview.icon} />
                 <Text
                   type="supporting"
                   weight={isSelected ? 'semibold' : undefined}

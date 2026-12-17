@@ -9,6 +9,12 @@ export const ko: Messages = {
   settings: {
     title: '설정',
     workspace: '워크스페이스',
+    features: '기능',
+    library: {
+      summary: '라이브러리 환경설정을 변경합니다.',
+      model: '기본 AI 모델',
+      description: '사이트의 AI 요청을 처리할 제공업체와 모델을 선택하세요.',
+    },
     sections: '설정 섹션',
     loading: '설정을 불러오는 중…',
     loadError: '설정을 불러오지 못했습니다.',
@@ -143,6 +149,14 @@ export const ko: Messages = {
     test: '테스트 알림입니다.',
     private: '새 알림이 있습니다.',
     desktopEnabled: '데스크톱 알림이 켜졌습니다.',
+  },
+  modelSelector: {
+    select: '모델 선택',
+    clear: '선택 해제',
+    back: '제공업체 목록으로 돌아가기',
+    unavailable: '사용 불가',
+    noProviders: '모델을 선택하려면 먼저 에이전트에서 제공업체를 추가하거나 사용 설정하세요.',
+    noModels: '이 제공업체에는 사용 가능한 모델이 없습니다.',
   },
   providers: {
     add: '제공업체 추가',

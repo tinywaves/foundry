@@ -6,7 +6,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { client } from '../../../app/client';
+import { client } from '../../../../app/client';
 import { ProviderForm } from './provider-form';
 
 export function ProviderDialog({ id, onClose }: { id?: string; onClose: () => void }) {

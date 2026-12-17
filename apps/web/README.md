@@ -239,7 +239,7 @@ in the selected zone.
 | Task | Files |
 | --- | --- |
 | Change the app shell or routes | [Shell](src/components/shell/), [app](src/app/app.tsx), [paths](src/app/paths.ts) and [Web routes](../server/src/routes/web.ts) |
-| Change an Agents page | [Agents](src/features/agents/), including [Providers](src/features/agents/providers.tsx) |
+| Change an Agents page | [Agents](src/features/agents/), including [Providers](src/features/agents/providers/) |
 | Change model selection | [Model selector](src/components/model-selector/), [shared provider query](src/app/provider-list.ts) and [Library settings](src/features/settings/panels/library/) |
 | Change a Library page | [Library](src/features/library/), including [Sites](src/features/library/sites.tsx) |
 | Change the sidebar footer or Local Server panel | [Footer](src/components/shell/navigation/footer/index.tsx) and [Local Server](src/components/shell/navigation/footer/local-server/) |

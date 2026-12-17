@@ -1,7 +1,7 @@
 import { providerPreview } from '@foundry/contracts';
 import type { ProviderPreview, ProviderModel } from '@foundry/contracts';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { client } from '../../../app/client';
+import { client } from '../../../../app/client';
 
 interface Preview {
   input: ProviderPreview;

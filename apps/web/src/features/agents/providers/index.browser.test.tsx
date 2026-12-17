@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { detectPlatform } from '@tanstack/react-hotkeys';
-import { client } from '../../app/client';
-import { mockSettings, mount } from '../settings/test-utils';
+import { client } from '../../../app/client';
+import { mockSettings, mount } from '../../settings/test-utils';
 
 const connection = {
   id: '1105eb9f-78bd-439e-b896-9adbdc936af7',

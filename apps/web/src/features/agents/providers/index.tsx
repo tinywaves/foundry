@@ -8,11 +8,11 @@ import { useQuery } from '@tanstack/react-query';
 import { BoxesIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { providerList } from '../../app/provider-list';
-import { EmptyState } from '../../components/empty-state';
-import { PageLayout } from '../../components/shell/page-layout';
-import { ProviderDialog } from './provider-dialog';
-import { ProviderRow } from './provider-row';
+import { providerList } from '../../../app/provider-list';
+import { EmptyState } from '../../../components/empty-state';
+import { PageLayout } from '../../../components/shell/page-layout';
+import { ProviderDialog } from './dialog';
+import { ProviderRow } from './row';
 
 export function ProvidersPage() {
   const { t } = useTranslation();

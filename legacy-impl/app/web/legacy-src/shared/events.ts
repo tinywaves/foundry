@@ -1,7 +1,5 @@
 export const FOUNDRY_EVENT_VERSION = 1 as const;
 
-export const PROVIDERS_CHANGED_EVENT = 'providers.changed';
-
 export interface FoundryEvent<TData = unknown> {
   version: typeof FOUNDRY_EVENT_VERSION;
   id: string;

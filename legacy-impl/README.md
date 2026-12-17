@@ -40,7 +40,7 @@ assignment. `foundry agents skills batch bring-in/delete/assign/unassign`
 applies those operations to multiple entries or skill-agent pairs.
 These commands share the Web UI's services, validation, and storage transactions.
 
-The server also exposes Provider and encrypted backup APIs.
+The server also exposes encrypted backup APIs.
 
 ## Requirements and startup
 
@@ -176,7 +176,7 @@ rules.
 
 The [backup API](docs/data-export.md) exports and restores Instructions, complete
 Skill trees, and Agent profiles. Imports replace the supported local files.
-Providers, external agent documents, and Skill links are outside the archive.
+External agent documents and Skill links are outside the archive.
 A separate confirmation applies imported Agent configuration or clears saved
 assignments while preserving external files and links.
 
@@ -214,7 +214,6 @@ verify the affected behavior in a browser as well as running static checks.
 
 Runtime data lives in `<home>/.foundry`, outside the repository and `dist`:
 
-- `providers.json`: retained provider records
 - `instructions/`: one Markdown instruction file per record
 - `agents/<agent-id>.json`: one JSON profile per agent, including `instructions`
   and persisted `skills.skillNames` capability state

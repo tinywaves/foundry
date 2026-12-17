@@ -1,6 +1,6 @@
 import type { ReactNode, CSSProperties } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { NavLink, Navigate, Outlet, createHashRouter, useLocation, useMatches, useNavigate, RouterProvider } from 'react-router-dom';
+import { NavLink, Outlet, createHashRouter, useLocation, useMatches, useNavigate, RouterProvider } from 'react-router-dom';
 import { ArrowLeft, PanelLeft, Layers } from 'lucide-react';
 import { ThemeProvider } from 'next-themes';
 import { Button } from './components/ui/button';
@@ -13,12 +13,9 @@ import { I18nProvider, useI18n } from './i18n';
 import type { TranslationKey } from './i18n';
 import { FoundryEventsProvider } from './lib/foundry-events';
 import { queryClient } from './lib/query-client';
-import ProvidersPage from './features/providers/provider-page';
-import ProviderFormPage from './features/providers/provider-form';
-import { ProvidersRealtimeBridge } from './features/providers/realtime';
 
 const navigation = [
-  { id: 'providers', href: '/providers', icon: Layers, key: 'navigation.providers' },
+  { id: 'main', href: '/', icon: Layers, key: 'navigation.main' },
 ] as const;
 
 function isRouteHandle(value: unknown): value is { titleKey: TranslationKey; descriptionKey?: TranslationKey } {
@@ -136,32 +133,18 @@ const router = createHashRouter([
     element: <RootLayout />,
     children: [
       {
-        index: true,
-        element: <Navigate to="/providers" replace />,
-      },
-      {
         element: <SidebarLayout />,
         children: [
           {
-            path: 'providers',
-            element: <ProvidersPage />,
-            handle: routeHandle('navigation.providers', 'navigation.providersDescription'),
+            index: true,
+            element: null,
+            handle: routeHandle('navigation.main'),
           },
         ],
       },
       {
         element: <StandaloneLayout />,
         children: [
-          {
-            path: 'providers/new',
-            element: <ProviderFormPage />,
-            handle: routeHandle('navigation.newProvider', 'providers.formDescription'),
-          },
-          {
-            path: 'providers/:providerId',
-            element: <ProviderFormPage />,
-            handle: routeHandle('navigation.editProvider', 'providers.formDescription'),
-          },
           {
             path: '*',
             element: <NotFoundPage />,
@@ -181,7 +164,6 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <FoundryEventsProvider>
         <TitlebarActionsProvider>
-          <ProvidersRealtimeBridge />
           <AppTheme>
             <TooltipProvider>
               <I18nProvider>

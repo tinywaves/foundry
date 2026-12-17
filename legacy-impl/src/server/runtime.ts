@@ -2,7 +2,6 @@ import { DataExportService } from '../features/data-export/service';
 import { DataImportService } from '../features/data-import/service';
 import { AgentsService } from '../features/agents/service';
 import { InstructionsService } from '../features/instructions/service';
-import { ProviderService } from '../features/providers/service';
 import { SkillsService } from '../features/skills/service';
 import { FoundryEventHub } from '../events/hub';
 import type { FoundryStorage } from '../storage/index';
@@ -15,7 +14,6 @@ export interface FoundryFeatureServices {
   dataExportService: DataExportService;
   dataImportService: DataImportService;
   instructionsService: InstructionsService;
-  providerService: ProviderService;
   skillsService: SkillsService;
   filePickerService: FilePickerService;
   openPathService: OpenPathService;
@@ -32,7 +30,6 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
   const dataImportService = new DataImportService(storage);
   const instructionsService = new InstructionsService(storage);
   const agentsService = new AgentsService(storage, instructionsService);
-  const providerService = new ProviderService(storage);
   const skillsService = new SkillsService(storage);
   const filePickerService = new FilePickerService();
   const openPathService = new OpenPathService();
@@ -41,7 +38,6 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
     dataExportService,
     dataImportService,
     instructionsService,
-    providerService,
     skillsService,
     filePickerService,
     openPathService,
@@ -53,7 +49,6 @@ export function createServerRuntime(storage: FoundryStorage): ServerRuntime {
       dataExportService,
       dataImportService,
       instructionsService,
-      providerService,
       skillsService,
       filePickerService,
       openPathService,

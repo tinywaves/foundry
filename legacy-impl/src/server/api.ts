@@ -5,9 +5,6 @@ import { AgentsService } from '../features/agents/service';
 import { createInstructionRoutes } from '../features/instructions/routes';
 import { InstructionsService } from '../features/instructions/service';
 import type { FoundryEventHub } from '../events/hub';
-import { PROVIDERS_CHANGED_EVENT } from '../features/providers/events';
-import { createProviderRoutes } from '../features/providers/routes';
-import { ProviderService } from '../features/providers/service';
 import { createSkillRoutes } from '../features/skills/routes';
 import { SkillsService } from '../features/skills/service';
 import { createEventRoutes } from '../events/routes';
@@ -26,7 +23,6 @@ export interface ApiAppOptions {
   dataExportService?: DataExportService;
   dataImportService?: DataImportService;
   instructionsService?: InstructionsService;
-  providerService?: ProviderService;
   skillsService?: SkillsService;
   openPathService?: OpenPathService;
   eventHub?: FoundryEventHub;
@@ -39,8 +35,6 @@ export function isApiPath(path: string): boolean {
 
 export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {}): Hono {
   const app = new Hono();
-  const providerService = options.providerService
-    ?? new ProviderService(storage);
   const instructionsService = options.instructionsService
     ?? new InstructionsService(storage);
   const agentsService = options.agentsService
@@ -83,12 +77,6 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
   app.route(
     '/api/instructions',
     createInstructionRoutes(instructionsService),
-  );
-  app.route(
-    '/api/providers',
-    createProviderRoutes(providerService, () => {
-      options.eventHub?.publish(PROVIDERS_CHANGED_EVENT, {});
-    }),
   );
   app.notFound((c) => {
     if (!isApiPath(c.req.path)) {

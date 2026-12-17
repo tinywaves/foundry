@@ -9,7 +9,6 @@ import yauzl from 'yauzl';
 import { decryptExportFile } from '../src/lib/backup/crypto';
 import { AgentsService } from '../src/features/agents/service';
 import { InstructionsService } from '../src/features/instructions/service';
-import { ProviderRepository } from '../src/features/providers/repository';
 import { DATA_BACKUP_FORMAT, DATA_BACKUP_VERSION } from '@dhzh/foundry-shared';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
@@ -18,13 +17,8 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-data-export-test-'));
   const storage = openFoundryStorage(path.join(directory, 'storage'));
   try {
-    new ProviderRepository(storage).save({
-      name: 'Excluded provider',
-      protocol: 'openai-responses',
-      baseURL: 'https://api.example.com/v1',
-      apiKey: 'excluded-provider-secret',
-      customModels: [],
-    });
+    const excluded = path.join(storage.path, 'private.json');
+    await writeFile(excluded, 'excluded-secret');
     const instructions = new InstructionsService(storage);
     const instruction = instructions.create({
       name: 'Exported instruction',
@@ -78,10 +72,10 @@ it('downloads an authenticated encrypted backup of the data implemented in the c
       expect(files[file.path].byteLength).toBe(file.bytes);
       expect(createHash('sha256').update(files[file.path]).digest('hex')).toBe(file.sha256);
     }
-    expect(Buffer.concat(Object.values(files)).includes(Buffer.from('excluded-provider-secret'))).toBe(false);
+    expect(Buffer.concat(Object.values(files)).includes(Buffer.from('excluded-secret'))).toBe(false);
     expect(instructions.list()).toEqual(expectedInstructions);
     expect(storage.all('agents')).toEqual(expectedAgents);
-    expect(new ProviderRepository(storage).list()).toHaveLength(1);
+    expect(await readFile(excluded, 'utf8')).toBe('excluded-secret');
   } finally {
     storage.close();
     await rm(directory, { recursive: true, force: true });

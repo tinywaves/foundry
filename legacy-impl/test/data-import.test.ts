@@ -13,7 +13,6 @@ import { encryptExportFile } from '../src/lib/backup/crypto';
 import { AgentsService } from '../src/features/agents/service';
 import { DataImportService } from '../src/features/data-import/service';
 import { InstructionsService } from '../src/features/instructions/service';
-import { ProviderRepository } from '../src/features/providers/repository';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
 import * as storageFiles from '../src/storage/files';
@@ -117,13 +116,8 @@ it('round-trips instructions and agent assignments without rewriting external ag
         },
       });
     });
-    const provider = new ProviderRepository(target).save({
-      name: 'Retained provider',
-      protocol: 'openai-responses',
-      baseURL: 'https://api.example.com/v1',
-      apiKey: 'retained-provider-secret',
-      customModels: [],
-    });
+    const retained = path.join(target.path, 'private.json');
+    await writeFile(retained, 'retained-secret');
     const targetAgentFile = path.join(
       directory,
       'target-home',
@@ -144,10 +138,7 @@ it('round-trips instructions and agent assignments without rewriting external ag
     expect(sortById(target.all('agents'))).toEqual(sortById(expectedAgents));
     expect(await readFile(targetAgentFile, 'utf8'))
       .toBe('Existing target agent content\n');
-    expect(new ProviderRepository(target).get(provider.id)).toMatchObject({
-      id: provider.id,
-      apiKey: 'retained-provider-secret',
-    });
+    expect(await readFile(retained, 'utf8')).toBe('retained-secret');
 
     const reopened = openFoundryStorage(target.path);
     try {

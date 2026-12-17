@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { expect, it } from 'vitest';
-import { ProviderRepository } from '../src/features/providers/repository';
+import { defaultAgentRecord } from '../src/features/agents/repository';
 import { openFoundryStorage } from '../src/storage/index';
 
 it('starts with default JSON data without importing old files', async () => {
@@ -17,10 +17,7 @@ it('starts with default JSON data without importing old files', async () => {
     const sqlitePath = path.join(directory, 'foundry.sqlite');
     await writeFile(sqlitePath, 'old SQLite data is not opened');
     const storage = openFoundryStorage(directory);
-    expect(storage.all('providers')).toEqual([]);
-    const providerData = JSON.parse(await readFile(path.join(directory, 'providers.json'), 'utf8'));
-    expect(providerData).toEqual([]);
-    expect(existsSync(path.join(directory, 'providers'))).toBe(false);
+    expect(storage.all('agents')).toEqual([]);
     expect(existsSync(path.join(directory, 'manifest.json'))).toBe(false);
     expect(await readFile(sqlitePath, 'utf8')).toBe('old SQLite data is not opened');
     storage.close();
@@ -33,15 +30,16 @@ it('reads external file changes on the next lookup without reopening storage', a
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-direct-'));
   const storage = openFoundryStorage(directory);
   try {
-    const providers = new ProviderRepository(storage);
-    const saved = providers.save({ name: 'Before', protocol: 'openai-responses', baseURL: 'https://example.test/v1', apiKey: '', customModels: [] });
-    const filename = path.join(directory, 'providers.json');
-    await writeFile(filename, JSON.stringify([{ ...saved, name: 'After' }]));
-    expect(providers.get(saved.id)?.name).toBe('After');
-    expect(providers.list()[0].name).toBe('After');
-    await writeFile(filename, '[]');
-    expect(providers.get(saved.id)).toBeNull();
-    expect(providers.list()).toEqual([]);
+    const record = defaultAgentRecord('chatgpt');
+    storage.transaction(() => storage.put('agents', record));
+    const filename = path.join(directory, 'agents', 'chatgpt.json');
+    const updated = { ...record, instructions: { ...record.instructions, enabled: true } };
+    await writeFile(filename, JSON.stringify(updated));
+    expect(storage.get('agents', record.id)).toEqual(updated);
+    expect(storage.all('agents')).toEqual([updated]);
+    await rm(filename);
+    expect(storage.get('agents', record.id)).toBeUndefined();
+    expect(storage.all('agents')).toEqual([]);
     expect(existsSync(path.join(directory, 'manifest.json'))).toBe(false);
   } finally {
     storage.close();
@@ -55,19 +53,17 @@ it('keeps separate handles consistent and rolls back a failed transaction', asyn
   const other = openFoundryStorage(storage.path);
   try {
     expect(existsSync(path.join(directory, 'foundry.sqlite'))).toBe(false);
-    const firstProviders = new ProviderRepository(storage);
-    const otherProviders = new ProviderRepository(other);
-    const input = { name: 'First', protocol: 'openai-responses' as const, baseURL: 'https://example.test/v1', apiKey: '', customModels: [] };
-    const first = firstProviders.save(input);
-    otherProviders.save({ ...input, name: 'Second' });
-    expect(firstProviders.list()).toHaveLength(2);
+    const first = defaultAgentRecord('chatgpt');
+    storage.transaction(() => storage.put('agents', first));
+    other.transaction(() => other.put('agents', defaultAgentRecord('claude')));
+    expect(storage.all('agents')).toHaveLength(2);
     expect(() => storage.transaction(() => {
-      firstProviders.save({ ...input, name: 'Rolled back' }, first.id);
+      storage.remove('agents', first.id);
       throw new Error('abort');
     })).toThrow('abort');
-    expect(otherProviders.get(first.id)?.name).toBe('First');
-    const providersStat = await stat(path.join(directory, 'providers.json'));
-    expect(providersStat.mode & 0o777).toBe(0o600);
+    expect(other.get('agents', first.id)).toEqual(first);
+    const file = await stat(path.join(directory, 'agents', 'chatgpt.json'));
+    expect(file.mode & 0o777).toBe(0o600);
   } finally {
     storage.close();
     other.close();
@@ -75,69 +71,6 @@ it('keeps separate handles consistent and rolls back a failed transaction', asyn
   }
 });
 
-it.each([false, true])('migrates legacy provider files after recovering prior writes (interrupted: %s)', async (interrupted) => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-provider-migration-'));
-  const storage = openFoundryStorage(directory);
-  const repository = new ProviderRepository(storage);
-  const input = { name: 'Legacy', protocol: 'openai-responses' as const, baseURL: 'https://example.test/v1', apiKey: 'legacy-secret', customModels: [{ id: 'model', displayName: null }] };
-  const saved = repository.save(input);
-  const deleted = repository.save({ ...input, name: 'Deleted' });
-  repository.setStatus(deleted.id, 'deleted');
-  const legacyRecords = storage.all('providers').map(({ avatar: _avatar, ...record }) => record);
-  storage.close();
-  try {
-    await rm(path.join(directory, 'providers.json'));
-    await mkdir(path.join(directory, 'providers'));
-    for (const record of legacyRecords) {
-      const file = path.join('providers', `${createHash('sha256').update(record.id).digest('hex')}.json`);
-      await writeFile(path.join(directory, file), JSON.stringify(record));
-      if (interrupted && record.id === saved.id) {
-        await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({
-          changes: [{ file, value: { ...record, name: 'Recovered' } }],
-        }));
-      }
-    }
-    const reopened = openFoundryStorage(directory);
-    try {
-      const providers = new ProviderRepository(reopened);
-      expect(providers.list()).toMatchObject([{ id: saved.id, name: interrupted ? 'Recovered' : 'Legacy', avatar: null, apiKey: 'legacy-secret', customModels: input.customModels }]);
-      expect(reopened.all('providers')).toHaveLength(2);
-      const providerData = JSON.parse(await readFile(path.join(directory, 'providers.json'), 'utf8'));
-      expect(providerData).toEqual(reopened.all('providers'));
-      expect(existsSync(path.join(directory, 'providers'))).toBe(false);
-      expect(existsSync(path.join(directory, '.transaction.json'))).toBe(false);
-    } finally {
-      reopened.close();
-    }
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-it('recovers an interrupted provider migration and removes the old directory', async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-provider-recovery-'));
-  const storage = openFoundryStorage(directory);
-  const repository = new ProviderRepository(storage);
-  const saved = repository.save({ name: 'Saved', protocol: 'openai-responses', baseURL: 'https://example.test/v1', apiKey: '', customModels: [] });
-  const rows = storage.all('providers');
-  storage.close();
-  try {
-    const file = path.join('providers', `${createHash('sha256').update(saved.id).digest('hex')}.json`);
-    await mkdir(path.join(directory, 'providers'));
-    await writeFile(path.join(directory, file), JSON.stringify(rows[0]));
-    // The new collection has already been written; the legacy deletion has not.
-    await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes: [
-      { file: 'providers.json', value: rows },
-      { file, value: null },
-    ] }));
-    const reopened = openFoundryStorage(directory);
-    expect(reopened.all('providers')).toEqual(rows);
-    expect(existsSync(path.join(directory, 'providers'))).toBe(false);
-    reopened.close();
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
 it.each([false, true])('recovers a dead-process lock (interrupted recovery: %s)', async (interruptedRecovery) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-lock-'));
   const storePath = directory;
@@ -152,7 +85,7 @@ it.each([false, true])('recovers a dead-process lock (interrupted recovery: %s)'
       await writeFile(path.join(recoveryPath, 'owner.json'), JSON.stringify({ pid: 2_147_483_647 }));
     }
     const reopened = openFoundryStorage(storePath);
-    expect(reopened.all('providers')).toEqual([]);
+    expect(reopened.all('agents')).toEqual([]);
     expect(existsSync(path.join(storePath, '.lock'))).toBe(false);
     reopened.close();
   } finally {
@@ -162,12 +95,13 @@ it.each([false, true])('recovers a dead-process lock (interrupted recovery: %s)'
 it('completes an interrupted committed file transaction before reads', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-recovery-'));
   const storage = openFoundryStorage(directory);
-  const provider = new ProviderRepository(storage).save({ name: 'Before', protocol: 'openai-responses', baseURL: 'https://example.test/v1', apiKey: '', customModels: [] });
+  const record = defaultAgentRecord('chatgpt');
   storage.close();
   try {
-    await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes: [{ file: 'providers.json', value: [{ ...provider, name: 'After' }] }] }));
+    const changes = [{ file: path.join('agents', 'chatgpt.json'), value: record }];
+    await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes }));
     const reopened = openFoundryStorage(directory);
-    expect(reopened.get('providers', provider.id)?.name).toBe('After');
+    expect(reopened.get('agents', record.id)).toEqual(record);
     expect(existsSync(path.join(reopened.path, '.transaction.json'))).toBe(false);
     reopened.close();
   } finally {
@@ -194,19 +128,22 @@ it('recovers committed records from a retired collection during startup', async 
     await rm(directory, { recursive: true, force: true });
   }
 });
-it('serializes competing processes without losing provider records', async () => {
+it('serializes competing processes without losing agent records', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-processes-'));
   const storePath = directory;
   const initial = openFoundryStorage(storePath);
   initial.close();
   const script = `
     import { openFoundryStorage } from './src/storage/index.ts';
-    import { ProviderRepository } from './src/features/providers/repository.ts';
+    import { defaultAgentRecord } from './src/features/agents/repository.ts';
     const storage = openFoundryStorage(process.argv[1]);
-    const repository = new ProviderRepository(storage);
+    const record = defaultAgentRecord('agent-' + process.pid);
     process.stdout.write('ready\\n');
     process.stdin.once('data', () => {
-      try { repository.save({ name: 'Concurrent provider', protocol: 'openai-responses', baseURL: 'https://example.test/v1', apiKey: '', customModels: [] }); process.stdout.write('created\\n'); }
+      try {
+        storage.transaction(() => storage.put('agents', record));
+        process.stdout.write('created\\n');
+      }
       catch (error) { process.stdout.write(error.code + '\\n'); }
       finally { storage.close(); process.stdin.pause(); }
     });
@@ -235,9 +172,9 @@ it('serializes competing processes without losing provider records', async () =>
     expect(await Promise.all(exits)).toEqual([[0, null], [0, null], [0, null]]);
     expect(output.filter((value) => value.includes('created'))).toHaveLength(3);
     const reopened = openFoundryStorage(storePath);
-    const repository = new ProviderRepository(reopened);
-    expect(repository.list()).toHaveLength(3);
-    expect(new Set(repository.list().map(({ id }) => id)).size).toBe(3);
+    const records = reopened.all('agents');
+    expect(records).toHaveLength(3);
+    expect(new Set(records.map(({ id }) => id)).size).toBe(3);
     reopened.close();
   } finally {
     for (const child of children) {

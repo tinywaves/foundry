@@ -14,5 +14,5 @@ AES-256-GCM envelope is preserved.
 The archive contains raw instruction Markdown, complete Skill source trees, and
 Agent JSON profiles. Import replaces local files in one transaction. A second
 choice applies Agent configuration or clears saved assignments while leaving
-external files untouched. External agent instruction files and provider records
-are outside the archive.
+external files untouched. External agent instruction files are outside
+the archive.

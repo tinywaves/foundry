@@ -7,7 +7,7 @@ Import replaces the supported local files. The CLI has no backup commands.
 
 Version-4 archives preserve raw Instruction Markdown,
 complete Skill source directories, and Agent JSON configuration. Runtime locks,
-journals, providers, and external Agent files/links are excluded.
+journals, and external Agent files/links are excluded.
 
 | Data | Included in backup |
 | --- | --- |
@@ -15,15 +15,13 @@ journals, providers, and external Agent files/links are excluded.
 | Agent instruction assignments, order, and enabled state | Yes |
 | Skill source files, binary resources, empty folders, and assignments | Yes |
 | External `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md` files | No |
-| Provider records | No |
 
 ## Replacement and confirmation
 
 Backups can move the instruction library, Skills, and agent assignments to
 another installation.
 
-External agent files and provider records require a separate, explicitly chosen
-backup process.
+External agent files require a separate, explicitly chosen backup process.
 
 Import validates the manifest, checksums, file paths, and references before
 replacing local files. The server leaves external Agent documents and links

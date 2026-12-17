@@ -18,9 +18,9 @@ Instruction and Skill Markdown, extra frontmatter, resource bytes, empty
 folders, and Agent JSON files are preserved.
 Skill resources are not subject to the editor's text-file size limit. Export
 rejects symlinks, special files, and unsupported paths instead of silently
-omitting them. Only the supported source trees are traversed. Providers,
-transaction journals, locks, temporary files, external agent instruction files,
-and Agent Skill links are excluded.
+omitting them. Only the supported source trees are traversed.
+Transaction journals, locks, temporary files, external agent instruction
+files, and Agent Skill links are excluded.
 
 ## File replacement
 

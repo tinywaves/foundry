@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import os from 'node:os';
@@ -23,7 +23,6 @@ import type { StorageDirectory } from './directories';
 import { getAgentDefinitions } from '../features/agents/definitions';
 import { validateAgentInstructionDocument, writeAgentInstructionDocument } from '../features/agents/external-file';
 
-const COLLECTIONS = ['agents', 'providers'] as const;
 const SKILL_DIRECTORY_PATTERN = new RegExp(String.raw`^${STORAGE_DIRECTORIES.skills}[/\\]([^/\\]+)$`, 'u');
 const INSTRUCTION_FILE_PATTERN = new RegExp(String.raw`^${STORAGE_DIRECTORIES.instructions}[/\\][^/\\]+\.md$`, 'u');
 type Collection = keyof Collections;
@@ -100,28 +99,21 @@ export class FoundryStorage {
   constructor(readonly path: string, readonly agentHomeDirectory = os.homedir()) {
     this.skillLinks = new AgentSkillLinks(path, agentHomeDirectory);
     privateDirectory(path);
-    for (const collection of COLLECTIONS) {
-      if (collection !== 'providers') {
-        privateDirectory(this.collectionPath(collection));
-      }
-    }
+    privateDirectory(this.collectionPath('agents'));
   }
 
   private collectionPath(collection: Collection): string {
-    return path.join(this.path, collection === 'agents' ? STORAGE_DIRECTORIES.agents : collection);
+    return path.join(this.path, STORAGE_DIRECTORIES[collection]);
   }
 
   private recordPath(collection: Collection, id: string): string {
     if (!id || id.length > 200) {
       throw new Error('Invalid storage record ID');
     }
-    if (collection === 'agents') {
-      if (!(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u).test(id)) {
-        throw new Error('Invalid agent record ID');
-      }
-      return path.join(STORAGE_DIRECTORIES.agents, `${id}.json`);
+    if (!(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u).test(id)) {
+      throw new Error('Invalid agent record ID');
     }
-    return path.relative(this.path, path.join(this.collectionPath(collection), `${createHash('sha256').update(id).digest('hex')}.json`));
+    return path.join(STORAGE_DIRECTORIES[collection], `${id}.json`);
   }
 
   private textFilename(filename: string): string {
@@ -169,7 +161,6 @@ export class FoundryStorage {
     try {
       this.recover();
       this.lockDepth = 1;
-      this.initializeProviders();
       this.initializeAgents();
       return action();
     } finally {
@@ -218,33 +209,6 @@ export class FoundryStorage {
     this.applyJournal(journal);
   }
 
-  private initializeProviders(): void {
-    const filename = path.join(this.path, 'providers.json');
-    const legacyDirectory = this.collectionPath('providers');
-    if (!existsSync(filename)) {
-      const files = existsSync(legacyDirectory)
-        ? readdirSync(legacyDirectory).filter((file) => file.endsWith('.json'))
-        : [];
-      const records = files.map((file) => this.readRecord('providers', path.join('providers', file)));
-      // Commit the collection and legacy deletions together so recovery can
-      // finish migration after an interruption without duplicating records.
-      const journal: Journal = {
-        changes: [
-          { file: 'providers.json', value: records },
-          ...files.map((file) => ({ file: path.join('providers', file), value: null })),
-        ],
-      };
-      writeJsonAtomic(path.join(this.path, '.transaction.json'), journal);
-      this.applyJournal(journal);
-    }
-    if (!(existsSync(legacyDirectory) && readdirSync(legacyDirectory).length === 0)) {
-      return;
-    }
-
-    rmdirSync(legacyDirectory);
-    syncDirectory(this.path);
-  }
-
   private initializeAgents(): void {
     const changes: Change[] = [];
     const directory = this.collectionPath('agents');
@@ -279,24 +243,6 @@ export class FoundryStorage {
     const journal = { changes };
     writeJsonAtomic(path.join(this.path, '.transaction.json'), journal);
     this.applyJournal(journal);
-  }
-
-  private readProviders(): Array<Collections['providers']> {
-    const value: unknown = this.changes?.has('providers.json')
-      ? this.changes.get('providers.json')
-      : JSON.parse(readFileSync(path.join(this.path, 'providers.json'), 'utf8'));
-    if (!Array.isArray(value)) {
-      throw new TypeError('Invalid Foundry providers collection');
-    }
-    const ids = new Set<string>();
-    for (const row of value) {
-      if (!row || typeof row.id !== 'string' || ids.has(row.id)) {
-        throw new Error('Invalid or duplicate provider ID');
-      }
-      this.recordPath('providers', row.id);
-      ids.add(row.id);
-    }
-    return structuredClone(value) as Array<Collections['providers']>;
   }
 
   private assertLocalSkillPath(filename: string): void {
@@ -358,7 +304,7 @@ export class FoundryStorage {
       if (relative.startsWith('..') || path.isAbsolute(relative)
         // A committed record write can outlive the feature that created it.
         // Recover legacy hashed records and ID-named agents independently of active collections.
-        || (!(/^(?:providers\.json|[a-z][a-z-]*[/\\][a-f0-9]{64}\.json|agents[/\\][a-z0-9]+(?:-[a-z0-9]+)*\.json)$/u).test(relative)
+        || (!(/^(?:[a-z][a-z-]*[/\\][a-f0-9]{64}\.json|agents[/\\][a-z0-9]+(?:-[a-z0-9]+)*\.json)$/u).test(relative)
           && !isTextFilePath(relative))) {
         throw new Error('Invalid storage recovery journal');
       }
@@ -530,9 +476,6 @@ export class FoundryStorage {
 
   all<K extends Collection>(collection: K): Array<Collections[K]> {
     return this.locked(() => {
-      if (collection === 'providers') {
-        return this.readProviders() as Array<Collections[K]>;
-      }
       const directory = this.collectionPath(collection);
       const files = new Set(readdirSync(directory, { withFileTypes: true })
         .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
@@ -557,12 +500,7 @@ export class FoundryStorage {
   }
 
   get<K extends Collection>(collection: K, id: string): Collections[K] | undefined {
-    return this.locked(() => {
-      const filename = this.recordPath(collection, id);
-      return collection === 'providers'
-        ? this.all(collection).find((row) => row.id === id)
-        : this.readRecord(collection, filename);
-    });
+    return this.locked(() => this.readRecord(collection, this.recordPath(collection, id)));
   }
 
   put<K extends Collection>(collection: K, record: Collections[K]): void {
@@ -570,18 +508,7 @@ export class FoundryStorage {
       throw new Error('Storage writes require a transaction');
     }
     const filename = this.recordPath(collection, record.id);
-    if (collection === 'providers') {
-      const rows = this.all(collection);
-      const index = rows.findIndex((row) => row.id === record.id);
-      if (index === -1) {
-        rows.push(record);
-      } else {
-        rows[index] = record;
-      }
-      this.changes.set('providers.json', structuredClone(rows));
-    } else {
-      this.changes.set(filename, structuredClone(record));
-    }
+    this.changes.set(filename, structuredClone(record));
   }
 
   remove(

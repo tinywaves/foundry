@@ -119,13 +119,17 @@ it('returns the key only on detail reads and publishes committed changes only', 
   expect(changed).not.toHaveBeenCalled();
   const created = await client.create({
     ...base,
+    icon: svgIcon(svg),
     apiKey: 'private-key',
     models: [{ modelId: ' shared ', name: ' ' }],
   });
   const { id } = created;
   expect(created.models).toEqual([{ modelId: 'shared', name: 'shared' }]);
   expect(changed).toHaveBeenCalledExactlyOnceWith({ type: 'providers.changed', id });
-  expect(await client.list()).toEqual([{ id, name: 'Gateway' }]);
+  const summary = { ...base, id, icon: svgIcon(svg), enabled: true, customModelCount: 1 };
+  expect(await client.list()).toEqual([summary]);
+  const list = await app.request(providersPath);
+  expect(await list.json()).toEqual([summary]);
   expect(created).not.toHaveProperty('apiKey');
   expect(await client.get(id)).toEqual({ ...created, apiKey: 'private-key' });
   const detail = await app.request(`${providersPath}/${id}`);
@@ -140,7 +144,53 @@ it('returns the key only on detail reads and publishes committed changes only', 
   expect(changed).toHaveBeenCalledTimes(2);
   expect(await client.update(id, { ...base, apiKey: null, enabled: false })).toMatchObject({ hasApiKey: false });
   expect(await client.get(id)).toMatchObject({ apiKey: null });
+  expect(await client.list()).toEqual([{ ...base, id, icon: null, enabled: false, customModelCount: 0 }]);
   await expect(client.models(id)).rejects.toMatchObject({ code: 'PROVIDER_DISABLED' });
+});
+
+it('updates only the enabled flag and hides a deleted provider from every operation', async () => {
+  const { app, options, core, close } = await openTestApp();
+  onTestFinished(close);
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => app.request(url.href, init));
+  const client = createClient(options.url).providers;
+  const created = await client.create({
+    ...base,
+    apiKey: 'private-key',
+    icon: svgIcon(svg),
+    models: [{ modelId: 'custom' }],
+  });
+  const { id } = created;
+  const url = `${providersPath}/${id}`;
+  const changed = vi.fn();
+  core.subscribe(changed);
+  for (const input of [{}, { enabled: 'false' }, { enabled: false, name: 'New' }, { enabled: true, apiKey: null }]) {
+    const invalid = await app.request(`${url}/enabled`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    expect(invalid.status).toBe(400);
+  }
+  expect(await client.setEnabled(id, true)).toEqual({ id, enabled: true });
+  expect(changed).not.toHaveBeenCalled();
+  expect(await client.setEnabled(id, false)).toEqual({ id, enabled: false });
+  expect(changed).toHaveBeenCalledExactlyOnceWith({ type: 'providers.changed', id });
+  expect(await client.get(id)).toEqual({ ...created, apiKey: 'private-key', updatedAt: expect.any(Number), enabled: false });
+  await expect(client.models(id)).rejects.toMatchObject({ code: 'PROVIDER_DISABLED' });
+  expect(await client.delete(id)).toEqual({ id });
+  expect(changed).toHaveBeenCalledTimes(2);
+  expect(changed).toHaveBeenLastCalledWith({ type: 'providers.changed', id });
+  expect(await client.list()).toEqual([]);
+  const deleted = await app.request(url);
+  expect(deleted.status).toBe(404);
+  const missing = { code: 'PROVIDER_NOT_FOUND' };
+  await expect(client.get(id)).rejects.toMatchObject(missing);
+  await expect(client.models(id)).rejects.toMatchObject(missing);
+  await expect(client.previewModels({ protocol: base.protocol, baseUrl: base.baseUrl, providerId: id })).rejects.toMatchObject(missing);
+  await expect(client.setEnabled(id, true)).rejects.toMatchObject(missing);
+  await expect(client.update(id, base)).rejects.toMatchObject(missing);
+  await expect(client.delete(id)).rejects.toMatchObject(missing);
+  expect(changed).toHaveBeenCalledTimes(2);
 });
 
 it('previews draft connections without saving or forwarding stored keys to other origins', async () => {

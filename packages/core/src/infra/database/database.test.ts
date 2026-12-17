@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import SQLite from 'better-sqlite3';
 import { assert, expect, it } from 'vitest';
-import { monospaceFont, settingAddress } from '@foundry/contracts';
+import { monospaceFont, providerInput, settingAddress } from '@foundry/contracts';
 import { temporaryDatabase } from '../../../../../tests/fixture';
 import { createCore } from '../../create-core';
 
@@ -47,6 +47,38 @@ it(
     }]);
   },
 );
+
+it('retains the encrypted provider key across a switch change and soft deletion', async ({ onTestFinished }) => {
+  const { options, dispose } = temporaryDatabase();
+  onTestFinished(dispose);
+  const core = await createCore(options);
+  const db = new SQLite(options.database, { readonly: true });
+  onTestFinished(() => {
+    db.close();
+    core.close();
+  });
+  const input = providerInput.parse({
+    name: 'Local',
+    protocol: 'ollama',
+    baseUrl: 'http://localhost:11434',
+    apiKey: 'test-key',
+  });
+  const { id } = core.providers.create(input);
+  const select = db.prepare<[string], { api_key: string; updated_at: number }>('SELECT * FROM providers WHERE id = ?');
+  const saved = select.get(id);
+  assert.isDefined(saved);
+  expect(saved.api_key).toBeTruthy();
+  expect(saved.api_key).not.toBe(input.apiKey);
+  core.providers.setEnabled(id, false);
+  const disabled = select.get(id);
+  expect(disabled).toEqual({ ...saved, enabled: 0, updated_at: expect.any(Number) });
+  core.providers.setEnabled(id, false);
+  expect(select.get(id)).toEqual(disabled);
+  core.providers.delete(id);
+  const deleted = select.get(id);
+  assert.isDefined(deleted);
+  expect(deleted).toEqual({ ...disabled, updated_at: expect.any(Number), deleted_at: deleted.updated_at });
+});
 
 it(
   'backs up a recognized database before migration and refuses incompatible history',

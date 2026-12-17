@@ -103,6 +103,9 @@ it('discovers commands offline and reports an unavailable server', async (contex
     commands: expect.arrayContaining(['settings fonts', 'server info', 'server logs', 'open data-directory', 'open server-log']),
   });
   expect(manifest).toMatchObject({
+    commands: expect.arrayContaining(['providers enable <id>', 'providers disable <id>', 'providers delete <id> --confirm']),
+  });
+  expect(manifest).toMatchObject({
     settings: { [toggleSidebarShortcut]: { defaultValue: 'mod+b', pattern: expect.any(String) } },
   });
   const shortcut = expect.objectContaining({ pattern: expect.any(String), default: 'mod+b' });
@@ -195,7 +198,10 @@ it('includes the saved API key only in provider detail output in both CLI format
   expect(await cli('providers', 'get', id, '--json')).toEqual({ data: detail });
   const { stdout } = await run('providers', 'get', id);
   expect(JSON.parse(stdout)).toEqual(detail);
-  expect(await cli('providers', 'list', '--json')).toEqual({ data: [{ id, name: 'Gateway' }] });
+  const list = [{ id, name: 'Gateway' }];
+  expect(await cli('providers', 'list', '--json')).toEqual({ data: list });
+  const plainList = await run('providers', 'list');
+  expect(JSON.parse(plainList.stdout)).toEqual(list);
   writeFileSync(file, JSON.stringify({ protocol: 'openai-responses' }));
   const edited = await cli('providers', 'edit', id, '--file', file, '--json');
   expect(edited).toMatchObject({
@@ -206,6 +212,26 @@ it('includes the saved API key only in provider detail output in both CLI format
   await expect(cli('providers', 'get', 'unknown', '--json')).rejects.toMatchObject({
     code: 1,
     stdout: expect.stringContaining('INVALID_PROVIDER_ID'),
+  });
+}, cliTimeout);
+
+it('enables and disables providers and requires confirmation before deletion', async (context) => {
+  const { cli, options } = await openCli(context);
+  const file = path.join(options.root, 'provider.json');
+  writeFileSync(file, JSON.stringify({ name: 'Local', protocol: 'ollama', baseUrl: 'http://localhost:11434', apiKey: 'secret' }));
+  const { data: { id } } = await cli('providers', 'add', '--file', file, '--json') as { data: { id: string } };
+  expect(await cli('providers', 'disable', id, '--json')).toEqual({ data: { id, enabled: false } });
+  expect(await cli('providers', 'enable', id, '--json')).toEqual({ data: { id, enabled: true } });
+  await expect(cli('providers', 'delete', id, '--json')).rejects.toMatchObject({
+    code: 1,
+    stdout: expect.stringContaining('CONFIRMATION_REQUIRED'),
+  });
+  expect(await cli('providers', 'get', id, '--json')).toMatchObject({ data: { enabled: true, apiKey: 'secret' } });
+  expect(await cli('providers', 'delete', id, '--confirm', '--json')).toEqual({ data: { id } });
+  expect(await cli('providers', 'list', '--json')).toEqual({ data: [] });
+  await expect(cli('providers', 'enable', id, '--json')).rejects.toMatchObject({
+    code: 1,
+    stdout: expect.stringContaining('PROVIDER_NOT_FOUND'),
   });
 }, cliTimeout);
 

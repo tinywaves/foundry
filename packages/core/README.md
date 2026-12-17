@@ -33,6 +33,16 @@ using a local key in `data/providers.key`. Keep the key available when restoring
 the database. A database backup alone cannot decrypt the API keys. Access to
 both files allows recovery of the secrets.
 
+The [provider repository](src/biz/providers/repository.ts) reads list summaries
+in creation order. SQLite counts each provider's saved custom models in the same
+query without selecting the credentials or returning model definitions.
+
+Switching a provider updates only `enabled` and `updated_at`. Setting the
+same value skips the write and event. Deletion sets `deleted_at` and
+`updated_at` together, keeping the encrypted key and configuration in SQLite.
+All provider lookups and writes exclude deleted rows. Neither operation
+decrypts the stored key.
+
 The [file picker](src/biz/file-picker.ts) serializes native selection by rejecting
 overlapping requests. It uses AppKit on macOS, Windows Forms on Windows, and
 Zenity or KDialog on Linux. The provider service checks the size and

@@ -10,6 +10,9 @@ export const manifest = {
     'providers get <id>',
     'providers add --file <path|->',
     'providers edit <id> --file <path|->',
+    'providers enable <id>',
+    'providers disable <id>',
+    'providers delete <id> --confirm',
     'providers models <id>',
     'server info',
     'server logs',
@@ -39,8 +42,14 @@ export function settingSchema() {
           ...('choices' in definitions[key]
             ? { enum: definitions[key].choices }
             : ('source' in definitions[key]
-                ? { minLength: 1, description: 'Use system or a family from foundry settings fonts.' }
-                : { pattern: definitions[key].pattern, description: definitions[key].description })),
+                ? {
+                    minLength: 1,
+                    description: 'Use system or a family from foundry settings fonts.',
+                  }
+                : {
+                    pattern: definitions[key].pattern,
+                    description: definitions[key].description,
+                  })),
           default: definitions[key].defaultValue,
         },
       },

@@ -25,6 +25,13 @@ function describe(row: ProviderRow): Provider {
   };
 }
 
+function requireProvider<T>(row: T | undefined) {
+  if (!row) {
+    throw new ServiceError('PROVIDER_NOT_FOUND', 'Unknown provider', 404);
+  }
+  return row;
+}
+
 export function createProvidersService(
   repository: ReturnType<typeof createProvidersRepository>,
   keyFile: string,
@@ -33,11 +40,7 @@ export function createProvidersService(
 ) {
   const vault = credentialStore(keyFile);
   function find(id: string) {
-    const row = repository.get(id);
-    if (!row) {
-      throw new ServiceError('PROVIDER_NOT_FOUND', 'Unknown provider', 404);
-    }
-    return row;
+    return requireProvider(repository.get(id));
   }
   function resolveKey({ apiKey, baseUrl }: ProviderPreview, previous?: ProviderRow) {
     if (apiKey !== undefined || !previous?.apiKey) {
@@ -68,6 +71,20 @@ export function createProvidersService(
     },
     create: (input: ProviderWrite) => save(input),
     update: (id: string, input: ProviderWrite) => save(input, find(id)),
+    setEnabled(id: string, isEnabled: boolean) {
+      if (repository.setEnabled(id, isEnabled)) {
+        publish({ type: 'providers.changed', id });
+      } else {
+        // A skipped write is a no-op only if the provider still exists.
+        find(id);
+      }
+      return { id, enabled: isEnabled };
+    },
+    delete(id: string) {
+      const removed = requireProvider(repository.remove(id));
+      publish({ type: 'providers.changed', id });
+      return removed;
+    },
     pickIcon: (title?: string) => pickIcon(pick, title),
     previewModels(input: ProviderPreview, signal?: AbortSignal) {
       const previous = input.providerId ? find(input.providerId) : undefined;

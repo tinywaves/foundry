@@ -1,4 +1,13 @@
-import { iconResponse, providerDetail, providerModels, providerResponse, providersPath, providerSummary } from '@foundry/contracts';
+import {
+  iconResponse,
+  providerDeleteResponse,
+  providerDetail,
+  providerEnabledResponse,
+  providerModels,
+  providerResponse,
+  providersPath,
+  providerSummary,
+} from '@foundry/contracts';
 import type { ProviderInput, ProviderPreview } from '@foundry/contracts';
 import type { Transport } from '../transport';
 
@@ -21,6 +30,16 @@ export function providersClient(request: Transport) {
     },
     create: (input: ProviderInput) => save(input),
     update: (id: string, input: ProviderInput) => save(input, id),
+    async setEnabled(id: string, isEnabled: boolean) {
+      return providerEnabledResponse.parse(await request(`${path(id)}/enabled`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ enabled: isEnabled }),
+      }));
+    },
+    async delete(id: string) {
+      return providerDeleteResponse.parse(await request(path(id), { method: 'DELETE' }));
+    },
     async previewModels(input: ProviderPreview, signal?: AbortSignal) {
       return providerModels.parse(await request(`${providersPath}/models`, {
         method: 'POST',

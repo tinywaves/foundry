@@ -36,6 +36,9 @@ server on `11112`. The built and installed CLI use `11111`.
 | `providers get <id>` | Read one provider including its saved API key. |
 | `providers add --file <path>` | Create from a JSON file. Use `-` to read stdin. |
 | `providers edit <id> --file <path>` | Update the fields in a JSON file or stdin. Arrays replace the previous list. |
+| `providers enable <id>` | Enable one provider. |
+| `providers disable <id>` | Disable one provider. |
+| `providers delete <id> --confirm` | Soft-delete one provider, retaining its encrypted key. |
 | `providers models <id>` | Discover live models with custom names taking precedence. |
 | `server info` | Show the running API's URL and its resolved data directory. |
 | `server logs` | Show up to 50 recent server log entries, newest first. |
@@ -114,8 +117,15 @@ pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
 
 ## Providers
 
-`providers get <id>` prints the saved API key in plain text in both standard
-and `--json` output. Keep this output out of shared logs and transcripts.
+`providers list` prints only IDs and names in both output formats, omitting
+icon data and connection settings. `providers get <id>` prints the saved API
+key in plain text in both standard and `--json` output. Keep this output out
+of shared logs and transcripts.
+
+`providers enable` and `providers disable` return the ID and enabled state.
+Both use a dedicated endpoint without reading the saved API key.
+`providers delete` requires `--confirm` and returns the removed ID.
+Omitting confirmation exits nonzero with `CONFIRMATION_REQUIRED`.
 
 Use the [provider fields](../../packages/contracts/README.md#providers) in a
 JSON file. Supply secrets via stdin or a protected file. To try an endpoint

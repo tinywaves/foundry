@@ -26,6 +26,14 @@ the trimmed model ID. A detail read returns the decrypted `apiKey` or null.
 Create and update responses indicate key presence with `hasApiKey`. On edit,
 omit `apiKey` to retain it or send null to clear it.
 
+Each list entry is a `ProviderSummary` with `id`, `name`, `icon`, `protocol`,
+`baseUrl`, `enabled`, and `customModelCount`. The count covers saved custom
+models only. Listing providers does not fetch remote models or read API keys.
+
+The enabled endpoint accepts only `{ enabled: boolean }` and returns
+`{ id, enabled }`. Deletion returns `{ id }`. Deleted IDs return
+`PROVIDER_NOT_FOUND` on subsequent reads and writes.
+
 Icons accept PNG, JPEG, WebP, GIF, or SVG up to 1 MiB before Base64 encoding.
 For SVG, use `data:image/svg+xml;base64,` followed by the Base64-encoded
 UTF-8 file. The root `<svg>` must declare `xmlns="http://www.w3.org/2000/svg"`.
@@ -108,7 +116,8 @@ milliseconds regardless of the display format.
 | [Settings](src/settings.ts) | `settingKey`, `settingValue`, `settingChange` | Validate a key, a PUT body, or a complete change. |
 | [Settings](src/settings.ts) | `settingResponse`, `settingsResponse` | Validate one effective setting or a list. |
 | [File picker](src/file-picker.ts) | `filePickerInput`, `filePickerResponse` | Select one local path. |
-| [Providers](src/providers.ts) | `providerInput`, `providerResponse`, `providerDetail`, `providerPreview`, `providerModels` | Configure providers and discover models. |
+| [Providers](src/providers.ts) | `providerInput`, `providerSummary`, `providerResponse`, `providerDetail`, `providerPreview`, `providerModels` | Configure providers and discover models. |
+| [Provider actions](src/providers.ts) | `providerEnabledInput`, `providerEnabledResponse`, `providerDeleteResponse` | Change the enabled state or delete one provider. |
 | [Events](src/events.ts) | `eventsPath`, `serverEvent` | Identify a changed setting key or provider ID. |
 | [Errors](src/errors.ts) | `errorResponse` | Read a structured error code and message. |
 

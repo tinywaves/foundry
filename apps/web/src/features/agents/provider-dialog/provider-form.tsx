@@ -17,6 +17,8 @@ import { useTranslation } from 'react-i18next';
 import { client, queryClient } from '../../../app/client';
 import type { MessageKey } from '../../../app/i18n';
 import { useNotifications } from '../../notifications/use-notifications';
+import { providerList } from '../provider-list';
+import { protocols } from '../provider-protocols';
 import { createModelDraft } from './model-draft';
 import { Models } from './models';
 import { validateProvider } from './validation';
@@ -57,14 +59,6 @@ const styles = stylex.create({
     order: 1,
   },
 });
-
-const protocols = {
-  'openai-chat': ['OpenAI Chat Completions', 'https://api.openai.com/v1'],
-  'openai-responses': ['OpenAI Responses', 'https://api.openai.com/v1'],
-  'anthropic': ['Anthropic Messages', 'https://api.anthropic.com/v1'],
-  'google': ['Google Gemini', 'https://generativelanguage.googleapis.com/v1beta'],
-  'ollama': ['Ollama', 'http://localhost:11434'],
-};
 
 export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
   header: ReactNode;
@@ -163,8 +157,11 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
       } else {
         await client.providers.create(input.data);
       }
-      void queryClient.invalidateQueries({ queryKey: ['providers', 'list'] });
-      notifications.inApp({ body: t(provider ? 'providers.saved' : 'providers.added'), uniqueID: 'provider-save' });
+      void queryClient.invalidateQueries({ queryKey: providerList.queryKey });
+      notifications.inApp({
+        body: t(provider ? 'providers.saved' : 'providers.added'),
+        uniqueID: 'provider-save',
+      });
       onClose();
     } catch (error_) {
       if (error_ instanceof ApiError && error_.code === 'REENTER_CREDENTIALS') {
@@ -173,7 +170,11 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
       } else if (error_ instanceof ApiError && error_.code === 'INVALID_ICON') {
         setIconError('providers.iconError');
       } else {
-        notifications.inApp({ type: 'error', body: t('providers.saveError'), uniqueID: 'provider-save' });
+        notifications.inApp({
+          type: 'error',
+          body: t('providers.saveError'),
+          uniqueID: 'provider-save',
+        });
       }
     } finally {
       setIsBusy(false);
@@ -223,7 +224,11 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
                   isDisabled={isBusy}
                   icon={(
                     <StackItem as="span" size="static">
-                      {icon ? <img {...stylex.props(styles.preview)} src={icon} alt="" /> : <ImagePlusIcon size={28} />}
+                      {
+                        icon
+                          ? <img {...stylex.props(styles.preview)} src={icon} alt="" />
+                          : <ImagePlusIcon size={28} />
+                      }
                     </StackItem>
                   )}
                   onClick={() => void pick()}
@@ -246,7 +251,14 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
                   </div>
                 )}
               </div>
-              {iconMessage && <FieldStatus id={iconErrorId} type="error" variant="detached" message={t(iconMessage)} />}
+              {iconMessage && (
+                <FieldStatus
+                  id={iconErrorId}
+                  type="error"
+                  variant="detached"
+                  message={t(iconMessage)}
+                />
+              )}
             </VStack>
             <TextInput
               label={t('providers.name')}
@@ -260,7 +272,7 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
               isRequired
               value={protocol}
               width="100%"
-              options={providerProtocol.options.map((value) => ({ value, label: protocols[value][0] }))}
+              options={providerProtocol.options.map((value) => ({ value, label: protocols[value].label }))}
               onChange={(value) => setProtocol(providerProtocol.parse(value))}
             />
             <TextInput
@@ -268,7 +280,7 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
               isRequired
               type="url"
               value={baseUrl}
-              placeholder={protocols[protocol][1]}
+              placeholder={protocols[protocol].placeholder}
               status={validation?.invalid.has('baseUrl')
                 ? status('providers.invalidUrl')
                 : status(requiresNewKey ? 'providers.reenter' : undefined)}

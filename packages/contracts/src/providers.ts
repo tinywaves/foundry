@@ -48,8 +48,8 @@ export const providerPreview = providerInput.pick({ protocol: true, baseUrl: tru
 export type ProviderPreview = z.infer<typeof providerPreview>;
 export type ProviderInput = z.input<typeof providerInput>;
 export type ProviderWrite = z.output<typeof providerInput>;
-export const providerSummary = z.object({ id: providerId, name: required });
-export const providerResponse = providerSummary.extend({
+export const providerResponse = z.object({
+  id: providerId,
   ...fields,
   hasApiKey: z.boolean(),
   models: z.array(providerModel),
@@ -57,6 +57,18 @@ export const providerResponse = providerSummary.extend({
   updatedAt: z.number(),
 });
 export type Provider = z.infer<typeof providerResponse>;
+export const providerSummary = providerResponse.pick({
+  id: true,
+  name: true,
+  icon: true,
+  protocol: true,
+  baseUrl: true,
+  enabled: true,
+}).extend({ customModelCount: z.int().nonnegative() });
+export type ProviderSummary = z.infer<typeof providerSummary>;
+export const providerEnabledInput = z.strictObject({ enabled: z.boolean() });
+export const providerEnabledResponse = providerEnabledInput.extend({ id: providerId });
+export const providerDeleteResponse = z.strictObject({ id: providerId });
 export const providerDetail = providerResponse.extend({ apiKey: secret.nullable() });
 export type ProviderDetail = z.infer<typeof providerDetail>;
 export const providerModels = z.object({

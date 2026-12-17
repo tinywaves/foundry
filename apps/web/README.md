@@ -27,9 +27,19 @@ The CLI launches [Server](../server/README.md), which serves the UI and API at
 In the sidebar, expand **Agents** to open [Providers](http://127.0.0.1:5173/agents/providers)
 or **Library** to open [Sites](http://127.0.0.1:5173/library/sites).
 Use **Add provider** to configure a model endpoint for Foundry services.
-New providers are enabled by default. Select a name card to edit it in the
-same form. Editing preserves the current enabled state. Each provider uses one
-[protocol and base URL](../../packages/contracts/README.md#providers).
+Each row shows the provider's icon or initials beside its name.
+The [base URL and protocol](../../packages/contracts/README.md#providers)
+appear below the name with the number of saved custom models. Opening the
+list does not contact any model endpoints.
+
+New providers are enabled by default. Use the switch to enable or disable
+one without opening its editor. Select the trash icon and confirm **Delete**
+in the attached popover to remove it. **Cancel** and Escape leave it unchanged.
+Deletion retains the encrypted API key in local storage. On mobile the switch
+and trash icon sit together below the provider details.
+
+Click a row or focus it and press Enter to edit the provider, including a
+disabled one. Editing preserves the current enabled state.
 Switching protocols keeps the other fields. Check the URL before saving.
 Adding or saving a provider closes the dialog and shows a confirmation toast.
 If the request fails, the dialog keeps the draft for retry. General errors

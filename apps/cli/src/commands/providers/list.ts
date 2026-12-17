@@ -6,6 +6,9 @@ export function list(run: RunProviders) {
   return defineCommand({
     meta: { description: 'List providers' },
     args: { ...common },
-    run: ({ args }) => run(args, (client) => client.list()),
+    run: ({ args }) => run(args, async (client) => {
+      const providers = await client.list();
+      return providers.map(({ id, name }) => ({ id, name }));
+    }),
   });
 }

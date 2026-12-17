@@ -1,29 +1,28 @@
 import { Button } from '@astryxdesign/core/Button';
-import { ClickableCard } from '@astryxdesign/core/ClickableCard';
-import { Grid } from '@astryxdesign/core/Grid';
+import { Card } from '@astryxdesign/core/Card';
+import { List } from '@astryxdesign/core/List';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
+import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { useQuery } from '@tanstack/react-query';
 import { BoxesIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { client } from '../../app/client';
 import { EmptyState } from '../../components/empty-state';
 import { PageLayout } from '../../components/shell/page-layout';
 import { ProviderDialog } from './provider-dialog';
+import { providerList } from './provider-list';
+import { ProviderRow } from './provider-row';
 
 export function ProvidersPage() {
   const { t } = useTranslation();
+  const title = t('shell.navigation.providers');
   const [editor, setEditor] = useState<{ id?: string }>();
-  const list = useQuery({
-    queryKey: ['providers', 'list'],
-    queryFn: () => client.providers.list(),
-    networkMode: 'always',
-    retry: false,
-  });
+  const list = useQuery(providerList);
   return (
     <PageLayout
       toolbar={{
+        left: <VisuallyHidden as="h1">{title}</VisuallyHidden>,
         right: (
           <Button
             variant="primary"
@@ -38,20 +37,28 @@ export function ProvidersPage() {
       {list.isError && (
         <VStack align="start" gap={2}>
           <Text role="alert">{t('providers.loadError')}</Text>
-          <Button label={t('common.retry')} isLoading={list.isFetching} onClick={() => void list.refetch()} />
+          <Button
+            label={t('common.retry')}
+            isLoading={list.isFetching}
+            onClick={() => void list.refetch()}
+          />
         </VStack>
       )}
       {list.isSuccess && list.data.length === 0 && (
         <EmptyState icon={BoxesIcon} title={t('providers.empty')} />
       )}
       {list.data && list.data.length > 0 && (
-        <Grid columns={{ minWidth: 220 }} gap={3}>
-          {list.data.map(({ id, name }) => (
-            <ClickableCard key={id} label={name} onClick={() => setEditor({ id })}>
-              <Text weight="semibold" maxLines={1}>{name}</Text>
-            </ClickableCard>
-          ))}
-        </Grid>
+        <Card padding={0} width="100%">
+          <List aria-label={title} density="spacious" edge="bleed" hasDividers>
+            {list.data.map((provider) => (
+              <ProviderRow
+                key={provider.id}
+                provider={provider}
+                onEdit={() => setEditor({ id: provider.id })}
+              />
+            ))}
+          </List>
+        </Card>
       )}
       {editor && <ProviderDialog id={editor.id} onClose={() => setEditor(undefined)} />}
     </PageLayout>

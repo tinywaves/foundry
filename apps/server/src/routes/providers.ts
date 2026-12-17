@@ -1,6 +1,12 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { pickerTitle, providerId, providerInput, providerPreview } from '@foundry/contracts';
+import {
+  pickerTitle,
+  providerEnabledInput,
+  providerId,
+  providerInput,
+  providerPreview,
+} from '@foundry/contracts';
 import { ServiceError } from '@foundry/core';
 import type { Core } from '@foundry/core';
 import { readJson } from '../lib/json';
@@ -27,6 +33,15 @@ export function providersRoutes(service: Core['providers']) {
   routes.post('/', async (c) => c.json(service.create(await input(c)), 201));
   routes.get('/:id', (c) => c.json(service.get(id(c))));
   routes.put('/:id', async (c) => c.json(service.update(id(c), await input(c))));
+  routes.put('/:id/enabled', async (c) => {
+    const providerId = id(c);
+    const change = providerEnabledInput.safeParse(await readJson(c));
+    if (!change.success) {
+      throw new ServiceError('INVALID_PROVIDER', 'Expected a boolean enabled flag', 400);
+    }
+    return c.json(service.setEnabled(providerId, change.data.enabled));
+  });
+  routes.delete('/:id', (c) => c.json(service.delete(id(c))));
   routes.get('/:id/models', async (c) => c.json(await service.models(id(c))));
   routes.post('/models', async (c) => {
     const input = providerPreview.safeParse(await readJson(c));

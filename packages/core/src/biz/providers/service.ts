@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Provider, ProviderPreview, ProviderWrite, ServerEvent } from '@foundry/contracts';
+import type { Provider, ProviderPreview, ProviderSummary, ProviderWrite, ServerEvent } from '@foundry/contracts';
 import { ServiceError } from '../../infra/service-error';
 import type { FilePicker } from '../file-picker';
 import { credentialStore } from './credentials';
@@ -37,10 +37,19 @@ export function createProvidersService(
   keyFile: string,
   pick: FilePicker,
   publish: (event: ServerEvent) => void,
+  getReferencedProviderId: () => string | undefined,
 ) {
   const vault = credentialStore(keyFile);
   function find(id: string) {
     return requireProvider(repository.get(id));
+  }
+  function requireUnused(id: string) {
+    if (getReferencedProviderId() !== id) {
+      return;
+    }
+    // Older settings can still reference a deleted provider. Preserve its 404.
+    find(id);
+    throw new ServiceError('PROVIDER_IN_USE', 'This provider is in use.', 409);
   }
   function resolveKey({ apiKey, baseUrl }: ProviderPreview, previous?: ProviderRow) {
     if (apiKey !== undefined || !previous?.apiKey) {
@@ -52,6 +61,9 @@ export function createProvidersService(
     return vault.read(previous);
   }
   function save(input: ProviderWrite, previous?: ProviderRow) {
+    if (previous?.enabled && !input.enabled) {
+      requireUnused(previous.id);
+    }
     if (input.icon) {
       validateIcon(input.icon);
     }
@@ -93,7 +105,10 @@ export function createProvidersService(
       && models.some((model) => model.modelId === modelId));
   }
   return {
-    list: () => repository.list(),
+    list(): ProviderSummary[] {
+      const referencedId = getReferencedProviderId();
+      return repository.list().map((row) => ({ ...row, inUse: row.id === referencedId }));
+    },
     get(id: string) {
       const row = find(id);
       return { ...describe(row), apiKey: vault.read(row) };
@@ -101,6 +116,9 @@ export function createProvidersService(
     create: (input: ProviderWrite) => save(input),
     update: (id: string, input: ProviderWrite) => save(input, find(id)),
     setEnabled(id: string, isEnabled: boolean) {
+      if (!isEnabled) {
+        requireUnused(id);
+      }
       if (repository.setEnabled(id, isEnabled)) {
         publish({ type: 'providers.changed', id });
       } else {
@@ -110,6 +128,7 @@ export function createProvidersService(
       return { id, enabled: isEnabled };
     },
     delete(id: string) {
+      requireUnused(id);
       const removed = requireProvider(repository.remove(id));
       publish({ type: 'providers.changed', id });
       return removed;

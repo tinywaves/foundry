@@ -32,7 +32,7 @@ server on `11112`. The built and installed CLI use `11111`.
 | `open data-directory` | Open the running server's data directory in the system file manager. |
 | `open server-log` | Open the running server's `logs/server.log` in its default application. |
 | `pick <kind> [--extensions png,jpg] [--title <title>]` | Open the server host's file picker for a file, directory or macOS file-or-directory selection. |
-| `providers list` | List provider IDs and names. |
+| `providers list` | List provider IDs, names and usage status. |
 | `providers get <id>` | Read one provider including its saved API key. |
 | `providers add --file <path>` | Create from a JSON file. Use `-` to read stdin. |
 | `providers edit <id> --file <path>` | Update the fields in a JSON file or stdin. Arrays replace the previous list. |
@@ -117,7 +117,7 @@ pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
 
 ## Sites model
 
-Use `providers list` to find an enabled provider and `providers models <id>`
+Use `providers list` to find a provider ID and `providers models <id>`
 to get its model IDs. Replace the placeholders with those IDs.
 
 ```sh
@@ -128,7 +128,7 @@ pnpm dev:cli settings reset features.library.sites.model --json
 
 ## Providers
 
-`providers list` prints only IDs and names in both output formats, omitting
+`providers list` prints `id`, `name` and `inUse` in both output formats, omitting
 icon data and connection settings. `providers get <id>` prints the saved API
 key in plain text in both standard and `--json` output. Keep this output out
 of shared logs and transcripts.
@@ -137,6 +137,10 @@ of shared logs and transcripts.
 Both use a dedicated endpoint without reading the saved API key.
 `providers delete` requires `--confirm` and returns the removed ID.
 Omitting confirmation exits nonzero with `CONFIRMATION_REQUIRED`.
+When `inUse` is true, disabling or deleting the provider exits nonzero with
+`PROVIDER_IN_USE`. This also applies to `providers edit` with `enabled: false`.
+Choose a different provider for Sites or run
+`foundry settings reset features.library.sites.model` first.
 
 Use the [provider fields](../../packages/contracts/README.md#providers) in a
 JSON file. Supply secrets via stdin or a protected file. To try an endpoint

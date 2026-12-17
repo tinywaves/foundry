@@ -164,6 +164,7 @@ export const ja: Messages = {
     empty: 'プロバイダーがありません',
     enable: '「{{name}}」を有効にする',
     disable: '「{{name}}」を無効にする',
+    inUse: 'このプロバイダーは使用中です。',
     toggleError: '「{{name}}」の有効状態を変更できませんでした。もう一度お試しください。',
     deleteLabel: '「{{name}}」を削除',
     deleteTitle: '「{{name}}」を削除しますか？',

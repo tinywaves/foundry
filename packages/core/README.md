@@ -36,6 +36,9 @@ both files allows recovery of the secrets.
 The [provider repository](src/biz/providers/repository.ts) reads list summaries
 in creation order. SQLite counts each provider's saved custom models in the same
 query without selecting the credentials or returning model definitions.
+The provider service derives `inUse` from the active Sites model setting.
+It checks that reference before disabling or deleting a provider, including
+when an edit would disable it. Rejected writes emit no events.
 
 Switching a provider updates only `enabled` and `updated_at`. Setting the
 same value skips the write and event. Deletion sets `deleted_at` and

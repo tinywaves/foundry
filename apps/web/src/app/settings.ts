@@ -1,7 +1,8 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { definitions, settingKey } from '@foundry/contracts';
+import { definitions, settingKey, sitesModel } from '@foundry/contracts';
 import type { SettingChange, SettingKey } from '@foundry/contracts';
 import { client, queryClient } from './client';
+import { providerList } from './provider-list';
 
 type Settings = {
   readonly [K in SettingKey]: typeof definitions[K] extends { choices: ReadonlyArray<infer V> }
@@ -51,6 +52,9 @@ export async function saveSetting(change: SettingChange | { key: SettingKey; res
     ? await client.settings.reset(change.key)
     : await client.settings.set(change);
   const current = queryClient.getQueryData(settingsQuery.queryKey);
+  if (saved.key === sitesModel && saved.value !== previous) {
+    void queryClient.invalidateQueries({ queryKey: providerList.queryKey }, { cancelRefetch: false });
+  }
   if (current?.[saved.key] === saved.value) {
     return saved;
   }

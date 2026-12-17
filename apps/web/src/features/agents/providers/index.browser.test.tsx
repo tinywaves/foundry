@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { detectPlatform } from '@tanstack/react-hotkeys';
+import { ApiError } from '@foundry/client';
+import { sitesModel } from '@foundry/contracts';
 import { client } from '../../../app/client';
 import { mockSettings, mount } from '../../settings/test-utils';
 
@@ -12,7 +14,8 @@ const connection = {
   enabled: true,
   icon: null,
 };
-const summary = { ...connection, customModelCount: 1 };
+const summary = { ...connection, customModelCount: 1, inUse: false };
+const usageTip = 'This provider is in use.';
 const provider = {
   ...connection,
   website: '',
@@ -100,6 +103,105 @@ it.each([1280, 375])('shows one row per provider without loading keys or remote 
   await userEvent.keyboard('{Enter}');
   await expect.element(page.getByRole('dialog', { name: 'Edit provider' })).toBeVisible();
   expect(get).toHaveBeenCalledExactlyOnceWith(second.id);
+});
+
+it.each([1280, 375])('explains protected actions and keeps the provider editable at %ipx', async (width) => {
+  await page.viewport(width, 800);
+  mockSettings();
+  vi.spyOn(client.providers, 'list').mockResolvedValue([{ ...summary, inUse: true }]);
+  vi.spyOn(client.providers, 'get').mockResolvedValue(detail);
+  const change = vi.spyOn(client.providers, 'setEnabled');
+  const remove = vi.spyOn(client.providers, 'delete');
+  await mount('/agents/providers');
+  const toggle = page.getByRole('switch', { name: 'Enable Example' });
+  const trash = page.getByRole('button', { name: 'Delete Example' });
+  const edit = page.getByRole('button', { name: /^Example/ });
+  await expect.element(toggle).toBeChecked();
+  await expect.element(toggle).toBeDisabled();
+  await expect.element(trash).toBeDisabled();
+  edit.element().focus();
+  for (const control of [toggle, trash]) {
+    await userEvent.keyboard('{Tab}');
+    await expect.element(control).toHaveFocus();
+    await expect.element(page.getByRole('tooltip')).toHaveTextContent(usageTip);
+    await userEvent.keyboard(' ');
+  }
+  await expect.element(toggle).toBeChecked();
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+  expect(change).not.toHaveBeenCalled();
+  expect(remove).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  await edit.click();
+  await expect.element(page.getByRole('dialog', { name: 'Edit provider' })).toBeVisible();
+});
+
+it('closes an open deletion prompt when Sites starts using the provider and unlocks it on reset', async () => {
+  await page.viewport(1280, 800);
+  mockSettings();
+  const list = vi.spyOn(client.providers, 'list').mockResolvedValue([summary]);
+  const remove = vi.spyOn(client.providers, 'delete');
+  await mount('/agents/providers');
+  const toggle = page.getByRole('switch');
+  const trash = page.getByRole('button', { name: 'Delete Example' });
+  await trash.click();
+  await expect.element(page.getByRole('dialog')).toBeVisible();
+  const refresh = vi.mocked(client.subscribe).mock.calls[0][0];
+  list.mockResolvedValue([{ ...summary, inUse: true }]);
+  refresh({ type: 'settings.changed', key: sitesModel });
+  await expect.element(trash).toBeDisabled();
+  await expect.element(toggle).toBeDisabled();
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+  await toggle.hover();
+  await expect.element(page.getByRole('tooltip')).toHaveTextContent(usageTip);
+  await trash.hover();
+  await expect.element(page.getByRole('tooltip')).toHaveTextContent(usageTip);
+  list.mockResolvedValue([summary]);
+  refresh({ type: 'settings.changed', key: sitesModel });
+  await expect.element(toggle).toBeEnabled();
+  await expect.element(trash).toBeEnabled();
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+  expect(remove).not.toHaveBeenCalled();
+});
+
+it('refreshes a stale provider list after a usage conflict', async () => {
+  await page.viewport(1280, 800);
+  mockSettings();
+  vi.spyOn(client.providers, 'list').mockResolvedValueOnce([summary]).mockResolvedValue([{ ...summary, inUse: true }]);
+  vi.spyOn(client.providers, 'setEnabled').mockRejectedValue(new ApiError('PROVIDER_IN_USE', 'In use'));
+  await mount('/agents/providers');
+  const toggle = page.getByRole('switch');
+  await toggle.click();
+  await expect.element(toggle).toBeChecked();
+  await expect.element(toggle).toBeDisabled();
+  await expect.element(page.getByRole('button', { name: 'Delete Example' })).toBeDisabled();
+});
+
+it('keeps the draft and refreshes a stale enabled flag when another window starts using the provider', async () => {
+  await page.viewport(1280, 800);
+  mockSettings();
+  vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
+  vi.spyOn(client.providers, 'list')
+    .mockResolvedValueOnce([{ ...summary, enabled: false }])
+    .mockResolvedValue([{ ...summary, inUse: true }]);
+  const get = vi.spyOn(client.providers, 'get').mockResolvedValueOnce({ ...detail, enabled: false }).mockResolvedValue(detail);
+  const update = vi.spyOn(client.providers, 'update')
+    .mockRejectedValueOnce(new ApiError('PROVIDER_IN_USE', 'In use'))
+    .mockResolvedValue(provider);
+  await mount('/agents/providers');
+  await page.getByText('Example', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit provider' });
+  const name = dialog.getByRole('textbox', { name: /^Name/ });
+  const save = dialog.getByRole('button', { name: 'Save' });
+  await name.fill('Renamed');
+  await save.click();
+  const notifications = page.getByRole('region', { name: 'Notifications' });
+  await expect.element(notifications.getByText(usageTip)).toBeVisible();
+  await expect.poll(() => get.mock.calls.length).toBe(2);
+  await expect.element(name).toHaveValue('Renamed');
+  await save.click();
+  expect(update).toHaveBeenLastCalledWith(provider.id, expect.objectContaining({ enabled: true, name: 'Renamed' }));
+  await expect.element(page.getByRole('switch')).toBeDisabled();
 });
 
 it('switches a provider independently and restores its saved state on failure', async () => {

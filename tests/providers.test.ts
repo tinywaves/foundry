@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { createClient } from '../packages/client/src';
-import { iconLimit, providerInput, providersPath } from '../packages/contracts/src';
+import { iconLimit, providerInput, providersPath, sitesModel } from '../packages/contracts/src';
 import { createCore } from '../packages/core/src';
 import * as native from '../packages/core/src/infra/pick-path';
 import { openTestApp, temporaryDatabase } from './fixture';
@@ -126,7 +126,7 @@ it('returns the key only on detail reads and publishes committed changes only', 
   const { id } = created;
   expect(created.models).toEqual([{ modelId: 'shared', name: 'shared' }]);
   expect(changed).toHaveBeenCalledExactlyOnceWith({ type: 'providers.changed', id });
-  const summary = { ...base, id, icon: svgIcon(svg), enabled: true, customModelCount: 1 };
+  const summary = { ...base, id, icon: svgIcon(svg), enabled: true, customModelCount: 1, inUse: false };
   expect(await client.list()).toEqual([summary]);
   const list = await app.request(providersPath);
   expect(await list.json()).toEqual([summary]);
@@ -144,8 +144,47 @@ it('returns the key only on detail reads and publishes committed changes only', 
   expect(changed).toHaveBeenCalledTimes(2);
   expect(await client.update(id, { ...base, apiKey: null, enabled: false })).toMatchObject({ hasApiKey: false });
   expect(await client.get(id)).toMatchObject({ apiKey: null });
-  expect(await client.list()).toEqual([{ ...base, id, icon: null, enabled: false, customModelCount: 0 }]);
+  expect(await client.list()).toEqual([{ ...base, id, icon: null, enabled: false, customModelCount: 0, inUse: false }]);
   await expect(client.models(id)).rejects.toMatchObject({ code: 'PROVIDER_DISABLED' });
+});
+
+it('protects the provider selected for Sites until the selection changes or is cleared', async () => {
+  const { app, options, core, close } = await openTestApp();
+  onTestFinished(close);
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => app.request(url.href, init));
+  const { providers, settings } = createClient(options.url);
+  const input = { ...base, models: [{ modelId: 'demo:latest' }] };
+  const { id } = await providers.create(input);
+  const other = await providers.create({ ...input, name: 'Other' });
+  const select = (providerId: string) => settings.set({ key: sitesModel, value: `${providerId}:demo:latest` });
+  async function usage() {
+    const rows = await providers.list();
+    return rows.filter((row) => row.inUse).map((row) => row.id);
+  }
+  await select(id);
+  expect(await usage()).toEqual([id]);
+  const changed = vi.fn();
+  core.subscribe(changed);
+  const conflict = { code: 'PROVIDER_IN_USE', message: 'This provider is in use.' };
+  await expect(providers.setEnabled(id, false)).rejects.toMatchObject(conflict);
+  await expect(providers.update(id, { ...input, enabled: false })).rejects.toMatchObject(conflict);
+  const response = await app.request(`${providersPath}/${id}`, { method: 'DELETE' });
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({ error: conflict });
+  expect(changed).not.toHaveBeenCalled();
+  expect(await providers.get(id)).toMatchObject({ enabled: true });
+  await providers.update(id, { ...input, name: 'Renamed' });
+  expect(await usage()).toEqual([id]);
+  await select(other.id);
+  expect(await usage()).toEqual([other.id]);
+  await providers.setEnabled(id, false);
+  await providers.delete(id);
+  await settings.set({ key: sitesModel, value: 'none' });
+  expect(await usage()).toEqual([]);
+  await select(other.id);
+  await settings.reset(sitesModel);
+  expect(await usage()).toEqual([]);
+  await providers.delete(other.id);
 });
 
 it('updates only the enabled flag and hides a deleted provider from every operation', async () => {

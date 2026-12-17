@@ -164,6 +164,7 @@ export const ko: Messages = {
     empty: '아직 제공업체가 없습니다',
     enable: '‘{{name}}’ 사용',
     disable: '‘{{name}}’ 사용 안 함',
+    inUse: '이 공급자는 사용 중입니다.',
     toggleError: '‘{{name}}’의 사용 설정을 변경하지 못했습니다. 다시 시도하세요.',
     deleteLabel: '‘{{name}}’ 삭제',
     deleteTitle: '‘{{name}}’을(를) 삭제할까요?',

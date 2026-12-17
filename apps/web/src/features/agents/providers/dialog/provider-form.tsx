@@ -169,6 +169,10 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
         setAttempt((value) => value + 1);
       } else if (error_ instanceof ApiError && error_.code === 'INVALID_ICON') {
         setIconError('providers.iconError');
+      } else if (provider && error_ instanceof ApiError && error_.code === 'PROVIDER_IN_USE') {
+        void queryClient.invalidateQueries({ queryKey: providerList.queryKey });
+        void queryClient.invalidateQueries({ queryKey: ['providers', provider.id], exact: true });
+        notifications.inApp({ type: 'error', body: t('providers.inUse') });
       } else {
         notifications.inApp({
           type: 'error',

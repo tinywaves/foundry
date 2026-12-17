@@ -64,7 +64,10 @@ export const providerSummary = providerResponse.pick({
   protocol: true,
   baseUrl: true,
   enabled: true,
-}).extend({ customModelCount: z.int().nonnegative() });
+}).extend({
+  customModelCount: z.int().nonnegative(),
+  inUse: z.boolean(),
+});
 export type ProviderSummary = z.infer<typeof providerSummary>;
 export const providerEnabledInput = z.strictObject({ enabled: z.boolean() });
 export const providerEnabledResponse = providerEnabledInput.extend({ id: providerId });

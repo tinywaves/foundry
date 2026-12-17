@@ -13,6 +13,7 @@ const provider = {
   baseUrl: 'https://example.com/v1',
   icon: null,
   enabled: true,
+  inUse: false,
   customModelCount: 1,
 };
 const other = { ...provider, name: 'Second', id: '80da0f69-9ba7-4eac-a14c-9f3547436c58' };

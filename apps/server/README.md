@@ -63,6 +63,8 @@ Send JSON for picker and provider POST and PUT requests. The picker accepts `kin
 title and reads the selected image on the server. Provider writes publish
 `providers.changed` with the ID after the commit. An unchanged enabled flag
 emits no event. Operations on a deleted ID return 404.
+When `settings.changed` reports a change to `features.library.sites.model`,
+refresh the provider list to get the current `inUse` flags.
 
 The [open route](src/routes/open.ts) accepts an `application/json` body
 of `{"target":"data-directory"}` or `{"target":"server-log"}`. The running
@@ -89,6 +91,7 @@ API errors include `error.code` and `error.message`. Check the
 | 400 | `INVALID_PICKER`, `INVALID_PROVIDER`, `INVALID_PROVIDER_ID`, `INVALID_ICON`, `REENTER_CREDENTIALS` | Invalid selection or provider input |
 | 404 | `PROVIDER_NOT_FOUND` | Unknown provider |
 | 409 | `FILE_PICKER_BUSY`, `PROVIDER_DISABLED` | A picker is already open or discovery is disabled |
+| 409 | `PROVIDER_IN_USE` | The requested edit, switch or deletion would disable or remove the provider used by Sites |
 | 500 | `FILE_PICKER_FAILED` | Native selection failed |
 | 503 | `FILE_PICKER_UNAVAILABLE` | Unsupported mode or unavailable desktop picker |
 | 403 | `FORBIDDEN` | A nonlocal host or a browser origin that differs from the request origin |

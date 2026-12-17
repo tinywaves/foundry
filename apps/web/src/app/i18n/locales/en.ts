@@ -162,6 +162,7 @@ export const en = {
     empty: 'No providers yet',
     enable: 'Enable {{name}}',
     disable: 'Disable {{name}}',
+    inUse: 'This provider is in use.',
     toggleError: 'Could not change the enabled state of {{name}}. Try again.',
     deleteLabel: 'Delete {{name}}',
     deleteTitle: 'Delete “{{name}}”?',

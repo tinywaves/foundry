@@ -105,6 +105,7 @@ it('discovers commands offline and reports an unavailable server', async (contex
   });
   expect(manifest).toMatchObject({
     commands: expect.arrayContaining(['providers enable <id>', 'providers disable <id>', 'providers delete <id> --confirm']),
+    providerUsage: expect.stringContaining('inUse'),
   });
   expect(manifest).toMatchObject({
     settings: { [toggleSidebarShortcut]: { defaultValue: 'mod+b', pattern: expect.any(String) } },
@@ -207,7 +208,7 @@ it('includes the saved API key only in provider detail output in both CLI format
   expect(await cli('providers', 'get', id, '--json')).toEqual({ data: detail });
   const { stdout } = await run('providers', 'get', id);
   expect(JSON.parse(stdout)).toEqual(detail);
-  const list = [{ id, name: 'Gateway' }];
+  const list = [{ id, name: 'Gateway', inUse: false }];
   expect(await cli('providers', 'list', '--json')).toEqual({ data: list });
   const plainList = await run('providers', 'list');
   expect(JSON.parse(plainList.stdout)).toEqual(list);
@@ -310,5 +311,14 @@ it('sets and clears the Sites model through the settings commands', async (conte
     .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
   expect(await cli('settings', 'set', sitesModel, value, '--json')).toMatchObject({ data: { value } });
   expect(await cli('settings', 'get', sitesModel, '--json')).toMatchObject({ data: { value } });
+  expect(await cli('providers', 'list', '--json')).toEqual({ data: [{ id, name: 'Local', inUse: true }] });
+  writeFileSync(file, JSON.stringify({ enabled: false }));
+  for (const args of [['disable', id], ['edit', id, '--file', file], ['delete', id, '--confirm']]) {
+    await expect(cli('providers', ...args, '--json')).rejects.toMatchObject({
+      code: 1,
+      stdout: expect.stringContaining('PROVIDER_IN_USE'),
+    });
+  }
   expect(await cli('settings', 'reset', sitesModel, '--json')).toMatchObject({ data: { value: 'none', updatedAt: null } });
+  expect(await cli('providers', 'disable', id, '--json')).toEqual({ data: { id, enabled: false } });
 }, cliTimeout);

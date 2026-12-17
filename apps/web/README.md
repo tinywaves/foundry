@@ -38,6 +38,11 @@ in the attached popover to remove it. **Cancel** and Escape leave it unchanged.
 Deletion retains the encrypted API key in local storage. On mobile the switch
 and trash icon sit together below the provider details.
 
+While Sites uses a provider, its switch and delete button are disabled.
+Hover over either control or focus it with the keyboard to see why.
+To unlock both actions, choose a different provider or clear the default
+AI model in [Library settings](#library-settings). You can still edit the provider.
+
 Click a row or focus it and press Enter to edit the provider, including a
 disabled one. Editing preserves the current enabled state.
 Switching protocols keeps the other fields. Check the URL before saving.
@@ -81,7 +86,7 @@ IDs together. Escape dismisses the picker without changing the selection.
 
 Reopen the picker to change the selection, or use the **×** button in the
 field to clear it. If discovery fails, saved custom models remain
-available. If a provider is disabled or deleted, the selection stays saved
+available. If an older selection refers to a disabled or deleted provider, it stays saved
 and shows **Unavailable** until you change it or the provider is enabled again.
 
 ## Local Server

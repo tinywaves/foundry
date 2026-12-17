@@ -10,13 +10,22 @@ import { useTranslation } from 'react-i18next';
 interface DeleteProviderProps {
   name: string;
   isDisabled: boolean;
+  disabledMessage?: string;
   isDeleting: boolean;
   hasError: boolean;
   onDelete: () => void;
   onReset: () => void;
 }
 
-export function DeleteProvider({ name, isDisabled, isDeleting, hasError, onDelete, onReset }: DeleteProviderProps) {
+export function DeleteProvider({
+  name,
+  isDisabled,
+  disabledMessage,
+  isDeleting,
+  hasError,
+  onDelete,
+  onReset,
+}: DeleteProviderProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const title = t('providers.deleteTitle', { name });
@@ -41,13 +50,20 @@ export function DeleteProvider({ name, isDisabled, isDeleting, hasError, onDelet
           {hasError && <Text role="alert">{t('providers.deleteError')}</Text>}
           <HStack justify="end" gap={2}>
             <Button label={t('providers.cancel')} isDisabled={isDeleting} onClick={() => change(false)} />
-            <Button label={t('providers.delete')} variant="destructive" isLoading={isDeleting} onClick={onDelete} />
+            <Button
+              label={t('providers.delete')}
+              variant="destructive"
+              isDisabled={isDisabled}
+              isLoading={isDeleting}
+              onClick={onDelete}
+            />
           </HStack>
         </VStack>
       )}
     >
       <IconButton
         label={t('providers.deleteLabel', { name })}
+        tooltip={disabledMessage}
         variant="ghost"
         icon={<Trash2Icon size={16} />}
         isDisabled={isDisabled}

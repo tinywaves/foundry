@@ -27,8 +27,10 @@ Create and update responses indicate key presence with `hasApiKey`. On edit,
 omit `apiKey` to retain it or send null to clear it.
 
 Each list entry is a `ProviderSummary` with `id`, `name`, `icon`, `protocol`,
-`baseUrl`, `enabled`, and `customModelCount`. The count covers saved custom
+`baseUrl`, `enabled`, `inUse`, and `customModelCount`. The count covers saved custom
 models only. Listing providers does not fetch remote models or read API keys.
+The read-only `inUse` flag indicates that the saved Sites model references
+this provider. Disabling or deleting it returns HTTP 409 with `PROVIDER_IN_USE`.
 
 The enabled endpoint accepts only `{ enabled: boolean }` and returns
 `{ id, enabled }`. Deletion returns `{ id }`. Deleted IDs return

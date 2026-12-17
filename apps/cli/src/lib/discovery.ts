@@ -23,6 +23,7 @@ export const manifest = {
     'settings reset <key>',
   ],
   providerProtocols: providerProtocol.options,
+  providerUsage: 'providers list reports inUse. Providers in use cannot be disabled or deleted.',
   settings: definitions,
   output: 'Pass --json to ping, open, pick, providers, server and settings commands. Success returns {data}. Failure returns {error: {code, message}} and exits nonzero.',
 };

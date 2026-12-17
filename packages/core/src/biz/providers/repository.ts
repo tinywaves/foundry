@@ -1,4 +1,3 @@
-import type { ProviderSummary } from '@foundry/contracts';
 import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import type { Database } from '../../infra/database/connection';
 import { providers } from '../../infra/database/schema/providers';
@@ -9,7 +8,7 @@ const active = (id: string) => and(eq(providers.id, id), isNull(providers.delete
 
 export function createProvidersRepository(db: Database) {
   return {
-    list(): ProviderSummary[] {
+    list() {
       return db.select({
         id: providers.id,
         name: providers.name,

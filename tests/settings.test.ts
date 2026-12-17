@@ -178,7 +178,7 @@ it('validates sidebar shortcuts and publishes changes for disable and reset', as
   expect(changed).toHaveBeenLastCalledWith({ type: 'settings.changed', key });
 });
 
-it('saves a single provider and model pair and preserves unavailable selections', async ({ onTestFinished }) => {
+it('validates the Sites model and releases its provider on reset', async ({ onTestFinished }) => {
   const { app, core, close } = await openTestApp();
   onTestFinished(close);
   const { id } = core.providers.create(providerInput.parse({
@@ -211,11 +211,13 @@ it('saves a single provider and model pair and preserves unavailable selections'
   remote.mockClear();
   await expect(put(`${id}:remote`)).resolves.toMatchObject({ status: 200 });
   expect(remote).not.toHaveBeenCalled();
+  expect(core.providers.list()[0].inUse).toBe(true);
+  const reset = await app.request(url, { method: 'DELETE' });
+  expect(await reset.json()).toEqual({ key: sitesModel, value: 'none', updatedAt: null });
+  expect(core.providers.list()[0].inUse).toBe(false);
   core.providers.setEnabled(id, false);
   await expect(put(value)).resolves.toMatchObject({ status: 400 });
   core.providers.delete(id);
   await expect(put(value)).resolves.toMatchObject({ status: 400 });
-  expect(core.settings.get(sitesModel).value).toBe(`${id}:remote`);
-  const reset = await app.request(url, { method: 'DELETE' });
-  expect(await reset.json()).toEqual({ key: sitesModel, value: 'none', updatedAt: null });
+  expect(core.settings.get(sitesModel).value).toBe('none');
 });

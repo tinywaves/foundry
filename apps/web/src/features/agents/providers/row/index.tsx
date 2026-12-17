@@ -4,6 +4,7 @@ import { HStack } from '@astryxdesign/core/Stack';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Text } from '@astryxdesign/core/Text';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
+import { ApiError } from '@foundry/client';
 import type { ProviderSummary } from '@foundry/contracts';
 import * as stylex from '@stylexjs/stylex';
 import { useMutation } from '@tanstack/react-query';
@@ -26,7 +27,16 @@ export function ProviderRow({
   const { t } = useTranslation();
   const { isMobile } = useAppShellMobile();
   const notifications = useNotifications();
-  const { id, name, icon, baseUrl, protocol, enabled, customModelCount } = provider;
+  const { id, name, icon, baseUrl, protocol, enabled, customModelCount, inUse } = provider;
+  const isSwitchLocked = inUse && enabled;
+  function reportError(error: Error, fallback?: string) {
+    if (error instanceof ApiError && error.code === 'PROVIDER_IN_USE') {
+      void queryClient.invalidateQueries({ queryKey: providerList.queryKey });
+      notifications.inApp({ type: 'error', body: t('providers.inUse') });
+    } else if (fallback) {
+      notifications.inApp({ type: 'error', body: fallback });
+    }
+  }
   const toggle = useMutation({
     networkMode: 'always',
     mutationFn: (isEnabled: boolean) => client.providers.setEnabled(id, isEnabled),
@@ -35,14 +45,12 @@ export function ProviderRow({
         row.id === id ? { ...row, enabled: change.enabled } : row
       )));
     },
-    onError: () => notifications.inApp({
-      type: 'error',
-      body: t('providers.toggleError', { name }),
-    }),
+    onError: (error) => reportError(error, t('providers.toggleError', { name })),
   });
   const remove = useMutation({
     networkMode: 'always',
     mutationFn: () => client.providers.delete(id),
+    onError: (error) => reportError(error),
     onSuccess: () => {
       queryClient.setQueryData(
         providerList.queryKey,
@@ -75,7 +83,7 @@ export function ProviderRow({
           <Tooltip
             content={switchTip}
             focusTrigger="always"
-            isEnabled={!toggle.isPending && !remove.isPending}
+            isEnabled={!isSwitchLocked && !toggle.isPending && !remove.isPending}
           >
             <Switch
               label={t('providers.enable', { name })}
@@ -83,13 +91,16 @@ export function ProviderRow({
               size="sm"
               value={toggle.isPending ? toggle.variables : enabled}
               isLoading={toggle.isPending}
-              isDisabled={remove.isPending}
+              isDisabled={isSwitchLocked || remove.isPending}
+              disabledMessage={isSwitchLocked ? t('providers.inUse') : undefined}
               onChange={(next) => toggle.mutate(next)}
             />
           </Tooltip>
           <DeleteProvider
+            key={inUse ? 'in-use' : 'available'}
             name={name}
-            isDisabled={toggle.isPending}
+            isDisabled={inUse || toggle.isPending}
+            disabledMessage={inUse ? t('providers.inUse') : undefined}
             isDeleting={remove.isPending}
             hasError={remove.isError}
             onDelete={() => remove.mutate()}

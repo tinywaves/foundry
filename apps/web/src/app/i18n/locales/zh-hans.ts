@@ -164,6 +164,7 @@ export const zhHans: Messages = {
     empty: '暂无提供商',
     enable: '启用“{{name}}”',
     disable: '停用“{{name}}”',
+    inUse: '该提供商正在使用中。',
     toggleError: '无法切换“{{name}}”的启用状态，请重试。',
     deleteLabel: '删除“{{name}}”',
     deleteTitle: '删除“{{name}}”？',

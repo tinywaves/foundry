@@ -164,6 +164,7 @@ export const zhHant: Messages = {
     empty: '尚無供應商',
     enable: '啟用「{{name}}」',
     disable: '停用「{{name}}」',
+    inUse: '此供應商正在使用中。',
     toggleError: '無法切換「{{name}}」的啟用狀態，請重試。',
     deleteLabel: '刪除「{{name}}」',
     deleteTitle: '刪除「{{name}}」？',

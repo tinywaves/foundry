@@ -1,5 +1,5 @@
 import { and, eq, isNull } from 'drizzle-orm';
-import { settingAddress } from '@foundry/contracts';
+import { parseModelSelection, settingAddress, sitesModel } from '@foundry/contracts';
 import type { SettingKey, SettingChange } from '@foundry/contracts';
 import { settings } from '../../infra/database/schema/settings';
 import type { Database } from '../../infra/database/connection';
@@ -16,10 +16,16 @@ function active(key: SettingKey) {
 }
 
 export function createSettingsRepository(db: Database) {
+  function get(key: SettingKey) {
+    return db.select().from(settings).where(active(key)).get();
+  }
+  function getSitesProviderId() {
+    const saved = get(sitesModel);
+    return saved && parseModelSelection(saved.value)?.providerId;
+  }
   return {
-    get(key: SettingKey) {
-      return db.select().from(settings).where(active(key)).get();
-    },
+    get,
+    getSitesProviderId,
     save({ key, value }: SettingChange) {
       const now = Date.now();
       const revision = { value, updatedAt: now, deletedAt: null };

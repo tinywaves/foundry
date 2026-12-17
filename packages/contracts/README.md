@@ -26,6 +26,10 @@ the trimmed model ID. A detail read returns the decrypted `apiKey` or null.
 Create and update responses indicate key presence with `hasApiKey`. On edit,
 omit `apiKey` to retain it or send null to clear it.
 
+Icons accept PNG, JPEG, WebP, GIF, or SVG up to 1 MiB before Base64 encoding.
+For SVG, use `data:image/svg+xml;base64,` followed by the Base64-encoded
+UTF-8 file. The root `<svg>` must declare `xmlns="http://www.w3.org/2000/svg"`.
+
 Model previews take `protocol`, `baseUrl`, and optional `apiKey` and `providerId`.
 A stored key can be reused only for the same origin. Previews return remote
 models only. Discovery for a saved provider merges them with its custom models,

@@ -153,7 +153,7 @@ export const ja: Messages = {
     name: '名前',
     icon: 'アイコンを選択',
     removeIcon: 'アイコンを削除',
-    iconError: '1 MiB 以下の PNG、JPEG、WebP、GIF を選択してください。',
+    iconError: '1 MiB 以下の PNG、JPEG、WebP、GIF、SVG を選択してください。',
     pickerError: 'ファイル選択画面を開けませんでした。もう一度お試しください。',
     protocol: 'API プロトコル',
     baseUrl: 'ベース URL',

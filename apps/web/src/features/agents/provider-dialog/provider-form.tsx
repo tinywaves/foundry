@@ -128,10 +128,15 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
     try {
       const selected = await client.providers.pickIcon(t('providers.icon'));
       if (selected.icon) {
+        const preview = new Image();
+        preview.src = selected.icon;
+        await preview.decode();
         setIcon(selected.icon);
       }
     } catch (error_) {
-      setIconError(error_ instanceof ApiError && error_.code === 'INVALID_ICON' ? 'providers.iconError' : 'providers.pickerError');
+      const isInvalidIcon = (error_ instanceof ApiError && error_.code === 'INVALID_ICON')
+        || (error_ instanceof DOMException && error_.name === 'EncodingError');
+      setIconError(isInvalidIcon ? 'providers.iconError' : 'providers.pickerError');
     } finally {
       setIsPicking(false);
       setIsBusy(false);

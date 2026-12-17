@@ -4,7 +4,9 @@ export const providersPath = '/api/v1/providers';
 export const providerProtocol = z.enum(['openai-chat', 'openai-responses', 'anthropic', 'google', 'ollama']);
 export const providerId = z.uuid();
 export const iconLimit = 1024 * 1024;
-export const providerIcon = z.string().max(Math.ceil(iconLimit / 3) * 4 + 24).regex(/^data:image\/(?:png|jpeg|webp|gif);base64,[a-zA-Z0-9+/]+={0,2}$/);
+export const providerIcon = z.string()
+  .max(Math.ceil(iconLimit / 3) * 4 + 'data:image/svg+xml;base64,'.length)
+  .regex(/^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,[a-zA-Z0-9+/]+={0,2}$/);
 export const iconResponse = z.object({ icon: providerIcon.nullable() });
 const required = z.string().trim().min(1);
 const url = z.url({ protocol: /^https?$/ }).refine((value) => {

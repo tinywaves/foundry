@@ -153,7 +153,7 @@ export const zhHans: Messages = {
     name: '名称',
     icon: '选择图标',
     removeIcon: '移除图标',
-    iconError: '请选择不超过 1 MiB 的 PNG、JPEG、WebP 或 GIF 图片。',
+    iconError: '请选择不超过 1 MiB 的 PNG、JPEG、WebP、GIF 或 SVG 图片。',
     pickerError: '无法打开文件选择器，请重试。',
     protocol: 'API 协议',
     baseUrl: 'API 地址',

@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -178,10 +179,13 @@ it('persists and resets the color theme across temporary server processes withou
 it('includes the saved API key only in provider detail output in both CLI formats', async (context) => {
   const { options, cli, run } = await openCli(context);
   const file = path.join(options.root, 'provider.json');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h8v8H0z"/></svg>';
+  const icon = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
   writeFileSync(file, JSON.stringify({
     name: 'Gateway',
     protocol: 'openai-chat',
     baseUrl: 'http://localhost:11434/v1',
+    icon,
     apiKey: 'sensitive-key',
   }));
   const created = await cli('providers', 'add', '--file', file, '--json') as { data: { id: string } };
@@ -195,7 +199,7 @@ it('includes the saved API key only in provider detail output in both CLI format
   writeFileSync(file, JSON.stringify({ protocol: 'openai-responses' }));
   const edited = await cli('providers', 'edit', id, '--file', file, '--json');
   expect(edited).toMatchObject({
-    data: { name: 'Gateway', protocol: 'openai-responses', hasApiKey: true },
+    data: { name: 'Gateway', protocol: 'openai-responses', hasApiKey: true, icon },
   });
   expect(edited).not.toHaveProperty('data.apiKey');
   expect(readFileSync(options.logFile, 'utf8')).not.toContain('sensitive-key');

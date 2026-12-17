@@ -151,7 +151,7 @@ export const en = {
     name: 'Name',
     icon: 'Choose icon',
     removeIcon: 'Remove icon',
-    iconError: 'Choose a PNG, JPEG, WebP or GIF up to 1 MiB.',
+    iconError: 'Choose a PNG, JPEG, WebP, GIF or SVG up to 1 MiB.',
     pickerError: 'Could not open the file picker. Try again.',
     protocol: 'API protocol',
     baseUrl: 'Base URL',

@@ -20,6 +20,11 @@ const provider = {
 };
 const detail = { ...provider, apiKey: 'saved-key' };
 
+function svgIcon(content: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${content}</svg>`;
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
+}
+
 it('keeps the draft across errors and rejects duplicate custom IDs before creating a provider', async () => {
   await page.viewport(1280, 800);
   mockSettings();
@@ -85,6 +90,30 @@ it('keeps the draft across errors and rejects duplicate custom IDs before creati
   expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, icon, models: provider.models }));
   await expect.element(page.getByRole('button', { name: 'Example' })).toBeVisible();
   await expect.element(page.getByRole('heading', { name: 'No providers yet' })).not.toBeInTheDocument();
+});
+
+it('previews an SVG and keeps it when a replacement cannot be decoded', async () => {
+  await page.viewport(375, 650);
+  mockSettings();
+  const icon = svgIcon('<circle cx="8" cy="8" r="6"/>');
+  vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
+  vi.spyOn(client.providers, 'get').mockResolvedValue(detail);
+  vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
+  vi.spyOn(client.providers, 'pickIcon')
+    .mockResolvedValueOnce({ icon })
+    .mockResolvedValueOnce({ icon: svgIcon('<path>') });
+  const update = vi.spyOn(client.providers, 'update').mockResolvedValue({ ...provider, icon });
+  await mount('/agents/providers');
+  await page.getByText('Example', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit provider' });
+  const picker = dialog.getByRole('button', { name: 'Choose icon' });
+  await picker.click();
+  await expect.poll(() => picker.element().querySelector('img')?.naturalWidth).toBeGreaterThan(0);
+  await picker.click();
+  await expect.element(picker).toHaveAccessibleDescription('Choose a PNG, JPEG, WebP, GIF or SVG up to 1 MiB.');
+  expect(picker.element().querySelector('img')?.src).toBe(icon);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  expect(update).toHaveBeenCalledWith(provider.id, expect.objectContaining({ icon }));
 });
 
 it('shows errors under their fields and focuses the first invalid control', async () => {

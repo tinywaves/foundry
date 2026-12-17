@@ -35,8 +35,10 @@ both files allows recovery of the secrets.
 
 The [file picker](src/biz/file-picker.ts) serializes native selection by rejecting
 overlapping requests. It uses AppKit on macOS, Windows Forms on Windows, and
-Zenity or KDialog on Linux. The provider service checks the size and file
-signature before returning an icon.
+Zenity or KDialog on Linux. The provider service checks the size and
+[image format](../contracts/README.md#providers) when picking or saving an
+icon. It checks raster signatures and the root element and namespace of SVG
+files. The original bytes are preserved.
 
 ## Settings storage
 

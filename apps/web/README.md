@@ -36,8 +36,9 @@ If the request fails, the dialog keeps the draft for retry. General errors
 appear in a toast and field errors appear under the affected controls.
 
 The icon button opens a native picker on the server computer. Choose a PNG,
-JPEG, WebP, or GIF up to 1 MiB. Saving embeds the image in SQLite. Cancelling
-the picker keeps the current icon.
+JPEG, WebP, GIF, or [SVG](../../packages/contracts/README.md#providers) up to
+1 MiB. Cancelling the picker or choosing an image that cannot be decoded
+keeps the current icon. Saving embeds the image in SQLite.
 
 **Models** refreshes automatically after changes to the protocol, base URL or
 API key. Select **Refresh models** to fetch the list again without changing

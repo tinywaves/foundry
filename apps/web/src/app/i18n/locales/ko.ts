@@ -153,7 +153,7 @@ export const ko: Messages = {
     name: '이름',
     icon: '아이콘 선택',
     removeIcon: '아이콘 제거',
-    iconError: '1 MiB 이하의 PNG, JPEG, WebP 또는 GIF를 선택하세요.',
+    iconError: '1 MiB 이하의 PNG, JPEG, WebP, GIF 또는 SVG를 선택하세요.',
     pickerError: '파일 선택기를 열 수 없습니다. 다시 시도하세요.',
     protocol: 'API 프로토콜',
     baseUrl: '기본 URL',

@@ -153,7 +153,7 @@ export const zhHant: Messages = {
     name: '名稱',
     icon: '選擇圖示',
     removeIcon: '移除圖示',
-    iconError: '請選擇不超過 1 MiB 的 PNG、JPEG、WebP 或 GIF 圖片。',
+    iconError: '請選擇不超過 1 MiB 的 PNG、JPEG、WebP、GIF 或 SVG 圖片。',
     pickerError: '無法開啟檔案選擇器，請重試。',
     protocol: 'API 通訊協定',
     baseUrl: 'API 位址',

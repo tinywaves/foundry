@@ -3,13 +3,18 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { createClient } from '../packages/client/src';
-import { providerInput, providersPath } from '../packages/contracts/src';
+import { iconLimit, providerInput, providersPath } from '../packages/contracts/src';
 import { createCore } from '../packages/core/src';
 import * as native from '../packages/core/src/infra/pick-path';
 import { openTestApp, temporaryDatabase } from './fixture';
 
 const base = { name: 'Gateway', protocol: 'openai-chat', baseUrl: 'https://example.com/v1' } as const;
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/></svg>';
+
+function svgIcon(source: string) {
+  return `data:image/svg+xml;base64,${Buffer.from(source).toString('base64')}`;
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -47,6 +52,50 @@ it('shares one picker, handles cancellation and stores only the selected image d
     body: JSON.stringify({ path: source }),
   });
   expect(response.status).toBe(400);
+});
+
+it('picks and saves a full-size SVG without changing its bytes', async () => {
+  const { app, options, close } = await openTestApp();
+  onTestFinished(close);
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => app.request(url.href, init));
+  const client = createClient(options.url).providers;
+  const file = path.join(options.root, 'logo.svg');
+  const source = `\u{FEFF}<?xml version="1.0" encoding="UTF-8"?>\n<!-- Logo -->\n<!DOCTYPE svg>\n${svg}`;
+  const full = source + ' '.repeat(iconLimit - Buffer.byteLength(source));
+  writeFileSync(file, full);
+  const pick = vi.spyOn(native, 'pickPath').mockResolvedValue(file);
+  const { icon } = await client.pickIcon();
+  expect(pick).toHaveBeenCalledWith(expect.objectContaining({ extensions: expect.arrayContaining(['svg']) }));
+  expect(icon).toBe(svgIcon(full));
+  const { id } = await client.create({ ...base, icon });
+  writeFileSync(file, `${full} `);
+  await expect(client.pickIcon()).rejects.toMatchObject({ code: 'INVALID_ICON' });
+  await expect(client.update(id, { ...base, icon: svgIcon(`${full} `) })).rejects.toMatchObject({ code: 'INVALID_ICON' });
+  expect(await client.get(id)).toMatchObject({ icon });
+  expect(await client.update(id, { ...base, icon: null })).toMatchObject({ icon: null });
+});
+
+it('rejects disguised SVGs and mismatched image types before publishing changes', async () => {
+  const { app, options, core, close } = await openTestApp();
+  onTestFinished(close);
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => app.request(url.href, init));
+  const client = createClient(options.url).providers;
+  const changed = vi.fn();
+  core.subscribe(changed);
+  const file = path.join(options.root, 'invalid.svg');
+  writeFileSync(file, `<html>${svg}</html>`);
+  vi.spyOn(native, 'pickPath').mockResolvedValue(file);
+  await expect(client.pickIcon()).rejects.toMatchObject({ code: 'INVALID_ICON' });
+  for (const icon of [
+    svgIcon(`<html>${svg}</html>`),
+    svgIcon('<svg viewBox="0 0 16 16"></svg>'),
+    svgIcon('<svg xmlns="http://www.w3.org/2000/svg">'),
+    svgIcon(svg).replace('svg+xml', 'png'),
+    `data:image/svg+xml;base64,${png}`,
+  ]) {
+    await expect(client.create({ ...base, icon })).rejects.toMatchObject({ code: 'INVALID_ICON' });
+  }
+  expect(changed).not.toHaveBeenCalled();
 });
 
 it('returns the key only on detail reads and publishes committed changes only', async () => {

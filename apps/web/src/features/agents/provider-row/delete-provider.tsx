@@ -37,10 +37,7 @@ export function DeleteProvider({ name, isDisabled, isDeleting, hasError, onDelet
       width={280}
       content={(
         <VStack gap={3}>
-          <VStack gap={1}>
-            <Text weight="semibold">{title}</Text>
-            <Text type="supporting">{t('providers.deleteHint')}</Text>
-          </VStack>
+          <Text weight="semibold">{title}</Text>
           {hasError && <Text role="alert">{t('providers.deleteError')}</Text>}
           <HStack justify="end" gap={2}>
             <Button label={t('providers.cancel')} isDisabled={isDeleting} onClick={() => change(false)} />

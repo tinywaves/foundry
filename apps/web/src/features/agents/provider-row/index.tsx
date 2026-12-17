@@ -1,13 +1,12 @@
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
-import { Icon } from '@astryxdesign/core/Icon';
 import { ListItem } from '@astryxdesign/core/List';
 import { HStack } from '@astryxdesign/core/Stack';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Text } from '@astryxdesign/core/Text';
+import { Tooltip } from '@astryxdesign/core/Tooltip';
 import type { ProviderSummary } from '@foundry/contracts';
 import * as stylex from '@stylexjs/stylex';
 import { useMutation } from '@tanstack/react-query';
-import { ChevronRightIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { client, queryClient } from '../../../app/client';
 import { useNotifications } from '../../notifications/use-notifications';
@@ -17,7 +16,13 @@ import { DeleteProvider } from './delete-provider';
 import { styles } from './index.stylex';
 import { ProviderIcon } from './provider-icon';
 
-export function ProviderRow({ provider, onEdit }: { provider: ProviderSummary; onEdit: () => void }) {
+export function ProviderRow({
+  provider,
+  onEdit,
+}: {
+  provider: ProviderSummary;
+  onEdit: () => void;
+}) {
   const { t } = useTranslation();
   const { isMobile } = useAppShellMobile();
   const notifications = useNotifications();
@@ -30,17 +35,24 @@ export function ProviderRow({ provider, onEdit }: { provider: ProviderSummary; o
         row.id === id ? { ...row, enabled: change.enabled } : row
       )));
     },
-    onError: () => notifications.inApp({ type: 'error', body: t('providers.toggleError', { name }) }),
+    onError: () => notifications.inApp({
+      type: 'error',
+      body: t('providers.toggleError', { name }),
+    }),
   });
   const remove = useMutation({
     networkMode: 'always',
     mutationFn: () => client.providers.delete(id),
     onSuccess: () => {
-      queryClient.setQueryData(providerList.queryKey, (rows) => rows?.filter((row) => row.id !== id));
+      queryClient.setQueryData(
+        providerList.queryKey,
+        (rows) => rows?.filter((row) => row.id !== id),
+      );
       notifications.inApp({ body: t('providers.deleted', { name }) });
     },
   });
-  const arrow = <Icon icon={ChevronRightIcon} size="sm" color="secondary" />;
+  const switchTip = t(enabled ? 'providers.disable' : 'providers.enable', { name });
+
   return (
     <ListItem
       xstyle={[styles.row, isMobile && styles.mobileRow]}
@@ -49,7 +61,6 @@ export function ProviderRow({ provider, onEdit }: { provider: ProviderSummary; o
       label={(
         <span {...stylex.props(styles.content)}>
           <Text weight="semibold" maxLines={1}>{name}</Text>
-          {isMobile && <HStack as="span" width={32} justify="center">{arrow}</HStack>}
           <span {...stylex.props(styles.metadata)}>
             <Text type="supporting" maxLines={1} xstyle={styles.url} dir="ltr">{baseUrl}</Text>
             <Text type="supporting" xstyle={styles.metadataItem}>{protocols[protocol].label}</Text>
@@ -61,15 +72,21 @@ export function ProviderRow({ provider, onEdit }: { provider: ProviderSummary; o
       )}
       endContent={(
         <HStack align="center" gap={3} width={isMobile ? '100cqw' : undefined} justify="end">
-          <Switch
-            label={t('providers.enable', { name })}
-            isLabelHidden
-            size="sm"
-            value={toggle.isPending ? toggle.variables : enabled}
-            isLoading={toggle.isPending}
-            isDisabled={remove.isPending}
-            onChange={(next) => toggle.mutate(next)}
-          />
+          <Tooltip
+            content={switchTip}
+            focusTrigger="always"
+            isEnabled={!toggle.isPending && !remove.isPending}
+          >
+            <Switch
+              label={t('providers.enable', { name })}
+              isLabelHidden
+              size="sm"
+              value={toggle.isPending ? toggle.variables : enabled}
+              isLoading={toggle.isPending}
+              isDisabled={remove.isPending}
+              onChange={(next) => toggle.mutate(next)}
+            />
+          </Tooltip>
           <DeleteProvider
             name={name}
             isDisabled={toggle.isPending}
@@ -78,7 +95,6 @@ export function ProviderRow({ provider, onEdit }: { provider: ProviderSummary; o
             onDelete={() => remove.mutate()}
             onReset={remove.reset}
           />
-          {!isMobile && arrow}
         </HStack>
       )}
       onClick={() => {

@@ -15,12 +15,10 @@ export const styles = stylex.create({
   },
   content: {
     display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr) auto',
-    alignItems: 'center',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     rowGap: 'var(--spacing-0-5)',
   },
   metadata: {
-    gridColumn: '1 / -1',
     display: 'flex',
     flexWrap: { default: 'nowrap', [compact]: 'wrap' },
     columnGap: 'var(--spacing-3)',

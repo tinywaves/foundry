@@ -5,7 +5,7 @@ import { VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { useQuery } from '@tanstack/react-query';
-import { BoxesIcon, PlusIcon } from 'lucide-react';
+import { CpuIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { providerList } from '../../../app/provider-list';
@@ -45,7 +45,7 @@ export function ProvidersPage() {
         </VStack>
       )}
       {list.isSuccess && list.data.length === 0 && (
-        <EmptyState icon={BoxesIcon} title={t('providers.empty')} />
+        <EmptyState icon={CpuIcon} title={t('providers.empty')} />
       )}
       {list.data && list.data.length > 0 && (
         <Card padding={0} width="100%">

@@ -3,7 +3,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { parseModelSelection, sitesModel } from '@foundry/contracts';
 import * as stylex from '@stylexjs/stylex';
-import { BoxesIcon } from 'lucide-react';
+import { CpuIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../../../app/settings';
 import { ModelSelector } from '../../../../components/model-selector';
@@ -43,7 +43,7 @@ export function LibraryPanel() {
   return (
     <SettingsCard title="shell.navigation.sites">
       <SettingsRow
-        icon={BoxesIcon}
+        icon={CpuIcon}
         title="settings.library.model"
         description="settings.library.description"
         control={(

@@ -103,8 +103,7 @@ export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
     <SideNav
       className={preview ? 'sidebar-preview' : undefined}
       xstyle={mode === 'default' && styles.desktopNav}
-      collapsible={{ hasButton: false, isCollapsed: false, onCollapsedChange: toggleSidebar }}
-      resizable={{ defaultWidth: 300, minWidth: 220, maxWidth: 420 }}
+      resizable={{ defaultWidth: 220, minWidth: 220, maxWidth: 420 }}
       topContent={isDrawer ? undefined : menu}
       footer={isDrawer ? undefined : footer}
     >

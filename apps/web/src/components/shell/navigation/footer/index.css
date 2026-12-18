@@ -1,5 +1,10 @@
 nav.astryx-side-nav .shell-footer {
+  container: desktop-footer / inline-size;
   padding-block-end: 0;
+
+  .astryx-side-nav-item {
+    container-type: normal;
+  }
 }
 
 .shell-footer .astryx-side-nav-item {
@@ -16,6 +21,12 @@ nav.astryx-side-nav .shell-footer {
     flex: 0 1 auto;
     text-align: center;
     text-wrap: balance;
+  }
+}
+
+@container desktop-footer (width < 260px) {
+  .shell-footer .astryx-side-nav-item {
+    font-size: var(--font-size-sm);
   }
 }
 

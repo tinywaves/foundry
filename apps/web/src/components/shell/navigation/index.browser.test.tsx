@@ -106,6 +106,31 @@ it.each([1280, 375])('reserves one toolbar row only on Providers at %ipx', async
   expect(main.getByText('hello world').element().getBoundingClientRect().top).toBe(providers.top - 48);
 });
 
+it('starts at the minimum desktop width and keeps both footer actions visible', async () => {
+  await page.viewport(1280, 800);
+  mockSettings();
+  await mount('/');
+  const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
+  const handle = page.getByRole('separator', { name: 'Resize sidebar' });
+  const width = () => sidebar.element().getBoundingClientRect().width;
+  expect(width()).toBe(220);
+
+  const settings = sidebar.getByRole('button', { name: 'Settings', exact: true }).element();
+  const server = sidebar.getByRole('button', { name: /Local Server/ }).element();
+  for (const button of [settings, server]) {
+    expect(button.querySelector('svg')).toBeVisible();
+    expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+  }
+  expect(settings.getBoundingClientRect().right).toBeLessThanOrEqual(server.getBoundingClientRect().left);
+  expect(server.getBoundingClientRect().right).toBeLessThanOrEqual(sidebar.element().getBoundingClientRect().right);
+
+  handle.element().focus();
+  await userEvent.keyboard('{End}');
+  await expect.poll(width).toBe(420);
+  await userEvent.keyboard('{Home}{ArrowLeft}');
+  await expect.poll(width).toBe(220);
+});
+
 it('keeps the sidebar preview open while moving to the expand button on macOS', async ({ onTestFinished }) => {
   await page.viewport(1280, 850);
   const bodyId = document.body.id;

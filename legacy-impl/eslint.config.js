@@ -16,6 +16,5 @@ export default defineConfig({
     'docs',
     'app/web/src/components/ui/**',
     'app/web/src/hooks/use-mobile.ts',
-    'app/web/legacy-src',
   ],
 });

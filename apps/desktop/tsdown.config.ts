@@ -4,7 +4,7 @@ import { nodeBuild } from '../../scripts/node-build.ts';
 export default defineConfig([
   {
     ...nodeBuild('main'),
-    copy: ['assets/icons'],
+    copy: ['assets/icon.png'],
   },
   {
     platform: 'node',

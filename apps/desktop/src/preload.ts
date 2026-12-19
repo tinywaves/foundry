@@ -15,9 +15,4 @@ if (isMac) {
 contextBridge.exposeInMainWorld('foundryDesktop', {
   isMac,
   getPreferredLanguages: () => ipcRenderer.invoke('foundry:preferred-languages'),
-  setTheme(mode: unknown, isSystem: unknown) {
-    if (mode === 'light' || mode === 'dark') {
-      ipcRenderer.send('foundry:set-theme', mode, isSystem === true);
-    }
-  },
 });

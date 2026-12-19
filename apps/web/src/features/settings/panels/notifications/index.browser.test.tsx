@@ -81,7 +81,7 @@ it('retries loading notifications and keeps desktop off when saving fails', asyn
   const read = Promise.withResolvers<Setting[]>();
   vi.spyOn(client.settings, 'list').mockReturnValueOnce(read.promise).mockResolvedValue([]);
   vi.spyOn(client.settings, 'set').mockRejectedValue(new Error('Offline'));
-  vi.stubGlobal('foundryDesktop', { isMac: true, setTheme: vi.fn() });
+  vi.stubGlobal('foundryDesktop', { isMac: true });
   const show = vi.fn();
   vi.stubGlobal('Notification', Object.assign(show, { permission: 'granted' }));
   await mount(notificationsPath);

@@ -5,8 +5,6 @@ import { Theme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { useSetting } from './settings';
 import { useLiveUpdates } from './server';
-import { DesktopTheme } from './desktop-theme';
-import { Favicon } from './favicon';
 import { LanguageProvider } from './i18n';
 import { providersPath, sitesPath } from './paths';
 import { fontFamily } from '../features/settings/panels/appearance/font-family';
@@ -56,8 +54,6 @@ export function App() {
   useLiveUpdates();
   return (
     <Theme theme={neutralTheme} mode={color}>
-      <DesktopTheme isSystem={color === 'system'} />
-      <Favicon />
       <LanguageProvider>
         <NotificationsProvider>
           <AppRoutes />

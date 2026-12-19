@@ -1,6 +1,5 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/desktop/assets/icons/mac-dark.png">
-  <img src="apps/desktop/assets/icons/mac-light.png" alt="Foundry icon" align="right" width="112" height="112">
+<picture style="float: right; padding: 8px; border-radius: 28px; color-scheme: light dark; background: light-dark(#eef0f3, transparent);">
+  <img src="apps/desktop/assets/icon.png" alt="Foundry icon" align="right" width="112" height="112">
 </picture>
 
 # Foundry

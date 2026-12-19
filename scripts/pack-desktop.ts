@@ -1,20 +1,10 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { createRequire } from 'node:module';
 import { build } from 'electron-builder';
 import { pkg, root, stageDistribution } from './distribution';
-
-function macIcon() {
-  const fallback = path.join(root, 'apps/desktop/assets/icons/mac-light.png');
-  if (process.platform !== 'darwin') {
-    return fallback;
-  }
-  const xcode = spawnSync('xcodebuild', ['-version'], { encoding: 'utf8' });
-  const major = Number((/^Xcode (\d+)/).exec(xcode.stdout)?.[1]);
-  return major >= 26 ? path.join(root, 'apps/desktop/assets/foundry.icon') : fallback;
-}
 
 const { output, dependencies } = stageDistribution('desktop');
 const requireDesktop = createRequire(path.join(root, 'apps/desktop/package.json'));
@@ -44,14 +34,14 @@ await build({
   config: {
     appId: 'com.tinywaves.foundry',
     electronVersion,
-    icon: path.join(root, 'apps/desktop/assets/icons/icon-light.png'),
+    icon: path.join(root, 'apps/desktop/assets/icon.png'),
     directories: { output: path.join(root, 'dist/installers') },
     artifactName: `Foundry-${pkg.version}-\${os}-${process.arch}.\${ext}`,
     asar: false,
     npmRebuild: false,
     mac: {
       identity: '-',
-      icon: macIcon(),
+      icon: path.join(root, 'apps/desktop/assets/foundry.icns'),
       target: 'dmg',
       category: 'public.app-category.developer-tools',
     },

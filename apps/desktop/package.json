@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsx ../../scripts/dev.ts desktop",
-    "start": "electron dist/main.mjs"
+    "start": "node --import tsx ../../scripts/desktop.ts start"
   },
   "devDependencies": {
     "electron": "^45.7.0"

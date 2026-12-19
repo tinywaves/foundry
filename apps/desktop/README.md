@@ -42,15 +42,18 @@ and Web use the same local API to open the data directory or `logs/server.log`.
 The running server resolves both paths, including when Desktop reuses a
 server launched from another terminal.
 
-## macOS icons
+## App icon
 
-Edit [foundry.icon](assets/foundry.icon) in Icon Composer. With Xcode 26
-or later selected, `pnpm pack:desktop` compiles this project into the macOS
-app bundle. Other macOS build environments use the exported light PNG.
+Foundry uses a black mark on white across themes. On macOS, local launches
+use a temporary copy of Electron with the same [bundle icon](assets/foundry.icns)
+as the installer. macOS controls Dock rendering. The shared Electron installation
+stays unchanged.
 
-In a native icon build, System leaves the Dock appearance to macOS.
-Light and Dark select the corresponding PNG. Development and PNG builds
-use the resolved theme for all three settings.
+Edit [foundry.icon](assets/foundry.icon) in Icon Composer. From the repository
+root on macOS, run `sh scripts/export-icon.sh` to refresh the ICNS, desktop PNG
+and Web favicon together. For standalone Icon Composer, set `ICTOOL` to the
+app's `Contents/Executables/ictool` path. Commit the exports with the source
+so developers and CI can build without Icon Composer.
 
 ## Language
 

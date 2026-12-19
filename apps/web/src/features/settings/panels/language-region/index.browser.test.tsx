@@ -178,7 +178,7 @@ it('switches Foundry labels and built-in Astryx controls together', async () => 
 
 it('prefers native desktop languages and refreshes them on focus', async () => {
   const getPreferredLanguages = vi.fn().mockResolvedValue(['de', 'zh-SG']);
-  vi.stubGlobal('foundryDesktop', { isMac: true, setTheme: vi.fn(), getPreferredLanguages });
+  vi.stubGlobal('foundryDesktop', { isMac: true, getPreferredLanguages });
   const save = mockSettings();
   await mount(path);
   await expect.element(page.getByRole('heading', { name: zhHans.settings.language.title })).toBeVisible();

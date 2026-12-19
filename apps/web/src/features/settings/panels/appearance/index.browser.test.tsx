@@ -8,17 +8,12 @@ import { mockSettings, mount } from '../../test-utils';
 const appearance = '/settings/workspace/appearance';
 
 it('applies theme and font selections to the app and previews', async () => {
-  const setTheme = vi.fn();
-  vi.stubGlobal('foundryDesktop', { setTheme });
   const save = mockSettings();
   await mount(appearance);
   await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
-  expect(setTheme).toHaveBeenLastCalledWith(expect.stringMatching(/^(light|dark)$/), true);
   await page.getByText('Dark', { exact: true }).click();
   await expect.element(page.getByRole('checkbox', { name: 'Dark' })).toBeChecked();
-  expect(document.head.querySelector('link[rel="icon"][type="image/png"]')?.getAttribute('href'))
-    .toBe('/favicon-dark.png');
-  expect(setTheme).toHaveBeenLastCalledWith('dark', false);
+  expect(document.documentElement.dataset.theme).toBe('dark');
   expect(save).toHaveBeenCalledWith({ key: colorTheme, value: 'dark' });
   const body = page.getByText('Check your connection');
   const code = page.getByRole('code');
@@ -79,8 +74,7 @@ it('keeps the last saved choice when a pending write fails', async () => {
     .toBeVisible();
   await expect.element(page.getByRole('checkbox', { name: 'Light' })).toBeChecked();
   await expect.element(page.getByRole('checkbox', { name: 'Dark' })).toBeEnabled();
-  expect(document.head.querySelector('link[rel="icon"][type="image/png"]')?.getAttribute('href'))
-    .toBe('/favicon-light.png');
+  expect(document.documentElement.dataset.theme).toBe('light');
 });
 
 it('keeps System available when font discovery fails or returns no fonts', async () => {

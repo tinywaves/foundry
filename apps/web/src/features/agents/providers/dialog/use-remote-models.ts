@@ -1,7 +1,8 @@
-import { providerPreview } from '@foundry/contracts';
+import { providerPreview, systemProxy } from '@foundry/contracts';
 import type { ProviderPreview, ProviderModel } from '@foundry/contracts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { client } from '../../../../app/client';
+import { useSetting } from '../../../../app/settings';
 
 interface Preview {
   input: ProviderPreview;
@@ -10,6 +11,7 @@ interface Preview {
 }
 
 export function useRemoteModels({ providerId, protocol, baseUrl, apiKey }: ProviderPreview) {
+  const proxy = useSetting(systemProxy);
   // Keep the draft key out of query keys and the shared cache.
   const input = useMemo(
     () => providerPreview.safeParse({ providerId, protocol, baseUrl, apiKey }).data,
@@ -51,7 +53,7 @@ export function useRemoteModels({ providerId, protocol, baseUrl, apiKey }: Provi
       clearTimeout(timer);
       controller.abort();
     };
-  }, [input]);
+  }, [input, proxy]);
 
   const current = preview?.input === input ? preview : undefined;
   return {

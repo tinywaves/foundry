@@ -10,6 +10,15 @@ export const ja: Messages = {
     title: '設定',
     workspace: 'ワークスペース',
     features: '機能',
+    advanced: {
+      title: '詳細設定',
+      summary: 'ワークスペースのネットワーク設定を管理します。',
+      network: 'ネットワーク',
+      proxy: {
+        label: 'システムプロキシを使用',
+        description: 'Foundry の HTTP および HTTPS リクエストにシステムプロキシを使用します。',
+      },
+    },
     library: {
       summary: 'ライブラリの設定を変更します。',
       model: 'デフォルトの AI モデル',

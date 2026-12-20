@@ -9,7 +9,8 @@
     "@hono/node-server": "2.1.11",
     "better-sqlite3": "catalog:database",
     "hono": "5.0.2",
-    "pino": "10.4.0"
+    "pino": "10.4.0",
+    "undici": "catalog:network"
   },
   "scripts": {
     "build": "tsdown",

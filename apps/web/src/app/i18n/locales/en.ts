@@ -8,6 +8,15 @@ export const en = {
     title: 'Settings',
     workspace: 'Workspace',
     features: 'Features',
+    advanced: {
+      title: 'Advanced',
+      summary: 'Manage network settings for this workspace.',
+      network: 'Network',
+      proxy: {
+        label: 'Use system proxy',
+        description: 'Use the system proxy for Foundry’s HTTP and HTTPS requests.',
+      },
+    },
     library: {
       summary: 'Configure your library preferences.',
       model: 'Default AI model',

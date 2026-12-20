@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { definitions, systemProxy } from '@foundry/contracts';
 import { createFilePicker } from './biz/file-picker';
 import { createProvidersRepository } from './biz/providers/repository';
 import { createProvidersService } from './biz/providers/service';
@@ -25,6 +26,7 @@ export async function createCore(options: DatabaseOptions & ServerOptions & { lo
     pick,
     events.publish,
     settings.getSitesProviderId,
+    () => (settings.get(systemProxy)?.value ?? definitions[systemProxy].defaultValue) === 'on',
     options.logger,
   );
   return {

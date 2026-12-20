@@ -114,6 +114,18 @@ pnpm dev:cli settings set workspace.language-region.region.time-format 'DD/MM/YY
 pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
 ```
 
+## System proxy
+
+Enable the [system proxy](../../packages/core/README.md#system-proxy) for Foundry's
+outbound HTTP and HTTPS requests or reset it to the default direct connection.
+No restart is needed.
+
+```sh
+pnpm dev:cli settings set workspace.advanced.network.use-system-proxy on --json
+pnpm dev:cli settings get workspace.advanced.network.use-system-proxy --json
+pnpm dev:cli settings reset workspace.advanced.network.use-system-proxy --json
+```
+
 ## Sites model
 
 Use `providers list` to find a provider ID and `providers models <id>`

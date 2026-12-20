@@ -96,7 +96,10 @@ level. The default is `info`.
 
 Model discovery warnings include the protocol, upstream host, elapsed
 milliseconds, error code, and the provider ID and upstream HTTP status
-when available. Cancelling a preview does not generate a warning.
+when available. With the system proxy enabled, `viaProxy` reports whether
+the request used a proxy once a route was selected. Proxy configuration
+errors are logged without proxy addresses or credentials.
+Cancelling a preview does not generate a warning.
 Logs exclude request bodies, headers, setting values, remote URL paths,
 response bodies and raw exception messages.
 

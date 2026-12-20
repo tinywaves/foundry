@@ -1,10 +1,12 @@
+import { systemProxy } from '@foundry/contracts';
 import type { ProviderSummary } from '@foundry/contracts';
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { client } from '../../app/client';
+import { useSetting } from '../../app/settings';
 
-function modelQuery(providerId: string) {
+function modelQuery(providerId: string, proxy: string) {
   return queryOptions({
-    queryKey: ['providers', providerId, 'models'],
+    queryKey: ['providers', providerId, 'models', proxy],
     queryFn: () => client.providers.models(providerId),
     networkMode: 'always',
     retry: false,
@@ -13,10 +15,12 @@ function modelQuery(providerId: string) {
 }
 
 export function useProviderModels(providers: ProviderSummary[], selected?: ProviderSummary) {
-  const queries = useQueries({ queries: providers.map(({ id }) => modelQuery(id)) });
+  const proxy = useSetting(systemProxy);
+  const queries = useQueries({ queries: providers.map(({ id }) => modelQuery(id, proxy)) });
   return selected && queries[providers.indexOf(selected)];
 }
 
 export function useActiveProviderModels(providerId: string) {
-  return useQuery({ ...modelQuery(providerId), refetchOnMount: 'always' });
+  const proxy = useSetting(systemProxy);
+  return useQuery({ ...modelQuery(providerId, proxy), refetchOnMount: 'always' });
 }

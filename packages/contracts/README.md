@@ -119,6 +119,15 @@ resolves `system` to its local time zone, including zones outside the catalog.
 The stored preference stays `system`. Timestamps in the API remain Unix
 milliseconds regardless of the display format.
 
+## Advanced settings
+
+| Key | Choices | Default |
+| --- | --- | --- |
+| `workspace.advanced.network.use-system-proxy` | `on`, `off` | `off` |
+
+Only the switch is stored. Foundry reads the [proxy settings](../core/README.md#system-proxy)
+from the server host for outbound HTTP and HTTPS requests.
+
 ## Schemas
 
 | Source | Exports | Purpose |

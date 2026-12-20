@@ -10,6 +10,15 @@ export const zhHant: Messages = {
     title: '設定',
     workspace: '工作區',
     features: '功能',
+    advanced: {
+      title: '進階',
+      summary: '管理工作區的網路設定。',
+      network: '網路',
+      proxy: {
+        label: '使用系統代理伺服器',
+        description: 'Foundry 傳送 HTTP 和 HTTPS 請求時使用系統代理伺服器。',
+      },
+    },
     library: {
       summary: '設定資料庫偏好。',
       model: '預設 AI 模型',

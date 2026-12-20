@@ -10,6 +10,15 @@ export const ko: Messages = {
     title: '설정',
     workspace: '워크스페이스',
     features: '기능',
+    advanced: {
+      title: '고급',
+      summary: '워크스페이스의 네트워크 설정을 관리합니다.',
+      network: '네트워크',
+      proxy: {
+        label: '시스템 프록시 사용',
+        description: 'Foundry의 HTTP 및 HTTPS 요청에 시스템 프록시를 사용합니다.',
+      },
+    },
     library: {
       summary: '라이브러리 환경설정을 변경합니다.',
       model: '기본 AI 모델',

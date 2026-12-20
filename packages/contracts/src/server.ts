@@ -57,12 +57,16 @@ export const serverLogErrorCode = z.enum([
   'INVALID_MODEL_LIST',
   'INVALID_PAGINATION_CURSOR',
   'NETWORK_ERROR',
+  'SYSTEM_PROXY_UNAVAILABLE',
+  'INVALID_PROXY',
+  'PROXY_ERROR',
   'UNKNOWN_ERROR',
 ]);
 export const serverLogFields = z.object({
   key: settingKey.optional(),
   providerId: providerId.optional(),
   protocol: providerProtocol.optional(),
+  viaProxy: z.boolean().optional(),
   host: z.string().max(260).regex(/^(?:[\w.-]+|\[[\da-f:]+\])(?::\d{1,5})?$/i).optional(),
   method: z.enum(['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH']).optional(),
   route: z.string().max(100).regex(/^\/api\/[A-Za-z0-9/:*-]+$/).optional(),

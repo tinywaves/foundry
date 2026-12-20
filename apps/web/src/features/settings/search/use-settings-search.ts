@@ -13,7 +13,7 @@ import {
   PaintBrushIcon,
   LanguageIcon,
 } from '@heroicons/react/24/outline';
-import { CpuIcon } from 'lucide-react';
+import { CpuIcon, NetworkIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { definitions, language } from '@foundry/contracts';
@@ -75,6 +75,12 @@ const SEARCHABLE_SETTINGS = [
     description: 'settings.region.timeFormat.description',
     panel: 'language',
     icon: ClockIcon,
+  },
+  {
+    title: 'settings.advanced.proxy.label',
+    description: 'settings.advanced.proxy.description',
+    panel: 'advanced',
+    icon: NetworkIcon,
   },
   {
     title: 'settings.library.model',

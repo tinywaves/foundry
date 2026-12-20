@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import {
   settingsPath,
   sitesModel,
+  systemProxy,
   providerInput,
   toggleSidebarShortcut,
   colorTheme,
@@ -40,6 +41,7 @@ it('validates settings and publishes only committed changes', async ({ onTestFin
     { key: language, value: 'system', updatedAt: null },
     { key: timeZone, value: 'system', updatedAt: null },
     { key: timeFormat, value: 'YYYY-MM-DD HH:mm:ss', updatedAt: null },
+    { key: systemProxy, value: 'off', updatedAt: null },
     { key: sitesModel, value: 'none', updatedAt: null },
   ]);
   const url = `${settingsPath}/${colorTheme}`;
@@ -100,6 +102,7 @@ it('stores only supported language preferences and resets to system', async ({ o
 it.for([
   { key: timeZone, value: 'Asia/Singapore', invalid: 'Europe/Paris', fallback: 'system' },
   { key: timeFormat, value: 'MM/DD/YYYY hh:mm:ss A', invalid: 'HH:mm', fallback: 'YYYY-MM-DD HH:mm:ss' },
+  { key: systemProxy, value: 'on', invalid: 'true', fallback: 'off' },
 ])('validates, saves and resets $key', async ({ key, value, invalid, fallback }, { onTestFinished }) => {
   const { app, core, close } = await openTestApp();
   onTestFinished(close);

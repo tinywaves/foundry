@@ -39,6 +39,7 @@ export function createProvidersService(
   pick: FilePicker,
   publish: (event: ServerEvent) => void,
   getReferencedProviderId: () => string | undefined,
+  isProxyEnabled: () => boolean,
   logger?: ModelLogger,
 ) {
   const vault = credentialStore(keyFile);
@@ -78,11 +79,13 @@ export function createProvidersService(
     return describe(row);
   }
   // Reuse only the latest picker result for validation. Explicit discovery always refreshes it.
-  let recent: { id: string; updatedAt: number; expiresAt: number; ids: Set<string> } | undefined;
+  let recent: { id: string; updatedAt: number; expiresAt: number; shouldUseProxy: boolean; ids: Set<string> } | undefined;
   async function discover(row: ProviderRow) {
-    const result = await availableModels(row, vault.read(row), logger);
+    const shouldUseProxy = isProxyEnabled();
+    const result = await availableModels(row, vault.read(row), { shouldUseProxy, logger });
     recent = {
       id: row.id,
+      shouldUseProxy,
       updatedAt: row.updatedAt,
       expiresAt: Date.now() + 60_000,
       ids: new Set(result.models.map(({ modelId }) => modelId)),
@@ -98,7 +101,7 @@ export function createProvidersService(
       return true;
     }
     if (recent?.id === id && recent.updatedAt === row.updatedAt && recent.expiresAt > Date.now()
-      && recent.ids.has(modelId)) {
+      && recent.shouldUseProxy === isProxyEnabled() && recent.ids.has(modelId)) {
       return true;
     }
     const { models } = await discover(row);
@@ -139,7 +142,8 @@ export function createProvidersService(
     previewModels(input: ProviderPreview, signal?: AbortSignal) {
       const previous = input.providerId ? find(input.providerId) : undefined;
       const apiKey = resolveKey(input, previous);
-      return availableModels({ id: input.providerId, protocol: input.protocol, baseUrl: input.baseUrl, models: [] }, apiKey, logger, signal);
+      const source = { id: input.providerId, protocol: input.protocol, baseUrl: input.baseUrl, models: [] };
+      return availableModels(source, apiKey, { shouldUseProxy: isProxyEnabled(), logger, signal });
     },
     models(id: string) {
       const row = find(id);

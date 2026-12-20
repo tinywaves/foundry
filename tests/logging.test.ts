@@ -5,10 +5,11 @@ import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { createApp } from '../apps/server/src/app';
 import { createLogger } from '../apps/server/src/logger';
 import { createClient } from '../packages/client/src';
-import { filePickerPath, openPath, providerInput, providersPath, serverPath } from '../packages/contracts/src';
+import { filePickerPath, openPath, providerInput, providersPath, serverPath, systemProxy } from '../packages/contracts/src';
 import { createCore, serverLogFile, ServiceError } from '../packages/core/src';
 import * as opener from '../packages/core/src/infra/open-path';
 import * as picker from '../packages/core/src/infra/pick-path';
+import * as settings from '../packages/core/src/infra/proxy-settings';
 import { temporaryDatabase } from './fixture';
 
 afterEach(() => {
@@ -89,6 +90,27 @@ it('logs one safe warning for a failed model lookup and preserves the fallback',
     durationMs: expect.any(Number),
   }]);
   expect(read()).not.toMatch(/private|apiKey|x-goog-api-key|authorization/i);
+});
+
+it('diagnoses proxy failures without recording credentials or retrying directly', async () => {
+  const { core, read } = await loggedApp();
+  await core.settings.set({ key: systemProxy, value: 'on' });
+  const draft = { protocol: 'google', baseUrl: 'https://example.com', apiKey: 'private-token' } as const;
+  vi.spyOn(settings, 'readProxySettings')
+    .mockRejectedValueOnce(new Error('private-settings'))
+    .mockResolvedValueOnce({ https: 'private-proxy:invalid', bypass: [] })
+    .mockResolvedValueOnce({ https: 'http://private:password@proxy.test:8080', bypass: [] });
+  const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('private-error'));
+  for (const errorCode of ['SYSTEM_PROXY_UNAVAILABLE', 'INVALID_PROXY', 'PROXY_ERROR']) {
+    expect(await core.providers.previewModels(draft)).toEqual({ models: [], remoteAvailable: false });
+    const [warning] = await core.server.logs();
+    expect(warning).toMatchObject({ message: 'Model discovery failed', errorCode });
+    if (errorCode === 'PROXY_ERROR') {
+      expect(warning.viaProxy).toBe(true);
+    }
+  }
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(read()).not.toMatch(/private|password|proxy\.test|apiKey|authorization/i);
 });
 
 it('distinguishes upstream errors, malformed data and cancellations without logging content', async () => {

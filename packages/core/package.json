@@ -9,7 +9,8 @@
   "dependencies": {
     "@foundry/contracts": "workspace:*",
     "better-sqlite3": "catalog:database",
-    "drizzle-orm": "catalog:database"
+    "drizzle-orm": "catalog:database",
+    "undici": "catalog:network"
   },
   "description": "Foundry business services",
   "devDependencies": {

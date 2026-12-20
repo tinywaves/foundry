@@ -1,4 +1,4 @@
-import { language, sitesModel } from '@foundry/contracts';
+import { language, sitesModel, systemProxy } from '@foundry/contracts';
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { client } from '../../../../app/client';
@@ -190,6 +190,20 @@ it('loads enabled providers in parallel and refreshes cached names when switchin
   refresh.resolve({ models: [{ ...model, name: 'Renamed' }], remoteAvailable: true });
   await expect.element(selector).toHaveTextContent('Gateway / Renamed');
   await expect.element(modelsList.getByText('Renamed')).toBeVisible();
+});
+
+it('reloads the selected model when another window enables the proxy', async () => {
+  const list = vi.spyOn(client.settings, 'list').mockResolvedValue([selection]);
+  vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
+  const models = vi.spyOn(client.providers, 'models')
+    .mockResolvedValueOnce({ models: [], remoteAvailable: false })
+    .mockResolvedValue({ models: [model], remoteAvailable: true });
+  await mount(path);
+  await expect.element(selector).toHaveTextContent('Gateway / demo:latest');
+  list.mockResolvedValue([selection, { key: systemProxy, value: 'on', updatedAt: 1 }]);
+  vi.mocked(client.subscribe).mock.calls[0][0]({ type: 'settings.changed', key: systemProxy });
+  await expect.element(selector).toHaveTextContent('Gateway / Example');
+  expect(models).toHaveBeenCalledTimes(2);
 });
 
 it('does not flash the saved ID while loading its name and falls back when unavailable', async () => {

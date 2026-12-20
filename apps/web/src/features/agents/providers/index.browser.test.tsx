@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { detectPlatform } from '@tanstack/react-hotkeys';
 import { ApiError } from '@foundry/client';
-import { sitesModel } from '@foundry/contracts';
+import { sitesModel, systemProxy } from '@foundry/contracts';
 import { client } from '../../../app/client';
 import { mockSettings, mount } from '../../settings/test-utils';
 
@@ -418,6 +418,24 @@ it('shows errors under their fields and focuses the first invalid control', asyn
   const bounds = dialog.element().getBoundingClientRect();
   expect(button(`Remove ${longName}`).element().getBoundingClientRect().right).toBeLessThan(bounds.right);
   expect(url.element().getBoundingClientRect().left).toBeGreaterThan(bounds.left);
+});
+
+it('restarts an open draft preview when the proxy setting changes', async () => {
+  const list = vi.spyOn(client.settings, 'list').mockResolvedValue([]);
+  vi.spyOn(client.providers, 'list').mockResolvedValue([]);
+  const preview = vi.spyOn(client.providers, 'previewModels')
+    .mockResolvedValueOnce({ models: [], remoteAvailable: false })
+    .mockResolvedValue({ models: [{ modelId: 'remote', name: 'Remote' }], remoteAvailable: true });
+  await mount('/agents/providers');
+  await page.getByRole('button', { name: 'Add provider' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add provider' });
+  await dialog.getByRole('textbox', { name: /^Base URL/ }).fill(provider.baseUrl);
+  await expect.element(dialog.getByLabelText('Could not load models.')).toBeInTheDocument();
+  list.mockResolvedValue([{ key: systemProxy, value: 'on', updatedAt: 1 }]);
+  vi.mocked(client.subscribe).mock.calls[0][0]({ type: 'settings.changed', key: systemProxy });
+  await expect.element(dialog.getByText('Remote', { exact: true })).toBeVisible();
+  expect(preview).toHaveBeenCalledTimes(2);
+  expect(preview.mock.calls[1][0]).toEqual(preview.mock.calls[0][0]);
 });
 
 it('manually retries model discovery without submitting or losing custom drafts', async () => {

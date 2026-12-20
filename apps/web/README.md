@@ -240,6 +240,14 @@ shows the effective zone and the current time in the selected format.
 The clock updates every second. The date-only format changes at midnight
 in the selected zone.
 
+## Advanced
+
+Open [Advanced](http://127.0.0.1:5173/settings/workspace/advanced) under
+**Workspace**. In **Network**, turn on **Use system proxy** to apply the
+[server host's proxy settings](../../packages/core/README.md#system-proxy)
+to Foundry's outbound HTTP and HTTPS requests. The switch defaults to off. Changing it in Web,
+Desktop or the CLI refreshes open model lists and draft previews.
+
 ## Where to make changes
 
 | Task | Files |
@@ -251,7 +259,7 @@ in the selected zone.
 | Change the sidebar footer or Local Server panel | [Footer](src/components/shell/navigation/footer/index.tsx) and [Local Server](src/components/shell/navigation/footer/local-server/) |
 | Change the settings layout or navigation | [Dialog](src/features/settings/dialog/index.tsx), [side navigation](src/features/settings/dialog/side-nav.tsx), [content pane](src/features/settings/dialog/content-pane.tsx) and [narrow layout](src/features/settings/dialog/narrow-shell.tsx) |
 | Add a panel or search result | [Panel registry](src/features/settings/panels/index.ts) and [search](src/features/settings/search/use-settings-search.ts) |
-| Change a panel | [Appearance](src/features/settings/panels/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx) or [Language & region](src/features/settings/panels/language-region/index.tsx) |
+| Change a panel | [Appearance](src/features/settings/panels/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
 | Translate the interface | [Language catalogs](src/app/i18n/locales/), [provider](src/app/i18n/language-provider.tsx), [locale hook](src/app/i18n/use-locale.ts) and [language matching](src/app/i18n/utils/match-language.ts) |
 | Change font previews | [Font families](src/features/settings/panels/appearance/font-family.ts) and [fonts](src/app/fonts.css) |
 | Change the layout of settings cards or rows | [Shared components](src/features/settings/shared/) |

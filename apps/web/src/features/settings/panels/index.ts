@@ -2,6 +2,7 @@
 // Adapted from the Astryx settings-dialog template.
 
 import {
+  AdjustmentsHorizontalIcon,
   BookOpenIcon,
   PaintBrushIcon,
   BellIcon as NotificationIcon,
@@ -10,13 +11,14 @@ import {
 } from '@heroicons/react/24/outline';
 import type { ComponentType, SVGProps } from 'react';
 import type { MessageKey } from '../../../app/i18n';
+import { AdvancedPanel } from './advanced';
 import { AppearancePanel } from './appearance';
 import { ShortcutsPanel } from './keyboard-shortcuts';
 import { LanguagePanel } from './language-region';
 import { LibraryPanel } from './library';
 import { NotificationsPanel } from './notifications';
 
-export type PanelId = 'appearance' | 'notifications' | 'shortcuts' | 'language' | 'library';
+export type PanelId = 'appearance' | 'notifications' | 'shortcuts' | 'language' | 'advanced' | 'library';
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 interface PanelConfig {
   id: PanelId;
@@ -57,6 +59,13 @@ export const PANEL_GROUPS: Array<{ id: string; label: MessageKey; panels: PanelC
         description: 'settings.language.summary',
         icon: GlobeIcon,
         component: LanguagePanel,
+      },
+      {
+        id: 'advanced',
+        label: 'settings.advanced.title',
+        description: 'settings.advanced.summary',
+        icon: AdjustmentsHorizontalIcon,
+        component: AdvancedPanel,
       },
     ],
   },

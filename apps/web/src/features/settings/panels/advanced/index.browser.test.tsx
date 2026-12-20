@@ -1,0 +1,56 @@
+import { systemProxy } from '@foundry/contracts';
+import type { Setting } from '@foundry/contracts';
+import { expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { client } from '../../../../app/client';
+import { mockSettings, mount } from '../../test-utils';
+
+const path = '/settings/workspace/advanced';
+const toggle = page.getByRole('switch', { name: 'Use system proxy' });
+
+it.each([1280, 375])('opens Network and toggles the system proxy at %ipx', async (width) => {
+  await page.viewport(width, 800);
+  const save = mockSettings();
+  const router = await mount('/settings/workspace/appearance');
+  if (width > 640) {
+    const nav = page.getByRole('navigation', { name: 'Settings sections' });
+    await nav.getByRole('button', { name: 'Advanced' }).click();
+  } else {
+    await page.getByRole('combobox', { name: 'Search settings' }).fill('proxy');
+    await userEvent.keyboard('{Enter}');
+  }
+  await expect.element(page.getByText('Network', { exact: true })).toBeVisible();
+  expect(router.state.location.pathname).toBe(path);
+  await expect.element(toggle).not.toBeChecked();
+  expect(toggle.element().getBoundingClientRect().right).toBeLessThan(width);
+  await toggle.hover();
+  await toggle.click();
+  await expect.element(toggle).toBeChecked();
+  expect(save).toHaveBeenCalledExactlyOnceWith({ key: systemProxy, value: 'on' });
+  await expect.element(toggle).toHaveFocus();
+  await userEvent.keyboard(' ');
+  await expect.element(toggle).not.toBeChecked();
+  expect(save).toHaveBeenLastCalledWith({ key: systemProxy, value: 'off' });
+});
+
+it('retries loading, receives live changes and keeps the saved value on write failure', async () => {
+  const read = Promise.withResolvers<Setting[]>();
+  const write = Promise.withResolvers<Setting>();
+  const list = vi.spyOn(client.settings, 'list').mockReturnValueOnce(read.promise).mockResolvedValue([]);
+  vi.spyOn(client.settings, 'set').mockReturnValue(write.promise);
+  await mount(path);
+  await expect.element(page.getByText('Loading settings…')).toBeVisible();
+  read.reject(new Error('Offline'));
+  await expect.element(page.getByText('Could not load settings.')).toBeVisible();
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect.element(toggle).not.toBeChecked();
+  list.mockResolvedValue([{ key: systemProxy, value: 'on', updatedAt: 1 }]);
+  vi.mocked(client.subscribe).mock.calls[0][0]({ type: 'settings.changed', key: systemProxy });
+  await expect.element(toggle).toBeChecked();
+  await toggle.click();
+  await expect.element(toggle).toBeDisabled();
+  write.reject(new Error('Offline'));
+  await expect.element(page.getByText('Could not save the setting. Please try again.')).toBeVisible();
+  await expect.element(toggle).toBeEnabled();
+  await expect.element(toggle).toBeChecked();
+});

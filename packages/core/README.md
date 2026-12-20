@@ -53,6 +53,25 @@ Zenity or KDialog on Linux. The provider service checks the size and
 icon. It checks raster signatures and the root element and namespace of SVG
 files. The original bytes are preserved.
 
+## System proxy
+
+Foundry connects directly by default. When
+[`workspace.advanced.network.use-system-proxy`](../contracts/README.md#advanced-settings)
+is on, Foundry uses the server host's manual proxy settings for outbound
+HTTP and HTTPS requests. Model discovery reads the settings once per lookup
+and uses the same connection policy for all pages.
+
+| Platform | Configuration |
+| --- | --- |
+| macOS | Active system settings from `scutil --proxy` |
+| Windows | The current user's Internet Settings in the registry |
+| Linux | `http_proxy`, `https_proxy`, `all_proxy` and `no_proxy` or their uppercase equivalents, then GNOME manual settings when no proxy is set in the environment |
+
+Loopback addresses, configured exceptions and destinations without a matching
+proxy connect directly. Foundry does not evaluate PAC scripts or discover
+proxies with WPAD. A failed proxy lookup or connection preserves custom
+models and reports remote discovery as unavailable without retrying directly.
+
 ## Settings storage
 
 The [settings table](src/infra/database/schema/settings.ts) uses

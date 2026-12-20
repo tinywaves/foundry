@@ -10,6 +10,15 @@ export const zhHans: Messages = {
     title: '设置',
     workspace: '工作区',
     features: '功能',
+    advanced: {
+      title: '高级',
+      summary: '管理工作区的网络设置。',
+      network: '网络',
+      proxy: {
+        label: '使用系统代理',
+        description: 'Foundry 发送 HTTP 和 HTTPS 请求时使用系统代理。',
+      },
+    },
     library: {
       summary: '设置资料库偏好。',
       model: '默认 AI 模型',

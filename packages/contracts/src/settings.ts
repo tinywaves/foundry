@@ -16,6 +16,7 @@ export const toggleSidebarShortcut = 'workspace.keyboard-shortcuts.default.toggl
 export const language = 'workspace.language-region.language.language';
 export const timeZone = 'workspace.language-region.region.time-zone';
 export const timeFormat = 'workspace.language-region.region.time-format';
+export const systemProxy = 'workspace.advanced.network.use-system-proxy';
 export const sitesModel = 'features.library.sites.model';
 export const settingKey = z.enum([
   colorTheme,
@@ -32,6 +33,7 @@ export const settingKey = z.enum([
   language,
   timeZone,
   timeFormat,
+  systemProxy,
   sitesModel,
 ]);
 export type SettingKey = z.infer<typeof settingKey>;
@@ -101,6 +103,7 @@ export const definitions = {
     ],
     defaultValue: 'YYYY-MM-DD HH:mm:ss',
   },
+  [systemProxy]: disabled,
   [sitesModel]: modelSetting,
 } as const satisfies Record<SettingKey, { defaultValue: string } & (
   typeof fontSetting | typeof modelSetting | typeof shortcutSetting | { choices: readonly string[] }

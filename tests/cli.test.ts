@@ -17,6 +17,7 @@ import {
   monospaceFont,
   settingKey,
   sitesModel,
+  systemProxy,
   timeFormat,
   timeZone,
   toggleSidebarShortcut,
@@ -67,7 +68,9 @@ it('discovers commands offline and reports an unavailable server', async (contex
   expect(language).toBe('workspace.language-region.language.language');
   expect(timeZone).toBe('workspace.language-region.region.time-zone');
   expect(timeFormat).toBe('workspace.language-region.region.time-format');
+  expect(systemProxy).toBe('workspace.advanced.network.use-system-proxy');
   for (const { key, choices, defaultValue } of [
+    { key: systemProxy, choices: ['on', 'off'], defaultValue: 'off' },
     { key: language, choices: ['system', 'zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'], defaultValue: 'system' },
     {
       key: timeZone,
@@ -285,6 +288,16 @@ it('persists and resets the notification duration', async (context) => {
   expect(await cli('settings', 'set', inAppDuration, '5', '--json')).toMatchObject({ data: { value: '5' } });
   expect(await cli('settings', 'get', inAppDuration, '--json')).toMatchObject({ data: { value: '5' } });
   expect(await cli('settings', 'reset', inAppDuration, '--json')).toMatchObject({ data: { value: '3', updatedAt: null } });
+}, cliTimeout);
+
+it('validates, persists and resets the system proxy switch', async (context) => {
+  const { cli } = await openCli(context);
+  await expect(cli('settings', 'set', systemProxy, 'true', '--json'))
+    .rejects
+    .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
+  await cli('settings', 'set', systemProxy, 'on', '--json');
+  expect(await cli('settings', 'get', systemProxy, '--json')).toMatchObject({ data: { value: 'on' } });
+  expect(await cli('settings', 'reset', systemProxy, '--json')).toMatchObject({ data: { value: 'off', updatedAt: null } });
 }, cliTimeout);
 
 it('validates, persists and resets the interface language', async (context) => {

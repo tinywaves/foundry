@@ -6,6 +6,7 @@ import { ServiceError } from '@foundry/core';
 import { filePickerRoutes } from './routes/file-picker';
 import { providersRoutes } from './routes/providers';
 import { localRequests } from './middleware/local';
+import { logRequests } from './middleware/log';
 import { eventStream } from './routes/events';
 import { openRoutes } from './routes/open';
 import { serverRoutes } from './routes/server';
@@ -13,14 +14,13 @@ import { settingsRoutes } from './routes/settings';
 
 export function createApp(core: Core, logger?: Logger) {
   const app = new Hono();
+  if (logger) {
+    app.use('*', logRequests(logger));
+  }
   app.use('/api/*', localRequests);
-  app.onError((error, c) => {
-    if (error instanceof ServiceError) {
-      return c.json({ error: { code: error.code, message: error.message } }, error.status);
-    }
-    logger?.error({ name: error.name, method: c.req.method }, 'Request failed');
-    return c.json({ error: { code: 'INTERNAL_ERROR', message: 'Request failed' } }, 500);
-  });
+  app.onError((error, c) => error instanceof ServiceError
+    ? c.json({ error: { code: error.code, message: error.message } }, error.status)
+    : c.json({ error: { code: 'INTERNAL_ERROR', message: 'Request failed' } }, 500));
   app.get(pingPath, (c) => c.json(core.ping()));
   app.get(eventsPath, (c) => eventStream(c, core));
   app.route(filePickerPath, filePickerRoutes(core.pick));

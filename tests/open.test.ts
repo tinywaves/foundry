@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createClient } from '../packages/client/src';
 import { openPath } from '../packages/contracts/src';
+import { serverLogFile } from '../packages/core/src';
 import * as native from '../packages/core/src/infra/open-path';
 import { openTestApp } from './fixture';
 
@@ -19,7 +20,7 @@ it('opens paths resolved by the running server without publishing a change', asy
   const client = createClient(options.url);
   await expect(client.open('data-directory')).resolves.toEqual({ opened: 'data-directory' });
   await expect(client.open('server-log')).resolves.toEqual({ opened: 'server-log' });
-  expect(launch.mock.calls).toEqual([[options.root, 'directory'], [options.logFile, 'file']]);
+  expect(launch.mock.calls).toEqual([[options.root, 'directory'], [serverLogFile(options.logs), 'file']]);
   launch.mockRejectedValueOnce(new Error('Private OS error'));
   await expect(client.open('server-log')).rejects.toMatchObject({
     code: 'OPEN_FAILED',

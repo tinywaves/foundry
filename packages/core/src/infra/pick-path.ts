@@ -40,8 +40,8 @@ if ($dialog.ShowDialog() -eq 'OK') {
 }
 `;
 
-function unavailable() {
-  return new ServiceError('FILE_PICKER_UNAVAILABLE', 'Native file selection is unavailable', 503);
+function unavailable(cause?: unknown) {
+  return new ServiceError('FILE_PICKER_UNAVAILABLE', 'Native file selection is unavailable', 503, { cause });
 }
 
 async function linuxDialog({ title, kind, extensions }: FilePickerInput) {
@@ -90,7 +90,7 @@ export async function pickPath(input: FilePickerInput) {
   } catch (error) {
     const { code } = error as { code?: string | number };
     if (code === 'ENOENT') {
-      throw unavailable();
+      throw unavailable(error);
     }
     if (platform === 'linux' && code === 1) {
       return null;

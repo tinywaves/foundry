@@ -38,7 +38,7 @@ handles [server startup](../runtime/README.md#server-lifecycle).
 | `providers.previewModels(input, signal?)` | Remote models for a draft connection |
 | `providers.models(id)` | Merged models and remote availability |
 | `server.info()` | The running server's URL and data directory |
-| `server.logs()` | Recent sanitized log entries, newest first |
+| `server.logs()` | Recent sanitized log entries across UTC days, newest first, with diagnostic fields when available |
 | `settings.list()` | All effective settings |
 | `settings.fonts()` | Installed font family names for both font settings |
 | `settings.get(key)` | The current setting or its default |

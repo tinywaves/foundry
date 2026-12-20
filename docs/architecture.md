@@ -28,16 +28,19 @@ Each application builds into its own dist directory. Build dependencies before l
 
 The local server passes its listening URL and resolved paths to Core.
 The sidebar and CLI read `/api/v1/server/info` through the same typed client.
-The CLI also reads `/api/v1/server/logs`, where Core filters a bounded tail
-of the configured log file to known events. The connection probe stays
-independent of these reads.
+Server writes [structured logs](../apps/server/README.md#logs) by UTC date.
+Core reports recoverable failures where it handles them. Propagated failures
+preserve their cause for Server to log once at the request boundary.
+Core filters a bounded tail of daily files to known events for
+`/api/v1/server/logs`. The connection probe stays independent of these reads.
 After a failed probe, Web reopens the shared event stream on recovery
 and refreshes any visible details.
 
 Web, Desktop and the CLI share `POST /api/v1/open`. Clients send a
 registered target name. Core resolves the path against the running
 server's configuration and asks the operating system to open the file
-or folder. This action returns no file contents and publishes no changes.
+or folder. The `server-log` target uses the current UTC date on each request.
+This action returns no file contents and publishes no changes.
 
 ## Settings and storage
 

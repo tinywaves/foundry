@@ -4,8 +4,8 @@ import { iconLimit } from '@foundry/contracts';
 import type { FilePicker } from '../file-picker';
 import { ServiceError } from '../../infra/service-error';
 
-function invalid() {
-  return new ServiceError('INVALID_ICON', 'Expected a PNG, JPEG, WebP, GIF or SVG icon up to 1 MiB', 400);
+function invalid(cause?: unknown) {
+  return new ServiceError('INVALID_ICON', 'Expected a PNG, JPEG, WebP, GIF or SVG icon up to 1 MiB', 400, { cause });
 }
 
 function isSvg(bytes: Buffer) {
@@ -69,8 +69,11 @@ export async function pickIcon(pick: FilePicker, title?: string) {
     const bytes = Buffer.alloc(iconLimit + 1);
     const { bytesRead } = await file.read(bytes);
     return { icon: encode(bytes.subarray(0, bytesRead)) };
-  } catch {
-    throw invalid();
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      throw error;
+    }
+    throw invalid(error);
   } finally {
     await file?.close();
   }

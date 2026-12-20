@@ -1,7 +1,9 @@
 import { Buffer } from 'node:buffer';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
+import { createServer as createHttpServer } from 'node:http';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { text } from 'node:stream/consumers';
 import { createServer } from 'node:net';
 import path from 'node:path';
 import process from 'node:process';
@@ -19,7 +21,9 @@ import {
   timeZone,
   toggleSidebarShortcut,
 } from '../packages/contracts/src';
-import { temporaryDatabase } from './fixture';
+import { openTestApp, temporaryDatabase } from './fixture';
+import { serverLogFile } from '../packages/core/src';
+import * as opener from '../packages/core/src/infra/open-path';
 import { ensureServer, serverURL } from '../packages/runtime/src';
 
 const execute = promisify(execFile);
@@ -101,8 +105,10 @@ it('discovers commands offline and reports an unavailable server', async (contex
     ]) });
   }
   expect(manifest).toMatchObject({
-    commands: expect.arrayContaining(['settings fonts', 'server info', 'server logs', 'open data-directory', 'open server-log']),
+    commands: expect.arrayContaining(['settings fonts', 'server info', 'open data-directory', 'open server-log']),
+    logUsage: expect.stringContaining('UTC'),
   });
+  expect(manifest).toMatchObject({ commands: expect.not.arrayContaining(['server logs']) });
   expect(manifest).toMatchObject({
     commands: expect.arrayContaining(['providers enable <id>', 'providers disable <id>', 'providers delete <id> --confirm']),
     providerUsage: expect.stringContaining('inUse'),
@@ -142,10 +148,42 @@ it('discovers commands offline and reports an unavailable server', async (contex
   await expect(cli('settings', 'set', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_COMMAND') });
   await expect(cli('ping', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('PING_FAILED') });
   await expect(cli('server', 'info', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('SERVER_INFO_FAILED') });
-  await expect(cli('server', 'logs', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('SERVER_LOGS_FAILED') });
+  await expect(cli('server', 'logs', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_COMMAND') });
   await expect(cli('open', 'server-log', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('OPEN_FAILED') });
   await expect(cli('open', '../other', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_TARGET') });
   expect(readdirSync(options.root)).toEqual([]);
+}, cliTimeout);
+
+it('opens the current UTC log on the running server through the same route as Web', async (context) => {
+  const { cli, run, port } = await openCli(context);
+  const { app, options, close } = await openTestApp();
+  const launch = vi.spyOn(opener, 'openPath').mockResolvedValue();
+  const server = createHttpServer(async (req, res) => {
+    const response = await app.request(req.url ?? '/', {
+      method: req.method,
+      headers: { 'Content-Type': req.headers['content-type'] ?? '' },
+      body: req.method === 'POST' ? await text(req) : undefined,
+    });
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.end(await response.text());
+  });
+  context.onTestFinished(() => {
+    server.close();
+    close();
+    launch.mockRestore();
+    vi.useRealTimers();
+  });
+  server.listen(Number(port), '127.0.0.1');
+  await once(server, 'listening');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-05-06T23:59:59Z'));
+  expect(await cli('open', 'server-log', '--json')).toEqual({ data: { opened: 'server-log' } });
+  expect(launch).toHaveBeenLastCalledWith(path.join(options.logs, 'server-2026-05-06.log'), 'file');
+  vi.setSystemTime(new Date('2026-05-07T00:00:00Z'));
+  await run('open', 'server-log');
+  const file = path.join(options.logs, 'server-2026-05-07.log');
+  expect(launch).toHaveBeenLastCalledWith(file, 'file');
+  expect(readFileSync(file, 'utf8')).toBe('');
 }, cliTimeout);
 
 it('inspects the running server even when the CLI has a different home', async (context) => {
@@ -159,9 +197,6 @@ it('inspects the running server even when the CLI has a different home', async (
     try {
       expect(await cli('server', 'info', '--json')).toEqual({
         data: { url, dataDirectory: server.options.root },
-      });
-      expect(await cli('server', 'logs', '--json')).toEqual({
-        data: [{ level: 'info', message: 'Server ready', time: expect.any(Number) }],
       });
       expect(readdirSync(options.root)).toEqual([]);
     } finally {
@@ -184,7 +219,7 @@ it('persists and resets the color theme across temporary server processes withou
   await expect(cli('settings', 'set', colorTheme, 'invalid', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
   expect(await cli('settings', 'reset', colorTheme, '--json')).toMatchObject({ data: { value: 'system', updatedAt: null } });
   expect(readdirSync(options.runtime)).toEqual([]);
-  const logs = readFileSync(path.join(options.logs, 'server.log'), 'utf8');
+  const logs = readFileSync(serverLogFile(options.logs), 'utf8');
   expect(logs).toContain('settings.changed');
   expect(logs).not.toContain('dark');
 }, cliTimeout);
@@ -218,7 +253,7 @@ it('includes the saved API key only in provider detail output in both CLI format
     data: { name: 'Gateway', protocol: 'openai-responses', hasApiKey: true, icon },
   });
   expect(edited).not.toHaveProperty('data.apiKey');
-  expect(readFileSync(options.logFile, 'utf8')).not.toContain('sensitive-key');
+  expect(readFileSync(serverLogFile(options.logs), 'utf8')).not.toContain('sensitive-key');
   await expect(cli('providers', 'get', 'unknown', '--json')).rejects.toMatchObject({
     code: 1,
     stdout: expect.stringContaining('INVALID_PROVIDER_ID'),

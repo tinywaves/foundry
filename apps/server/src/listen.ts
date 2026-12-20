@@ -3,7 +3,7 @@ import path from 'node:path';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { serve } from '@hono/node-server';
 import { getPaths, serverURL } from '@foundry/runtime';
-import { createCore } from '@foundry/core';
+import { createCore, errorCode } from '@foundry/core';
 import { createLogger } from './logger';
 import { createApp } from './app';
 import { webRoutes } from './routes/web';
@@ -11,15 +11,18 @@ import { webRoutes } from './routes/web';
 export async function listen(migrations: string, web?: string) {
   const url = serverURL();
   const paths = getPaths();
-  const logger = createLogger(paths.logFile);
+  const logger = createLogger(paths.logs);
   const port = Number(new URL(url).port || 80);
   const marker = path.join(paths.runtime, `server-${port}.json`);
   mkdirSync(paths.runtime, { recursive: true, mode: 0o700 });
   let core;
   try {
-    core = await createCore({ ...paths, migrations, url });
+    core = await createCore({ ...paths, migrations, url, logger });
   } catch (error) {
-    logger.error({ err: error }, 'Database initialization failed');
+    logger.fatal({
+      errorCode: errorCode(error) ?? 'UNKNOWN_ERROR',
+      errorType: error instanceof Error ? error.name : undefined,
+    }, 'Database initialization failed');
     throw error;
   }
   const app = createApp(core, logger);
@@ -35,7 +38,7 @@ export async function listen(migrations: string, web?: string) {
       logger.info({ url }, 'Server stopped');
       rmSync(marker, { force: true });
     });
-    logger.info(info, 'Server ready');
+    logger.info({ url }, 'Server ready');
     if (process.send) {
       process.send('ready');
     } else {
@@ -43,7 +46,7 @@ export async function listen(migrations: string, web?: string) {
     }
   });
   server.on('error', (error) => {
-    logger.error({ err: error }, 'Server failed');
+    logger.fatal({ errorType: error.name, errorCode: errorCode(error) ?? 'UNKNOWN_ERROR' }, 'Server failed');
     core.close();
     if (!process.send) {
       throw error;

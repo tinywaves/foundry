@@ -17,7 +17,9 @@ export async function migrateDatabase(db: Database, migrationsFolder: string, ba
       .all() as Array<{ hash: string; created_at: number }>;
     for (const [i, record] of applied.entries()) {
       if (record.hash !== migrations[i]?.hash || record.created_at !== migrations[i].folderMillis) {
-        throw new Error('Unsupported database migration history. Check your Foundry version.');
+        throw Object.assign(new Error('Unsupported database migration history. Check your Foundry version.'), {
+          code: 'UNSUPPORTED_MIGRATION_HISTORY',
+        });
       }
     }
     if (applied.length === migrations.length) {
@@ -30,7 +32,7 @@ export async function migrateDatabase(db: Database, migrationsFolder: string, ba
       .prepare('SELECT 1 FROM sqlite_master WHERE type=\'table\' AND name NOT LIKE \'sqlite_%\'')
       .get()
   ) {
-    throw new Error('Refusing to migrate an unrecognized database');
+    throw Object.assign(new Error('Refusing to migrate an unrecognized database'), { code: 'UNRECOGNIZED_DATABASE' });
   }
   migrate(db, config);
 }

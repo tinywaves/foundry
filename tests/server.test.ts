@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { webRoutes } from '../apps/server/src/routes/web';
 import { colorTheme, serverLogLimit, serverPath } from '../packages/contracts/src';
+import { serverLogFile } from '../packages/core/src';
 import { openTestApp, temporaryDatabase } from './fixture';
 
 it('serves the Web shell for direct page links and leaves missing assets as 404s', async ({ onTestFinished }) => {
@@ -44,7 +45,8 @@ it('only returns recent complete, recognized events and strips private log field
   onTestFinished(close);
   mkdirSync(options.logs);
   const ready = { service: 'foundry', level: 30, time: 1, msg: 'Server ready' };
-  writeFileSync(options.logFile, [
+  const file = serverLogFile(options.logs);
+  writeFileSync(file, [
     JSON.stringify(ready),
     'x'.repeat(70_000),
     JSON.stringify({ ...ready, time: 2, msg: 'Setting changed', key: colorTheme, value: 'dark' }),
@@ -60,7 +62,7 @@ it('only returns recent complete, recognized events and strips private log field
     { time: 3, level: 'error', message: 'Request failed' },
     { time: 2, level: 'info', message: 'Setting changed', key: colorTheme },
   ]);
-  writeFileSync(options.logFile, `${JSON.stringify(ready)}\n`.repeat(serverLogLimit + 1));
+  writeFileSync(file, `${JSON.stringify(ready)}\n`.repeat(serverLogLimit + 1));
   const recent = await app.request(`${serverPath}/logs`);
   expect(await recent.json()).toHaveLength(serverLogLimit);
 });

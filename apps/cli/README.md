@@ -30,7 +30,7 @@ server on `11112`. The built and installed CLI use `11111`.
 | `web [--no-open]` | Start or reuse Web and print the URL. Use `--no-open` to skip opening a browser. |
 | `ping` | Check a running server's identity and API version without starting one. |
 | `open data-directory` | Open the running server's data directory in the system file manager. |
-| `open server-log` | Open the running server's `logs/server.log` in its default application. |
+| `open server-log` | Open the running server's current UTC log in its default application. |
 | `pick <kind> [--extensions png,jpg] [--title <title>]` | Open the server host's file picker for a file, directory or macOS file-or-directory selection. |
 | `providers list` | List provider IDs, names and usage status. |
 | `providers get <id>` | Read one provider including its saved API key. |
@@ -41,7 +41,6 @@ server on `11112`. The built and installed CLI use `11111`.
 | `providers delete <id> --confirm` | Soft-delete one provider, retaining its encrypted key. |
 | `providers models <id>` | Discover live models with custom names taking precedence. |
 | `server info` | Show the running API's URL and its resolved data directory. |
-| `server logs` | Show up to 50 recent server log entries, newest first. |
 | `settings list` | List all settings with their effective values. |
 | `settings fonts` | List installed font families for both font settings. |
 | `settings get <key>` | Read one setting. |
@@ -55,10 +54,10 @@ for an unknown target and `OPEN_FAILED` when it cannot launch the application
 or reach the server. For example, `foundry open server-log --json` returns
 `{"data":{"opened":"server-log"}}` on success.
 
-The `server logs` command returns a filtered summary. JSON log entries
-contain Unix milliseconds, level, message and an optional setting key.
-The text format uses UTC timestamps. When the server is unreachable,
-the commands exit nonzero with `SERVER_INFO_FAILED` or `SERVER_LOGS_FAILED`.
+Like **View logs** in Web and Desktop, `open server-log` resolves
+`logs/server-YYYY-MM-DD.log` using the UTC date at the time of the request.
+The server creates an empty file if the day has just started.
+When the server is unreachable, `server info` exits nonzero with `SERVER_INFO_FAILED`.
 
 Settings and provider commands reuse a running server or start one for the duration of
 the command. The saved values persist after that process exits.

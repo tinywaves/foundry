@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { openRequest } from '@foundry/contracts';
+import { ServiceError } from '@foundry/core';
 import type { Core } from '@foundry/core';
 
 export function openRoutes(open: Core['open']) {
@@ -20,8 +21,8 @@ export function openRoutes(open: Core['open']) {
     }
     try {
       return c.json(await open(parsed.data.target));
-    } catch {
-      return c.json({ error: { code: 'OPEN_FAILED', message: 'Could not open the requested file or folder' } }, 500);
+    } catch (error) {
+      throw new ServiceError('OPEN_FAILED', 'Could not open the requested file or folder', 500, { cause: error });
     }
   });
   return routes;

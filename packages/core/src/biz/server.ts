@@ -5,8 +5,10 @@ import { readLogTail } from '../infra/server-log';
 export interface ServerOptions {
   url: string;
   root: string;
-  logFile: string;
+  logs: string;
 }
+
+const levels = new Map([[20, 'debug'], [30, 'info'], [40, 'warn'], [50, 'error'], [60, 'fatal']]);
 
 function parseEntry(line: string) {
   let record;
@@ -18,25 +20,20 @@ function parseEntry(line: string) {
   if (record?.service !== 'foundry') {
     return;
   }
-  // Only expose known messages and setting keys. Raw errors can include local paths.
-  const result = serverLogEntry.safeParse({
-    time: record.time,
-    level: record.level === 30 ? 'info' : (record.level === 50 ? 'error' : undefined),
-    message: record.msg,
-    key: record.key,
-  });
-  return result.data;
+  // The schema strips private fields from old and new log files alike.
+  const time = typeof record.time === 'string' ? Date.parse(record.time) : record.time;
+  const level = typeof record.level === 'number' ? levels.get(record.level) : record.level;
+  return serverLogEntry.safeParse({ ...record, time, level, message: record.msg }).data;
 }
 
-export function createServerService({ url, root, logFile }: ServerOptions) {
+export function createServerService({ url, root, logs }: ServerOptions) {
   return {
     info(): ServerInfo {
       return { url, dataDirectory: root };
     },
     async logs() {
       const entries: ServerLogEntry[] = [];
-      const lines = await readLogTail(logFile);
-      for (const line of lines) {
+      for await (const line of readLogTail(logs)) {
         const entry = parseEntry(line);
         if (entry) {
           entries.push(entry);

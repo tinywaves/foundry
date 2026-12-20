@@ -20,7 +20,7 @@ export function createFilePicker() {
       if (error instanceof ServiceError) {
         throw error;
       }
-      throw new ServiceError('FILE_PICKER_FAILED', 'Could not select a local path', 500);
+      throw new ServiceError('FILE_PICKER_FAILED', 'Could not select a local path', 500, { cause: error });
     } finally {
       isBusy = false;
     }

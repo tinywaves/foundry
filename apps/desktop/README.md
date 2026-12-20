@@ -38,7 +38,8 @@ no installer.
 
 Select [Local Server](../web/README.md#local-server) next to **Settings** to
 check the connection and copy the API address or data directory. Desktop
-and Web use the same local API to open the data directory or `logs/server.log`.
+and Web use the same local API to open the data directory or the current UTC
+day's `logs/server-YYYY-MM-DD.log`.
 The running server resolves both paths, including when Desktop reuses a
 server launched from another terminal.
 

@@ -13,6 +13,7 @@ before resolving the server URL and data directory.
 | `FOUNDRY_PORT` | `11112` (API only) | `11111` (API and Web) |
 | `FOUNDRY_WEB_PORT` | `5173` (Vite) | Unused |
 | `FOUNDRY_HOME` | `~/.foundry-dev` | `~/.foundry` |
+| `FOUNDRY_LOG_LEVEL` | `info` | `info` |
 
 Explicit environment variables override these defaults. Development starts
 with its own settings and leaves existing data in `~/.foundry` untouched.
@@ -35,7 +36,7 @@ at startup.
 | `data/foundry.db` | SQLite settings, providers, and migration history |
 | `data/providers.key` | Local encryption key created on the first provider credential write |
 | `backups/` | [Database backups](../core/README.md#database-migrations) before upgrades |
-| `logs/server.log` | Structured server logs without setting values |
+| `logs/server-YYYY-MM-DD.log` | [Structured server logs](../../apps/server/README.md#logs) by UTC date |
 | `runtime/server-<port>.json` | Process ID, URL, and start time of a running server |
 
 ## Server lifecycle

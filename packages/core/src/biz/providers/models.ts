@@ -1,7 +1,18 @@
 import { providerModel } from '@foundry/contracts';
-import type { ProviderModel, Provider } from '@foundry/contracts';
+import type { ProviderModel, Provider, ServerLogFields } from '@foundry/contracts';
+import { errorCode } from '../../infra/server-log';
 
-type Source = Pick<Provider, 'protocol' | 'baseUrl' | 'models'>;
+type Source = Pick<Provider, 'protocol' | 'baseUrl' | 'models'> & { id?: string };
+
+export interface ModelLogger {
+  warn: (fields: ServerLogFields, message: 'Model discovery failed') => void;
+}
+
+class DiscoveryError extends Error {
+  constructor(readonly code: NonNullable<ServerLogFields['errorCode']>, readonly status?: number, options?: ErrorOptions) {
+    super(code, options);
+  }
+}
 
 function requestHeaders(protocol: Source['protocol'], apiKey: string | null) {
   const result = new Headers();
@@ -20,19 +31,12 @@ function requestHeaders(protocol: Source['protocol'], apiKey: string | null) {
   return result;
 }
 
-async function remoteModels({ baseUrl, protocol }: Source, apiKey: string | null, abort?: AbortSignal) {
-  const url = new URL(baseUrl);
-  url.pathname = url.pathname.replace(/\/+$/, '') + (protocol === 'ollama' ? '/api/tags' : '/models');
-  const headers = requestHeaders(protocol, apiKey);
-  const timeout = AbortSignal.timeout(15_000);
-  const signal = abort ? AbortSignal.any([abort, timeout]) : timeout;
-  const models: ProviderModel[] = [];
-  const visited = new Set<string>();
-  while (!visited.has(url.href)) {
-    visited.add(url.href);
-    const response = await fetch(url, { headers, signal, redirect: 'error' });
+async function requestPage(url: URL, headers: Headers, signal: AbortSignal, protocol: Source['protocol'], models: ProviderModel[]) {
+  let response;
+  try {
+    response = await fetch(url, { headers, signal, redirect: 'error' });
     if (!response.ok) {
-      throw new Error('Model discovery failed');
+      throw new DiscoveryError('HTTP_ERROR', response.status);
     }
     const page = await response.json();
     const rows = protocol === 'google' || protocol === 'ollama' ? page.models : page.data;
@@ -51,6 +55,28 @@ async function remoteModels({ baseUrl, protocol }: Source, apiKey: string | null
       }
       models.push(providerModel.parse({ modelId: id, name: name || id }));
     }
+    return page;
+  } catch (error) {
+    if (error instanceof DiscoveryError) {
+      throw error;
+    }
+    const fallback = response ? 'INVALID_MODEL_LIST' : 'NETWORK_ERROR';
+    const code = errorCode(error) ?? (error instanceof SyntaxError ? 'INVALID_JSON' : fallback);
+    throw new DiscoveryError(code, response?.status, { cause: error });
+  }
+}
+
+async function remoteModels({ baseUrl, protocol }: Source, apiKey: string | null, abort?: AbortSignal) {
+  const url = new URL(baseUrl);
+  url.pathname = url.pathname.replace(/\/+$/, '') + (protocol === 'ollama' ? '/api/tags' : '/models');
+  const headers = requestHeaders(protocol, apiKey);
+  const timeout = AbortSignal.timeout(15_000);
+  const signal = abort ? AbortSignal.any([abort, timeout]) : timeout;
+  const models: ProviderModel[] = [];
+  const visited = new Set<string>();
+  while (!visited.has(url.href)) {
+    visited.add(url.href);
+    const page = await requestPage(url, headers, signal, protocol, models);
     if (protocol === 'google' && page.nextPageToken) {
       url.searchParams.set('pageToken', page.nextPageToken);
     } else if (protocol === 'anthropic' && page.has_more && page.last_id) {
@@ -59,10 +85,11 @@ async function remoteModels({ baseUrl, protocol }: Source, apiKey: string | null
       return models;
     }
   }
-  throw new Error('Invalid pagination cursor');
+  throw new DiscoveryError('INVALID_PAGINATION_CURSOR');
 }
 
-export async function availableModels(source: Source, apiKey: string | null, signal?: AbortSignal) {
+export async function availableModels(source: Source, apiKey: string | null, logger?: ModelLogger, signal?: AbortSignal) {
+  const started = performance.now();
   const models = new Map(source.models.map((model) => [model.modelId, model]));
   try {
     const remote = await remoteModels(source, apiKey, signal);
@@ -72,7 +99,17 @@ export async function availableModels(source: Source, apiKey: string | null, sig
       }
     }
     return { models: Array.from(models, ([, model]) => model), remoteAvailable: true };
-  } catch {
+  } catch (error) {
+    if (!signal?.aborted) {
+      logger?.warn({
+        providerId: source.id,
+        protocol: source.protocol,
+        host: URL.parse(source.baseUrl)?.host,
+        durationMs: Math.round(performance.now() - started),
+        status: error instanceof DiscoveryError ? error.status : undefined,
+        errorCode: error instanceof DiscoveryError ? error.code : (errorCode(error) ?? 'UNKNOWN_ERROR'),
+      }, 'Model discovery failed');
+    }
     return { models: source.models, remoteAvailable: false };
   }
 }

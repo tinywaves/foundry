@@ -106,9 +106,10 @@ errors and when the window regains focus. After a failed check it retries
 every five seconds. Recovery restores live updates and refreshes open
 server details.
 
-**View logs** opens the running server's `logs/server.log` in the default
-application. The panel never loads log contents. For a filtered summary,
-run [`foundry server logs`](../cli/README.md#commands).
+**View logs** and [`foundry open server-log`](../cli/README.md#commands)
+open the same `logs/server-YYYY-MM-DD.log` in the default application.
+The server resolves the current UTC date on each request, even when the
+panel stays open overnight. The panel never loads log contents.
 
 ## Appearance
 

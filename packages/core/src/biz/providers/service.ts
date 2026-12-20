@@ -5,6 +5,7 @@ import type { FilePicker } from '../file-picker';
 import { credentialStore } from './credentials';
 import { pickIcon, validateIcon } from './icon';
 import { availableModels } from './models';
+import type { ModelLogger } from './models';
 import type { createProvidersRepository, ProviderRow } from './repository';
 
 function describe(row: ProviderRow): Provider {
@@ -38,6 +39,7 @@ export function createProvidersService(
   pick: FilePicker,
   publish: (event: ServerEvent) => void,
   getReferencedProviderId: () => string | undefined,
+  logger?: ModelLogger,
 ) {
   const vault = credentialStore(keyFile);
   function find(id: string) {
@@ -78,7 +80,7 @@ export function createProvidersService(
   // Reuse only the latest picker result for validation. Explicit discovery always refreshes it.
   let recent: { id: string; updatedAt: number; expiresAt: number; ids: Set<string> } | undefined;
   async function discover(row: ProviderRow) {
-    const result = await availableModels(row, vault.read(row));
+    const result = await availableModels(row, vault.read(row), logger);
     recent = {
       id: row.id,
       updatedAt: row.updatedAt,
@@ -137,7 +139,7 @@ export function createProvidersService(
     previewModels(input: ProviderPreview, signal?: AbortSignal) {
       const previous = input.providerId ? find(input.providerId) : undefined;
       const apiKey = resolveKey(input, previous);
-      return availableModels({ protocol: input.protocol, baseUrl: input.baseUrl, models: [] }, apiKey, signal);
+      return availableModels({ id: input.providerId, protocol: input.protocol, baseUrl: input.baseUrl, models: [] }, apiKey, logger, signal);
     },
     models(id: string) {
       const row = find(id);

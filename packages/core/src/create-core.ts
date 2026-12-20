@@ -2,6 +2,7 @@ import path from 'node:path';
 import { createFilePicker } from './biz/file-picker';
 import { createProvidersRepository } from './biz/providers/repository';
 import { createProvidersService } from './biz/providers/service';
+import type { ModelLogger } from './biz/providers/models';
 import { openDatabase } from './infra/database/connection';
 import type { DatabaseOptions } from './infra/database/connection';
 import { createEvents } from './infra/events';
@@ -12,7 +13,7 @@ import { createOpenService } from './biz/open';
 import { createServerService } from './biz/server';
 import type { ServerOptions } from './biz/server';
 
-export async function createCore(options: DatabaseOptions & ServerOptions) {
+export async function createCore(options: DatabaseOptions & ServerOptions & { logger?: ModelLogger }) {
   const db = await openDatabase(options);
   const events = createEvents();
   const pick = createFilePicker();
@@ -24,6 +25,7 @@ export async function createCore(options: DatabaseOptions & ServerOptions) {
     pick,
     events.publish,
     settings.getSitesProviderId,
+    options.logger,
   );
   return {
     ping,

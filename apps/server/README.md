@@ -71,14 +71,39 @@ of `{"target":"data-directory"}` or `{"target":"server-log"}`. The running
 server resolves the target and returns its name in `opened`. The request
 cannot specify a path or application. Opening a target emits no events.
 
-The [server routes](src/routes/server.ts) are read-only. The log reader
-only inspects the final 64 KiB of `logs/server.log`. It returns complete,
-recognized entries with `time` in Unix milliseconds, `level`, `message` and
-an optional setting `key`. It excludes setting values and exception details.
-
 A settings response includes `key`, `value`, and `updatedAt`. The
 [event stream](src/routes/events.ts) sends the changed key. Clients
 read the current value again when they receive the event.
+
+## Logs
+
+The server appends JSON lines to `logs/server-YYYY-MM-DD.log` under
+`FOUNDRY_HOME`. Both the filename and the ISO 8601 timestamp use UTC.
+The date changes at midnight UTC without a restart. Opening `server-log`
+resolves the date again and creates an empty file if needed. Older files
+remain on disk.
+
+Set `FOUNDRY_LOG_LEVEL` before launching the server to choose a minimum
+level. The default is `info`.
+
+| Level | Events |
+| --- | --- |
+| `debug` | API request method, route template, status and duration |
+| `info` | Server lifecycle and committed setting or provider changes |
+| `warn` | Remote model discovery fallback and file read failures during icon selection |
+| `error` | Failed requests with a 5xx status |
+| `fatal` | Database initialization or server startup failures |
+
+Model discovery warnings include the protocol, upstream host, elapsed
+milliseconds, error code, and the provider ID and upstream HTTP status
+when available. Cancelling a preview does not generate a warning.
+Logs exclude request bodies, headers, setting values, remote URL paths,
+response bodies and raw exception messages.
+
+`GET /api/v1/server/logs` reads up to 64 KiB across daily files, newest first,
+then the previous `server.log` if space remains. It returns up to 50 complete
+entries matching the [log schema](../../packages/contracts/src/server.ts).
+The API reports `time` in Unix milliseconds.
 
 ## Errors
 

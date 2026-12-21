@@ -77,7 +77,7 @@ the content at the top, as Sites does.
 
 Open **Settings → Features → [Library](http://127.0.0.1:5173/settings/features/library)**.
 The panel loads models from all enabled providers in parallel so **Sites**
-can show the saved model name before you open **Default AI model**.
+can show the saved model name before you open the **Use model** picker.
 Selecting a provider displays its cached models on the right and refreshes
 them in the background. Use the refresh icon next to **Models** to reload
 the current provider’s list. On narrow screens, the model list replaces

@@ -21,7 +21,7 @@ export const zhHant: Messages = {
     },
     library: {
       summary: '設定資料庫偏好。',
-      model: '預設 AI 模型',
+      model: '使用模型',
       description: '選擇處理網站 AI 請求的供應商和模型。',
     },
     sections: '設定分區',

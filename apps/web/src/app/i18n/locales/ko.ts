@@ -21,7 +21,7 @@ export const ko: Messages = {
     },
     library: {
       summary: '라이브러리 환경설정을 변경합니다.',
-      model: '기본 AI 모델',
+      model: '사용할 모델',
       description: '사이트의 AI 요청을 처리할 제공업체와 모델을 선택하세요.',
     },
     sections: '설정 섹션',

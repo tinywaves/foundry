@@ -19,14 +19,14 @@ const provider = {
 const other = { ...provider, name: 'Second', id: '80da0f69-9ba7-4eac-a14c-9f3547436c58' };
 const model = { modelId: 'demo:latest', name: 'Example' };
 const selection = { key: sitesModel, value: `${provider.id}:${model.modelId}`, updatedAt: 1 } as const;
-const selector = page.getByRole('combobox', { name: 'Default AI model', exact: true });
+const selector = page.getByRole('combobox', { name: 'Use model', exact: true });
 const providers = page.getByRole('list', { name: 'Providers' });
 const modelsList = page.getByRole('list', { name: 'Models' });
 const reload = page.getByRole('button', { name: 'Refresh models' });
 const loading = page.getByRole('button', { name: 'Loading models…' });
 const back = page.getByRole('button', { name: 'Back to providers' });
 const clear = page.getByRole('button', { name: 'Clear selection' });
-const picker = page.getByRole('dialog', { name: 'Default AI model' });
+const picker = page.getByRole('dialog', { name: 'Use model' });
 
 function expectAlignedPicker() {
   const trigger = selector.element().getBoundingClientRect();
@@ -79,6 +79,7 @@ it.each([1280, 375])('navigates providers and models at %ipx', async (width) => 
     await nav.getByRole('button', { name: 'Library', exact: true }).click();
   } else {
     await page.getByRole('combobox', { name: 'Search settings' }).fill('sites');
+    await expect.element(page.getByRole('option').getByText('Use model', { exact: true })).toBeVisible();
     await userEvent.keyboard('{Enter}');
   }
   await expect.element(selector).toHaveTextContent('Select model');

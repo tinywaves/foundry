@@ -21,7 +21,7 @@ export const zhHans: Messages = {
     },
     library: {
       summary: '设置资料库偏好。',
-      model: '默认 AI 模型',
+      model: '使用模型',
       description: '选择处理站点 AI 请求的提供商和模型。',
     },
     sections: '设置分区',

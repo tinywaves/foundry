@@ -19,7 +19,7 @@ export const en = {
     },
     library: {
       summary: 'Configure your library preferences.',
-      model: 'Default AI model',
+      model: 'Use model',
       description: 'Set which provider and model handle AI requests from Sites.',
     },
     sections: 'Settings sections',

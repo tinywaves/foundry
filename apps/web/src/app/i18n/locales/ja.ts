@@ -21,7 +21,7 @@ export const ja: Messages = {
     },
     library: {
       summary: 'ライブラリの設定を変更します。',
-      model: 'デフォルトの AI モデル',
+      model: '使用するモデル',
       description: 'サイトからの AI リクエストを処理するプロバイダーとモデルを選択します。',
     },
     sections: '設定のセクション',

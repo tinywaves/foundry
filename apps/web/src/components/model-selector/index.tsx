@@ -32,7 +32,6 @@ export function ModelSelector({ label, value, onChange, isSaving, xstyle }: {
   const expanded = active && !isNarrow;
   const saved = useProviderModels(providers, selected);
   const model = saved?.data?.models.find(({ modelId }) => modelId === value?.modelId);
-  const modelName = saved?.isPending ? t('providers.loadingModels') : model?.name ?? value?.modelId;
   return (
     <ComplexSelector<Selection>
       ref={triggerRef}
@@ -47,8 +46,9 @@ export function ModelSelector({ label, value, onChange, isSaving, xstyle }: {
           triggerProps={props}
           xstyle={xstyle}
           provider={selected}
+          hasSelection={value !== null}
           isLoadingProviders={list.isPending}
-          modelName={modelName}
+          modelName={saved?.isPending ? t('providers.loadingModels') : model?.name}
           onClear={() => {
             triggerRef.current?.focus();
             onChange(null);

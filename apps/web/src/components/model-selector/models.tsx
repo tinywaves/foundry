@@ -1,7 +1,7 @@
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { CheckIndicator } from '@astryxdesign/core/Indicator';
 import { ListItem } from '@astryxdesign/core/List';
-import { HStack, VStack } from '@astryxdesign/core/Stack';
+import { VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import type { ProviderSummary } from '@foundry/contracts';
 import { RefreshCwIcon } from 'lucide-react';
@@ -47,14 +47,7 @@ export function Models({ provider, selected, onSelect, onBack }: {
         <ListItem
           key={modelId}
           xstyle={styles.item}
-          label={(
-            <HStack gap={2} align="center">
-              <Text xstyle={[styles.text, name !== modelId && styles.modelName]}>{name}</Text>
-              {name !== modelId && (
-                <Text type="supporting" color="secondary" xstyle={styles.text}>{modelId}</Text>
-              )}
-            </HStack>
-          )}
+          label={name}
           endContent={selected === modelId && <CheckIndicator state="checked" size="sm" />}
           onClick={() => onSelect(modelId)}
         />

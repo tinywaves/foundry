@@ -78,16 +78,19 @@ the content at the top, as Sites does.
 Open **Settings → Features → [Library](http://127.0.0.1:5173/settings/features/library)**.
 The panel loads models from all enabled providers in parallel so **Sites**
 can show the saved model name before you open the **Use model** picker.
-Selecting a provider displays its cached models on the right and refreshes
-them in the background. Use the refresh icon next to **Models** to reload
+Selecting a provider lists model names on the right and refreshes the
+cached list in the background. Long names end in an ellipsis when they
+do not fit on one line. If a model has no separate name, its ID serves
+as its name. Use the refresh icon next to **Models** to reload
 the current provider’s list. On narrow screens, the model list replaces
 the provider list. Use the back arrow to return. Choosing a model saves both
 IDs together. Escape dismisses the picker without changing the selection.
 
 Reopen the picker to change the selection, or use the **×** button in the
 field to clear it. If discovery fails, saved custom models remain
-available. If an older selection refers to a disabled or deleted provider, it stays saved
-and shows **Unavailable** until you change it or the provider is enabled again.
+available. If the provider is disabled or the picker cannot find the saved
+provider or model, the field shows only **Unavailable**. You can still
+clear the selection or choose another model.
 
 ## Local Server
 

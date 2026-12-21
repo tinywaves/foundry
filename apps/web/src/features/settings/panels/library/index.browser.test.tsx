@@ -124,7 +124,7 @@ it.each([1280, 375])('navigates providers and models at %ipx', async (width) => 
     await expect.element(back).toHaveFocus();
   }
   expect(right.right).toBeLessThanOrEqual(width);
-  const option = modelsList.getByRole('button', { name: /Example/ });
+  const option = modelsList.getByRole('button', { name: model.name, exact: true });
   await userEvent.keyboard('{Tab}');
   await expect.element(reload).toHaveFocus();
   await userEvent.keyboard('{Tab}');
@@ -200,14 +200,14 @@ it('reloads the selected model when another window enables the proxy', async () 
     .mockResolvedValueOnce({ models: [], remoteAvailable: false })
     .mockResolvedValue({ models: [model], remoteAvailable: true });
   await mount(path);
-  await expect.element(selector).toHaveTextContent('Gateway / demo:latest');
+  await expect.poll(() => selector.element().textContent).toBe('Unavailable');
   list.mockResolvedValue([selection, { key: systemProxy, value: 'on', updatedAt: 1 }]);
   vi.mocked(client.subscribe).mock.calls[0][0]({ type: 'settings.changed', key: systemProxy });
   await expect.element(selector).toHaveTextContent('Gateway / Example');
   expect(models).toHaveBeenCalledTimes(2);
 });
 
-it('does not flash the saved ID while loading its name and falls back when unavailable', async () => {
+it('hides the saved model ID while loading and when discovery fails', async () => {
   vi.spyOn(client.settings, 'list').mockResolvedValue([selection]);
   vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
   const pending = Promise.withResolvers<{ models: Array<typeof model>; remoteAvailable: boolean }>();
@@ -219,8 +219,25 @@ it('does not flash the saved ID while loading its name and falls back when unava
   await expect.element(loading).toHaveAttribute('aria-busy', 'true');
   expect(models).toHaveBeenCalledExactlyOnceWith(provider.id);
   pending.reject(new Error('Offline'));
-  await expect.element(selector).toHaveTextContent('Gateway / demo:latest');
+  await expect.poll(() => selector.element().textContent).toBe('Unavailable');
+  await expect.element(clear).toBeVisible();
   await expect.element(page.getByText('This provider has no models.')).toBeVisible();
+});
+
+it('shows only Unavailable for a missing model and lets the user replace it', async () => {
+  const replacement = { name: 'Another', modelId: 'other' };
+  const value = `${provider.id}:${replacement.modelId}`;
+  vi.spyOn(client.settings, 'list').mockResolvedValue([selection]);
+  const save = vi.spyOn(client.settings, 'set').mockResolvedValue({ ...selection, value });
+  vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
+  vi.spyOn(client.providers, 'models').mockResolvedValue({ models: [replacement], remoteAvailable: true });
+  await mount(path);
+  await expect.poll(() => selector.element().textContent).toBe('Unavailable');
+  await expect.element(clear).toBeVisible();
+  await selector.click();
+  await modelsList.getByRole('button', { name: replacement.name, exact: true }).click();
+  await expect.element(selector).toHaveTextContent('Gateway / Another');
+  expect(save).toHaveBeenCalledExactlyOnceWith({ key: sitesModel, value });
 });
 
 it('clears from the closed control without opening the picker or fetching again', async () => {
@@ -266,7 +283,7 @@ it('keeps unavailable selections until cleared and refreshes after provider chan
   list.mockResolvedValue([{ ...provider, enabled: false }]);
   const refresh = vi.mocked(client.subscribe).mock.calls[0][0];
   refresh({ type: 'providers.changed', id: provider.id });
-  await expect.element(selector).toHaveTextContent('Unavailable / demo:latest');
+  await expect.poll(() => selector.element().textContent).toBe('Unavailable');
   await selector.click();
   await expect.element(page.getByText(/Add or enable a provider/)).toBeVisible();
   await clear.click();
@@ -374,13 +391,16 @@ it('discards an unfinished switch and keeps the saved model when a write fails',
   expect(save).toHaveBeenCalledExactlyOnceWith({ key: sitesModel, value: `${other.id}:second` });
 });
 
-it.each([1280, 320])('keeps names and IDs side by side and limits truncation to mobile at %ipx', async (width) => {
+it.each([1280, 320])('truncates long model options with an ellipsis at %ipx', async (width) => {
   await page.viewport(width, 800);
   mockSettings();
   const name = 'Gateway'.repeat(9);
-  const longModel = { name: 'Example'.repeat(10), modelId: 'demo:latest'.repeat(8) };
+  const longModel = { ...model, name: 'Example'.repeat(10) };
   vi.spyOn(client.providers, 'list').mockResolvedValue([{ ...provider, name }]);
-  vi.spyOn(client.providers, 'models').mockResolvedValue({ models: [longModel], remoteAvailable: true });
+  vi.spyOn(client.providers, 'models').mockResolvedValue({
+    models: [longModel, { modelId: 'small', name: 'Compact' }],
+    remoteAvailable: true,
+  });
   await mount(path);
   await expect.element(selector).toHaveTextContent('Select model');
   const initial = selector.element().getBoundingClientRect().width;
@@ -391,21 +411,19 @@ it.each([1280, 320])('keeps names and IDs side by side and limits truncation to 
   await providers.getByRole('button').click();
   await expect.element(modelsList).toBeVisible();
   await waitForLayout();
-  const alias = page.getByText(longModel.name, { exact: true });
-  const id = page.getByText(longModel.modelId, { exact: true });
-  expect(alias.element().getBoundingClientRect().right).toBeLessThan(id.element().getBoundingClientRect().left);
-  for (const label of [longModel.name, longModel.modelId]) {
-    const text = page.getByText(label, { exact: true });
-    await expect.element(text).toBeVisible();
-    expect(text.element().getBoundingClientRect().right).toBeLessThanOrEqual(width);
-    if (width <= 640) {
-      expect(getComputedStyle(text.element()).textOverflow).toBe('ellipsis');
-    } else {
-      expect(text.element().scrollWidth).toBeLessThanOrEqual(text.element().clientWidth);
-    }
-  }
-  await modelsList.getByRole('button').click();
+  const option = modelsList.getByRole('button', { name: longModel.name, exact: true });
+  await expect.element(option).toBeVisible();
+  await expect.element(modelsList).not.toHaveTextContent(longModel.modelId);
+  const label = modelsList.getByText(longModel.name, { exact: true }).element();
+  const shortLabel = modelsList.getByText('Compact', { exact: true }).element();
+  expect(getComputedStyle(label).textOverflow).toBe('ellipsis');
+  expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+  expect(label.clientHeight).toBe(shortLabel.clientHeight);
+  expect(shortLabel.scrollWidth).toBeLessThanOrEqual(shortLabel.clientWidth);
+  expect(modelsList.element().scrollWidth).toBeLessThanOrEqual(modelsList.element().clientWidth);
+  await option.click();
   await expect.element(selector).toHaveTextContent(`${name} / ${longModel.name}`);
+  await expect.element(selector).not.toHaveTextContent(longModel.modelId);
   await waitForLayout();
   const bounds = selector.element().getBoundingClientRect();
   expect(bounds.right).toBeLessThanOrEqual(width);

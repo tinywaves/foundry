@@ -11,18 +11,19 @@ import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 import { styles } from './index.stylex';
 
-export function Trigger({ triggerProps, xstyle, provider, isLoadingProviders, modelName, onClear }: {
+export function Trigger({ triggerProps, xstyle, provider, hasSelection, isLoadingProviders, modelName, onClear }: {
   triggerProps: ComplexSelectorRenderTriggerProps;
   xstyle?: stylex.StyleXStyles;
   provider?: ProviderSummary;
+  hasSelection: boolean;
   isLoadingProviders: boolean;
   modelName?: string;
   onClear: () => void;
 }) {
   const { t } = useTranslation();
   const isBusy = Boolean(triggerProps['aria-busy']);
-  const hasValue = modelName != null && !isLoadingProviders;
-  const canClear = hasValue && !isBusy;
+  const canClear = hasSelection && !isLoadingProviders && !isBusy;
+  const placeholder = hasSelection ? 'modelSelector.unavailable' : 'modelSelector.select';
   return (
     <div {...stylex.props(styles.field, xstyle)}>
       <button
@@ -30,18 +31,18 @@ export function Trigger({ triggerProps, xstyle, provider, isLoadingProviders, mo
         type="button"
         {...stylex.props(inputWrapperStyles.base, styles.control, canClear && styles.withClear, isBusy && inputWrapperStyles.disabled)}
       >
-        {provider && (
-          <Avatar src={provider.icon ?? undefined} name={provider.name} size={16} shape="rounded" tooltip={false} aria-hidden />
-        )}
-        {hasValue
+        {provider && modelName
           ? (
-              <HStack as="span" gap={1} align="center" xstyle={styles.value}>
-                <Text as="span" color="secondary" xstyle={[styles.text, styles.provider]}>{provider?.name ?? t('modelSelector.unavailable')}</Text>
-                <Text as="span" color="secondary"> / </Text>
-                <Text as="span" xstyle={styles.text}>{modelName}</Text>
-              </HStack>
+              <>
+                <Avatar src={provider.icon ?? undefined} name={provider.name} size={16} shape="rounded" tooltip={false} aria-hidden />
+                <HStack as="span" gap={1} align="center" xstyle={styles.value}>
+                  <Text as="span" color="secondary" xstyle={[styles.text, styles.provider]}>{provider.name}</Text>
+                  <Text as="span" color="secondary"> / </Text>
+                  <Text as="span" xstyle={styles.text}>{modelName}</Text>
+                </HStack>
+              </>
             )
-          : <Text as="span" color="secondary">{t(isLoadingProviders ? 'providers.loading' : 'modelSelector.select')}</Text>}
+          : <Text as="span" color="secondary">{t(isLoadingProviders ? 'providers.loading' : placeholder)}</Text>}
         {isBusy && <Spinner size="sm" aria-hidden />}
         {!isBusy && !canClear && (
           <Icon

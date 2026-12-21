@@ -52,10 +52,6 @@ export const styles = stylex.create({
     overflow: { default: 'visible', [mobile]: 'hidden' },
     textOverflow: { default: 'clip', [mobile]: 'ellipsis' },
   },
-  modelName: {
-    flexShrink: { default: 1, [mobile]: 0 },
-    maxWidth: { default: null, [mobile]: '68%' },
-  },
   provider: {
     flexShrink: { default: 1, [mobile]: 0 },
     maxWidth: { default: null, [mobile]: '45%' },

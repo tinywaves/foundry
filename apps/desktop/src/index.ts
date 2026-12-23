@@ -16,9 +16,9 @@ async function start() {
     await ensureServer(url);
   }
   const window = new BrowserWindow({
-    // Center the 14px macOS controls in the shell's 44px title bar.
+    // Center the 14px macOS controls in the shell's 40px title bar.
     ...(process.platform === 'darwin'
-      ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 14, y: 15 } }
+      ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 14, y: 13 } }
       : { icon: path.join(import.meta.dirname, 'icon.png') }),
     width: 1200,
     height: 800,

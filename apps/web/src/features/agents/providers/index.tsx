@@ -1,13 +1,16 @@
-import { Button } from '@astryxdesign/core/Button';
+import { Button as AstryxButton } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { List } from '@astryxdesign/core/List';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
+import PlusSignIcon from '@hugeicons/core-free-icons/PlusSignIcon';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useQuery } from '@tanstack/react-query';
-import { CpuIcon, PlusIcon } from 'lucide-react';
+import { CpuIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '#components/ui/button';
 import { providerList } from '../../../app/provider-list';
 import { EmptyState } from '../../../components/empty-state';
 import { PageLayout } from '../../../components/shell/page-layout';
@@ -24,12 +27,10 @@ export function ProvidersPage() {
       toolbar={{
         left: <VisuallyHidden as="h1">{title}</VisuallyHidden>,
         right: (
-          <Button
-            variant="primary"
-            icon={<PlusIcon size={16} />}
-            label={t('providers.add')}
-            onClick={() => setEditor({})}
-          />
+          <Button type="button" className="shadcn" aria-haspopup="dialog" onClick={() => setEditor({})}>
+            <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" strokeWidth={2} aria-hidden="true" />
+            {t('providers.add')}
+          </Button>
         ),
       }}
     >
@@ -37,7 +38,7 @@ export function ProvidersPage() {
       {list.isError && (
         <VStack align="start" gap={2}>
           <Text role="alert">{t('providers.loadError')}</Text>
-          <Button
+          <AstryxButton
             label={t('common.retry')}
             isLoading={list.isFetching}
             onClick={() => void list.refetch()}

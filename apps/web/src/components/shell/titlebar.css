@@ -1,5 +1,5 @@
 :root {
-  --titlebar-height: 44px;
+  --titlebar-height: 40px;
   --window-controls-width: 0px;
 }
 
@@ -16,7 +16,7 @@ html[data-titlebar='hidden'] {
   }
 
   [data-slot='sidebar-wrapper']:not([data-state='expanded']) [data-slot='page-toolbar'] {
-    padding-inline-start: calc(var(--window-controls-width) + 1rem);
+    padding-inline-start: calc(var(--window-controls-width) + 0.75rem);
   }
 
   [data-slot='sidebar-header'] {

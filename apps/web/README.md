@@ -72,8 +72,9 @@ type a replacement, or select all and delete to remove it on save. Changing
 the server origin requires replacing or removing the saved key.
 Local agent configurations are unaffected.
 
-[PageLayout](src/components/shell/page-layout.tsx) gives every page a 44px
-header and a scroll area with 16px padding. Pass `toolbar={{ left, right }}`
+[PageLayout](src/components/shell/page-layout.tsx) gives every page a 40px
+header. The header and scroll area share 12px side padding. The scroll area
+also has 8px of top and bottom padding. Pass `toolbar={{ left, right }}`
 for optional page actions. The sidebar header displays the Foundry logo
 and a button to collapse or expand the sidebar. On macOS both headers
 support window dragging except during a sidebar preview, so the pointer
@@ -325,6 +326,8 @@ The [shell](src/components/shell/) adapts [sidebar-07](https://ui.shadcn.com/blo
 to Foundry's navigation and local server controls.
 The [sidebar components](src/components/ui/sidebar.tsx) use a desktop-only
 provider with per-window state. The shortcut comes from Foundry settings.
+The [Providers toolbar](src/features/agents/providers/index.tsx) uses a
+shadcn/ui **Add provider** button to open the Astryx dialog.
 
 Import [Button](src/components/ui/button.tsx) from `#components/ui/button`
 and [cn](src/lib/utils.ts) from `#lib/utils`. Apply `className="shadcn"`

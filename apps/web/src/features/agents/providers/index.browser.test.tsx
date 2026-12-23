@@ -253,6 +253,7 @@ it('switches a provider independently and restores its saved state on failure', 
   await expect.element(page.getByText('Could not change the enabled state of Example. Try again.')).toBeVisible();
   expect(change).toHaveBeenLastCalledWith(summary.id, true);
   await expect.element(toggle).not.toBeChecked();
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
   await remove.hover();
   await toggle.hover();
   await expect.element(tooltip).toHaveTextContent('Enable Example');
@@ -644,7 +645,13 @@ it.each([1280, minimumWindowWidth])('centers the empty state after retrying a fa
   expect(title.left + title.width / 2).toBeCloseTo(main.left + main.width / 2, 0);
   expect(title.top).toBeGreaterThan(main.top + main.height * 0.4);
   expect(title.bottom).toBeLessThan(main.top + main.height * 0.65);
-  await page.getByRole('button', { name: 'Add provider' }).click();
+  const add = page.getByRole('button', { name: 'Add provider' });
+  await expect.element(add).toHaveAttribute('aria-haspopup', 'dialog');
+  add.element().focus();
+  await userEvent.keyboard('{Enter}');
+  const dialog = page.getByRole('dialog', { name: 'Add provider' });
+  await expect.element(dialog).toBeVisible();
   await userEvent.keyboard('{Escape}');
-  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+  await expect.element(dialog).not.toBeInTheDocument();
+  await expect.element(add).toHaveFocus();
 });

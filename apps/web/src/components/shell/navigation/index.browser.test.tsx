@@ -118,20 +118,23 @@ it.each([1280, minimumWindowWidth])('aligns the sidebar controls with the compac
   await expect.element(add).toBeEnabled();
   await expect.element(content).toBeVisible();
   const bounds = main.element().getBoundingClientRect();
+  const header = add.element().closest('header')!.getBoundingClientRect();
   const button = add.element().getBoundingClientRect();
   const providers = content.element().getBoundingClientRect();
+  expect(header.height).toBe(40);
+  const centerY = header.top + header.height / 2;
   for (const icon of [logo.element(), trigger.element().querySelector('svg')!]) {
     const box = icon.getBoundingClientRect();
-    expect(box.top + box.height / 2).toBe(bounds.top + 22);
+    expect(box.top + box.height / 2).toBe(centerY);
     expect(box.right).toBeLessThan(bounds.left);
   }
   await expect.element(main.getByRole('button', { name: 'Collapse sidebar' })).not.toBeInTheDocument();
   await expect.element(main.getByRole('navigation')).not.toBeInTheDocument();
   await expect.element(main.getByRole('separator')).not.toBeInTheDocument();
-  expect(button.right).toBe(bounds.right - 16);
-  expect(button.top + button.height / 2).toBe(bounds.top + 22);
-  expect(add.element().closest('header')?.getBoundingClientRect().height).toBe(44);
-  expect(providers.left).toBe(bounds.left + 16);
+  expect(button.right).toBe(bounds.right - 12);
+  expect(button.top + button.height / 2).toBe(centerY);
+  expect(providers.left).toBe(bounds.left + 12);
+  expect(getComputedStyle(content.element().parentElement!).padding).toBe('8px 12px');
 
   await router.navigate('/library/sites');
   await expect.element(add).not.toBeInTheDocument();
@@ -217,7 +220,9 @@ it('clears the macOS controls and previews the hidden sidebar without moving con
   const bounds = () => main.element().getBoundingClientRect();
   expect(bounds().left).toBe(0);
   expect(bounds().width).toBe(1280);
-  expect(edge.element().getBoundingClientRect().top).toBe(44);
+  const toolbar = main.element().querySelector('header')!;
+  expect(edge.element().getBoundingClientRect().top).toBe(toolbar.getBoundingClientRect().bottom);
+  expect(getComputedStyle(toolbar).paddingInlineStart).toBe('90px');
   await edge.hover();
   await expect.element(sidebar).toBeVisible();
   expect(bounds().left).toBe(0);

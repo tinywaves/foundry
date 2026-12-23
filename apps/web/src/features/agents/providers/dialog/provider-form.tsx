@@ -145,7 +145,7 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
           <p
             role="alert"
             id={iconErrorId}
-            className="text-center text-destructive"
+            className="text-destructive"
           >
             {t(iconMessage)}
           </p>

@@ -60,7 +60,7 @@ export function IconPicker({ icon, onChange, disabled, onReadingChange, errorId,
   }
 
   return (
-    <div className="group/icon relative flex self-center">
+    <div className="group/icon relative flex self-start">
       <Input
         ref={inputRef}
         type="file"

@@ -564,6 +564,7 @@ it('shows errors under their fields and focuses the first invalid control', asyn
   const protocolBox = protocol.element().getBoundingClientRect();
   const urlBox = url.element().getBoundingClientRect();
   expect(iconBox.bottom).toBeLessThan(nameBox.top);
+  expect(iconBox.left).toBe(nameBox.left);
   expect(nameBox.bottom).toBeLessThan(protocolBox.top);
   expect(nameBox.left).toBe(protocolBox.left);
   expect(nameBox.right).toBe(protocolBox.right);

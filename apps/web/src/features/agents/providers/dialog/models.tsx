@@ -1,25 +1,16 @@
-import { Button } from '@astryxdesign/core/Button';
-import { FieldStatus } from '@astryxdesign/core/Field';
-import { HStack, VStack } from '@astryxdesign/core/Stack';
-import { Text } from '@astryxdesign/core/Text';
-import { Token } from '@astryxdesign/core/Token';
-import { Tooltip } from '@astryxdesign/core/Tooltip';
 import type { ProviderPreview } from '@foundry/contracts';
-import * as stylex from '@stylexjs/stylex';
-import { CircleAlertIcon, PlusIcon, RefreshCwIcon } from 'lucide-react';
+import AlertCircleIcon from '@hugeicons/core-free-icons/AlertCircleIcon';
+import PlusSignIcon from '@hugeicons/core-free-icons/PlusSignIcon';
+import RefreshIcon from '@hugeicons/core-free-icons/RefreshIcon';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '#components/ui/badge';
+import { Button } from '#components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '#components/ui/tooltip';
 import { CustomModel } from './custom-model';
 import { createModelDraft } from './model-draft';
 import type { ModelDraft } from './model-draft';
 import { useRemoteModels } from './use-remote-models';
-
-const styles = stylex.create({
-  add: {
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'var(--color-border-emphasized)',
-  },
-});
 
 export function Models({ connection, models, errors, onChange, active, onActiveChange, isDisabled }: {
   connection: ProviderPreview;
@@ -33,36 +24,58 @@ export function Models({ connection, models, errors, onChange, active, onActiveC
   const { t } = useTranslation();
   const remote = useRemoteModels(connection);
   const customIds = new Set(models.map((model) => model.modelId.trim()));
+  const isLoading = remote.status === 'loading';
 
   function update(draft: ModelDraft) {
     onChange(models.map((item) => (item.key === draft.key ? draft : item)));
   }
 
   return (
-    <VStack gap={2}>
-      <HStack gap={1.5} align="center">
-        <Text type="label" weight="semibold">{t('providers.models')}</Text>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-1">
+        <span className="font-medium">{t('providers.models')}</span>
         <Button
           type="button"
-          size="sm"
+          size="icon-xs"
           variant="ghost"
-          isIconOnly
-          icon={<RefreshCwIcon size={14} />}
-          label={t(remote.status === 'loading' ? 'providers.loadingModels' : 'providers.refreshModels')}
-          isDisabled={isDisabled || !remote.canRefresh}
-          isLoading={remote.status === 'loading'}
+          aria-label={t(isLoading ? 'providers.loadingModels' : 'providers.refreshModels')}
+          disabled={isDisabled || !remote.canRefresh || isLoading}
+          aria-busy={isLoading}
           onClick={remote.refresh}
-        />
+        >
+          <HugeiconsIcon
+            icon={RefreshIcon}
+            className="group-aria-busy/button:animate-spin"
+            aria-hidden="true"
+          />
+        </Button>
         {remote.status === 'error' && (
-          <Tooltip content={t('providers.modelsError')}>
-            <CircleAlertIcon size={14} aria-label={t('providers.modelsError')} />
+          <Tooltip>
+            <TooltipTrigger
+              aria-label={t('providers.modelsError')}
+              type="button"
+              className="text-destructive"
+            >
+              <HugeiconsIcon icon={AlertCircleIcon} className="size-3.5" aria-hidden="true" />
+            </TooltipTrigger>
+            <TooltipContent role="tooltip">{t('providers.modelsError')}</TooltipContent>
           </Tooltip>
         )}
-      </HStack>
-      <HStack gap={1.5} wrap="wrap" align="center">
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
         {remote.models.filter((model) => !customIds.has(model.modelId)).map(({ modelId, name }) => (
-          <Tooltip key={modelId} content={modelId}>
-            <Token label={name} color="gray" />
+          <Tooltip key={modelId}>
+            <TooltipTrigger
+              render={(
+                <Badge
+                  variant="secondary"
+                  className="max-w-full"
+                />
+              )}
+            >
+              <span className="truncate">{name}</span>
+            </TooltipTrigger>
+            <TooltipContent role="tooltip" className="wrap-anywhere">{modelId}</TooltipContent>
           </Tooltip>
         ))}
         {models.map((draft) => (
@@ -80,19 +93,21 @@ export function Models({ connection, models, errors, onChange, active, onActiveC
             }}
           />
         ))}
-        <Token
-          label={t('providers.addModel')}
-          icon={<PlusIcon size={12} />}
-          xstyle={styles.add}
-          isDisabled={isDisabled}
+        <Badge
+          variant="secondary"
+          className="bg-clip-border"
+          render={<Button type="button" variant="secondary" size="xs" disabled={isDisabled} />}
           onClick={() => {
             const draft = createModelDraft();
             onChange([...models, draft]);
             onActiveChange(draft.key);
           }}
-        />
-      </HStack>
-      {!!errors?.size && !active && <FieldStatus type="error" variant="detached" message={t('providers.invalidModels')} />}
-    </VStack>
+        >
+          <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" aria-hidden="true" />
+          {t('providers.addModel')}
+        </Badge>
+      </div>
+      {!!errors?.size && !active && <p role="alert" className="text-destructive">{t('providers.invalidModels')}</p>}
+    </div>
   );
 }

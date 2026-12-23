@@ -54,10 +54,14 @@ Adding or saving a provider closes the dialog and shows a confirmation toast.
 If the request fails, the dialog keeps the draft for retry. General errors
 appear in a toast and field errors appear under the affected controls.
 
-The icon button opens a native picker on the server computer. Choose a PNG,
-JPEG, WebP, GIF, or [SVG](../../packages/contracts/README.md#providers) up to
-1 MiB. Cancelling the picker or choosing an image that cannot be decoded
-keeps the current icon. Saving embeds the image in SQLite.
+The 640px editor centers the icon above the form. **Name**, **API protocol**
+and **Base URL** each occupy a full row.
+The protocol menu opens with the selected option over the current value.
+The icon button opens a file input on the computer running Web or Desktop.
+Choose a PNG, JPEG, WebP, GIF, or [SVG](../../packages/contracts/README.md#providers)
+up to 1 MiB. The editor checks the size and previews the image locally.
+Cancelling the picker or choosing an invalid image keeps the current icon.
+Only **Add** or **Save** sends the image with the provider configuration.
 
 **Models** refreshes automatically after changes to the protocol, base URL or
 API key. Select **Refresh models** to fetch the list again without changing
@@ -66,10 +70,12 @@ custom ID and optional name. Click a custom model to edit it or use its remove
 button. A blank name defaults to the ID. Only custom models are saved. If a
 remote lookup fails, you can still edit and save the provider.
 
-The editor loads the saved API key with the provider details and masks it by
-default. Select **Show API key** to reveal it. Leave it untouched to keep it,
-type a replacement, or select all and delete to remove it on save. Changing
-the server origin requires replacing or removing the saved key.
+The editor loads the saved API key with the provider details.
+[KeyInput](src/components/key-input/index.tsx) hides the key by default. Select
+**Show API key** to reveal it. Clearing the field hides the next key you type.
+Leave the key untouched to keep it, type a replacement, or select all and
+delete to remove it on save. Changing the server origin requires replacing
+or removing the saved key.
 Local agent configurations are unaffected.
 
 [PageLayout](src/components/shell/page-layout.tsx) gives every page a 40px
@@ -326,8 +332,9 @@ The [shell](src/components/shell/) adapts [sidebar-07](https://ui.shadcn.com/blo
 to Foundry's navigation and local server controls.
 The [sidebar components](src/components/ui/sidebar.tsx) use a desktop-only
 provider with per-window state. The shortcut comes from Foundry settings.
-The [Providers toolbar](src/features/agents/providers/index.tsx) uses a
-shadcn/ui **Add provider** button to open the Astryx dialog.
+The [Providers toolbar](src/features/agents/providers/index.tsx) and
+[provider editor](src/features/agents/providers/dialog/) use shadcn/ui.
+The editor uses the same dialog and fields for adding and editing a provider.
 
 Import [Button](src/components/ui/button.tsx) from `#components/ui/button`
 and [cn](src/lib/utils.ts) from `#lib/utils`. Apply `className="shadcn"`

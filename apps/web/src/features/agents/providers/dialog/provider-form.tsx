@@ -1,80 +1,45 @@
-import { Button } from '@astryxdesign/core/Button';
-import { FieldStatus } from '@astryxdesign/core/Field';
-import { FormLayout } from '@astryxdesign/core/FormLayout';
-import { Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout';
-import { Selector } from '@astryxdesign/core/Selector';
-import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
-import { TextArea } from '@astryxdesign/core/TextArea';
-import { TextInput } from '@astryxdesign/core/TextInput';
+import { Field as FieldPrimitive } from '@base-ui/react/field';
 import { ApiError } from '@foundry/client';
 import { providerProtocol } from '@foundry/contracts';
 import type { ProviderDetail } from '@foundry/contracts';
-import * as stylex from '@stylexjs/stylex';
-import { EyeIcon, EyeOffIcon, ImagePlusIcon, XIcon } from 'lucide-react';
+import Loading02Icon from '@hugeicons/core-free-icons/Loading02Icon';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '#components/ui/button';
+import { DialogFooter } from '#components/ui/dialog';
+import { Field } from '#components/ui/field';
+import { Input } from '#components/ui/input';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '#components/ui/select';
+import { Textarea } from '#components/ui/textarea';
 import { client, queryClient } from '../../../../app/client';
 import type { MessageKey } from '../../../../app/i18n';
 import { providerList } from '../../../../app/provider-list';
+import { KeyInput } from '../../../../components/key-input';
 import { useNotifications } from '../../../notifications/use-notifications';
 import { protocols } from '../protocols';
+import { IconPicker } from './icon-picker';
 import { createModelDraft } from './model-draft';
 import { Models } from './models';
 import { validateProvider } from './validation';
 
-const styles = stylex.create({
-  icon: {
-    'display': 'grid',
-    'position': 'relative',
-    ':not(:hover):not(:has(:focus-visible))': {
-      '@media (hover: hover)': {
-        '--remove-icon-opacity': 0,
-        '--remove-icon-events': 'none',
-      },
-    },
-  },
-  picker: {
-    height: 64,
-  },
-  preview: {
-    width: 56,
-    height: 56,
-    objectFit: 'contain',
-  },
-  removePosition: {
-    position: 'absolute',
-    display: 'grid',
-    opacity: 'var(--remove-icon-opacity, 1)',
-    pointerEvents: 'var(--remove-icon-events, auto)',
-    top: 0,
-    right: 0,
-    transform: 'translate(50%, -50%)',
-  },
-  removeIcon: {
-    height: 'var(--spacing-4)',
-    borderRadius: 'var(--radius-full)',
-  },
-  keyToggle: {
-    order: 1,
-  },
-});
+const protocolOptions = providerProtocol.options.map((value) => ({ value, label: protocols[value].label }));
 
-export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
-  header: ReactNode;
+export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
+  nameRef: Ref<HTMLInputElement>;
   provider?: ProviderDetail;
   onClose: () => void;
-  isBusy: boolean;
-  setIsBusy: (isBusy: boolean) => void;
+  busy?: 'icon' | 'save';
+  setBusy: (busy?: 'icon' | 'save') => void;
 }) {
   const { t } = useTranslation();
   const notifications = useNotifications();
-  const formId = useId();
+  const isBusy = busy !== undefined;
   const [name, setName] = useState(provider?.name ?? '');
   const [protocol, setProtocol] = useState(provider?.protocol ?? 'openai-chat');
   const [baseUrl, setBaseUrl] = useState(provider?.baseUrl ?? '');
   const [apiKey, setApiKey] = useState<string | null>();
-  const [isKeyVisible, setIsKeyVisible] = useState(false);
   const [website, setWebsite] = useState(provider?.website ?? '');
   const [description, setDescription] = useState(provider?.description ?? '');
   const [icon, setIcon] = useState(provider?.icon ?? null);
@@ -85,7 +50,6 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
   const [attempt, setAttempt] = useState(0);
   const [iconError, setIconError] = useState<MessageKey>();
   const [requiresNewKey, setRequiresNewKey] = useState(false);
-  const [isPicking, setIsPicking] = useState(false);
 
   const displayedKey = apiKey === undefined ? provider?.apiKey : apiKey;
   const connection = { protocol, baseUrl, apiKey };
@@ -103,39 +67,12 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
 
   const validation = attempt ? validate() : undefined;
   const iconMessage = validation?.invalid.has('icon') ? 'providers.iconError' : iconError;
-  const nameStatus = validation?.invalid.has('name') ? status('providers.invalidName') : undefined;
-
-  function status(key?: MessageKey) {
-    return key ? { type: 'error' as const, message: t(key) } : undefined;
-  }
 
   useEffect(() => {
     if (attempt) {
       formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     }
   }, [attempt]);
-
-  async function pick() {
-    setIconError(undefined);
-    setIsBusy(true);
-    setIsPicking(true);
-    try {
-      const selected = await client.providers.pickIcon(t('providers.icon'));
-      if (selected.icon) {
-        const preview = new Image();
-        preview.src = selected.icon;
-        await preview.decode();
-        setIcon(selected.icon);
-      }
-    } catch (error_) {
-      const isInvalidIcon = (error_ instanceof ApiError && error_.code === 'INVALID_ICON')
-        || (error_ instanceof DOMException && error_.name === 'EncodingError');
-      setIconError(isInvalidIcon ? 'providers.iconError' : 'providers.pickerError');
-    } finally {
-      setIsPicking(false);
-      setIsBusy(false);
-    }
-  }
 
   async function save() {
     if (isBusy) {
@@ -150,7 +87,7 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
       setAttempt((value) => value + 1);
       return;
     }
-    setIsBusy(true);
+    setBusy('save');
     try {
       if (provider) {
         await client.providers.update(provider.id, input.data);
@@ -181,169 +118,123 @@ export function ProviderForm({ header, provider, onClose, isBusy, setIsBusy }: {
         });
       }
     } finally {
-      setIsBusy(false);
+      setBusy();
     }
   }
 
   return (
-    <Layout
-      header={header}
-      footer={(
-        <LayoutFooter>
-          <HStack justify="end" gap={2}>
-            <Button label={t('providers.cancel')} onClick={onClose} isDisabled={isBusy} />
-            <Button
-              label={t(provider ? 'providers.save' : 'providers.create')}
-              variant="primary"
-              type="submit"
-              form={formId}
-              isLoading={isBusy && !isPicking}
-              isDisabled={isBusy}
-            />
-          </HStack>
-        </LayoutFooter>
-      )}
+    <form
+      ref={formRef}
+      noValidate
+      className="flex min-h-0 min-w-0 flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
     >
-      <LayoutContent>
-        <form
-          id={formId}
-          ref={formRef}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
+      <div className="-m-3 flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
+        <IconPicker
+          icon={icon}
+          onChange={setIcon}
+          disabled={isBusy}
+          onReadingChange={(isReading) => setBusy(isReading ? 'icon' : undefined)}
+          errorId={iconMessage ? iconErrorId : undefined}
+          onError={setIconError}
+        />
+        {iconMessage && (
+          <p
+            role="alert"
+            id={iconErrorId}
+            className="text-center text-destructive"
+          >
+            {t(iconMessage)}
+          </p>
+        )}
+        <Field label={t('providers.name')} required error={validation?.invalid.has('name') ? t('providers.invalidName') : undefined}>
+          <Input ref={nameRef} required value={name} onChange={(event) => setName(event.target.value)} />
+        </Field>
+        <Field label={t('providers.protocol')} required>
+          <Select
+            items={protocolOptions}
+            required
+            value={protocol}
+            onValueChange={(value) => {
+              if (value) {
+                setProtocol(value);
+              }
+            }}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {protocolOptions.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field
+          label={t('providers.baseUrl')}
+          required
+          error={validation?.invalid.has('baseUrl') ? t('providers.invalidUrl') : (requiresNewKey ? t('providers.reenter') : undefined)}
         >
-          <FormLayout>
-            <VStack align="start" gap={1} paddingBlockStart={3}>
-              <div {...stylex.props(styles.icon)}>
-                <Button
-                  isIconOnly
-                  size="lg"
-                  xstyle={styles.picker}
-                  label={t('providers.icon')}
-                  tooltip={t('providers.icon')}
-                  aria-describedby={iconMessage ? iconErrorId : undefined}
-                  isLoading={isPicking}
-                  isDisabled={isBusy}
-                  icon={(
-                    <StackItem as="span" size="static">
-                      {
-                        icon
-                          ? <img {...stylex.props(styles.preview)} src={icon} alt="" />
-                          : <ImagePlusIcon size={28} />
-                      }
-                    </StackItem>
-                  )}
-                  onClick={() => void pick()}
-                />
-                {icon && (
-                  <div {...stylex.props(styles.removePosition)}>
-                    <Button
-                      isIconOnly
-                      size="sm"
-                      variant="primary"
-                      xstyle={styles.removeIcon}
-                      label={t('providers.removeIcon')}
-                      icon={<XIcon size={10} />}
-                      isDisabled={isBusy}
-                      onClick={() => {
-                        setIcon(null);
-                        setIconError(undefined);
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
-              {iconMessage && (
-                <FieldStatus
-                  id={iconErrorId}
-                  type="error"
-                  variant="detached"
-                  message={t(iconMessage)}
-                />
-              )}
-            </VStack>
-            <TextInput
-              label={t('providers.name')}
-              isRequired
-              value={name}
-              status={nameStatus}
-              onChange={setName}
+          <Input
+            required
+            type="url"
+            value={baseUrl}
+            placeholder={protocols[protocol].placeholder}
+            onChange={(event) => {
+              setBaseUrl(event.target.value);
+              setRequiresNewKey(false);
+            }}
+          />
+        </Field>
+        <Field label={t('providers.apiKey')} error={validation?.invalid.has('apiKey') ? t('providers.invalidKey') : undefined}>
+          <KeyInput
+            value={displayedKey ?? ''}
+            disabled={isBusy}
+            showLabel={t('providers.showKey')}
+            hideLabel={t('providers.hideKey')}
+            onChange={(event) => {
+              setApiKey(event.target.value || (provider?.hasApiKey ? null : undefined));
+              setRequiresNewKey(false);
+            }}
+          />
+        </Field>
+        <Field label={t('providers.website')} error={validation?.invalid.has('website') ? t('providers.invalidWebsite') : undefined}>
+          <Input type="url" value={website} onChange={(event) => setWebsite(event.target.value)} />
+        </Field>
+        <Field label={t('providers.description')}>
+          <FieldPrimitive.Control
+            render={<Textarea rows={2} />}
+            value={description}
+            onValueChange={setDescription}
+          />
+        </Field>
+        <Models
+          connection={{ ...connection, providerId: provider?.id }}
+          models={models}
+          errors={validation?.modelErrors}
+          onChange={setModels}
+          active={activeModel}
+          onActiveChange={setActiveModel}
+          isDisabled={isBusy}
+        />
+      </div>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose} disabled={isBusy}>{t('providers.cancel')}</Button>
+        <Button type="submit" disabled={isBusy} aria-busy={busy === 'save'}>
+          {busy === 'save' && (
+            <HugeiconsIcon
+              icon={Loading02Icon}
+              className="animate-spin"
+              aria-hidden="true"
             />
-            <Selector
-              label={t('providers.protocol')}
-              isRequired
-              value={protocol}
-              width="100%"
-              options={providerProtocol.options.map((value) => ({ value, label: protocols[value].label }))}
-              onChange={(value) => setProtocol(providerProtocol.parse(value))}
-            />
-            <TextInput
-              label={t('providers.baseUrl')}
-              isRequired
-              type="url"
-              value={baseUrl}
-              placeholder={protocols[protocol].placeholder}
-              status={validation?.invalid.has('baseUrl')
-                ? status('providers.invalidUrl')
-                : status(requiresNewKey ? 'providers.reenter' : undefined)}
-              onChange={(value) => {
-                setBaseUrl(value);
-                setRequiresNewKey(false);
-              }}
-            />
-            <TextInput
-              label={t('providers.apiKey')}
-              value={displayedKey ?? ''}
-              type={isKeyVisible ? 'text' : 'password'}
-              autoComplete="new-password"
-              autoCapitalize="none"
-              hasAutoCorrect={false}
-              hasSpellCheck={false}
-              controlStyle={{ readingFlow: 'flex-visual' }}
-              startIcon={(
-                <Button
-                  type="button"
-                  isIconOnly
-                  size="sm"
-                  variant="ghost"
-                  xstyle={styles.keyToggle}
-                  icon={isKeyVisible ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
-                  label={t(isKeyVisible ? 'providers.hideKey' : 'providers.showKey')}
-                  isDisabled={!displayedKey || isBusy}
-                  onClick={() => setIsKeyVisible((visible) => !visible)}
-                />
-              )}
-              status={validation?.invalid.has('apiKey') ? status('providers.invalidKey') : undefined}
-              onChange={(value) => {
-                setApiKey(value || (provider?.hasApiKey ? null : undefined));
-                if (!value) {
-                  setIsKeyVisible(false);
-                }
-                setRequiresNewKey(false);
-              }}
-            />
-            <TextInput
-              label={t('providers.website')}
-              type="url"
-              value={website}
-              status={validation?.invalid.has('website') ? status('providers.invalidWebsite') : undefined}
-              onChange={setWebsite}
-            />
-            <TextArea label={t('providers.description')} rows={2} value={description} onChange={setDescription} />
-            <Models
-              connection={{ ...connection, providerId: provider?.id }}
-              models={models}
-              errors={validation?.modelErrors}
-              onChange={setModels}
-              active={activeModel}
-              onActiveChange={setActiveModel}
-              isDisabled={isBusy}
-            />
-          </FormLayout>
-        </form>
-      </LayoutContent>
-    </Layout>
+          )}
+          <span>{t(provider ? 'providers.save' : 'providers.create')}</span>
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

@@ -236,6 +236,19 @@ it('clears the macOS controls and previews the hidden sidebar without moving con
   await expect.element(sidebar).not.toBeInTheDocument();
 });
 
+it('keeps the provider editor below the macOS title bar at minimum window size', async ({ onTestFinished }) => {
+  await page.viewport(minimumWindowWidth, 600);
+  onTestFinished(enableMacTitlebar());
+  mockSettings();
+  await mount('/agents/providers');
+  const toolbar = page.getByRole('main').element().querySelector('header')!;
+  await page.getByRole('button', { name: 'Add provider' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add provider' });
+  await expect.element(dialog).toBeVisible();
+  await Promise.all(dialog.element().getAnimations().map((animation) => animation.finished));
+  expect(dialog.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(toolbar.getBoundingClientRect().bottom);
+});
+
 it('lets the pointer cross the macOS title bar to pin the sidebar preview', async ({ onTestFinished }) => {
   await page.viewport(minimumWindowWidth, 600);
   onTestFinished(enableMacTitlebar());

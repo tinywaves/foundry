@@ -5,10 +5,7 @@
 
 html[data-titlebar='hidden'] {
   --window-controls-width: 78px;
-
-  #root {
-    --dialog-block-margin: var(--titlebar-height);
-  }
+  --dialog-block-margin: var(--titlebar-height);
 
   [data-slot='page-toolbar'],
   [data-slot='sidebar'][data-state='expanded'] [data-slot='sidebar-header'] {

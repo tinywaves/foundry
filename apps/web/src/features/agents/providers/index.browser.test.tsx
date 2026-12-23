@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { detectPlatform } from '@tanstack/react-hotkeys';
 import { ApiError } from '@foundry/client';
-import { sitesModel, systemProxy } from '@foundry/contracts';
+import { iconLimit, sitesModel, systemProxy } from '@foundry/contracts';
 import { client, queryClient } from '../../../app/client';
 import { minimumWindowWidth, mockSettings, mount } from '../../settings/test-utils';
 
@@ -30,6 +30,16 @@ const detail = { ...provider, apiKey: 'saved-key' };
 function svgIcon(content: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${content}</svg>`;
   return `data:image/svg+xml;base64,${btoa(svg)}`;
+}
+
+function iconInput() {
+  return document.querySelector<HTMLInputElement>('[role="dialog"] input[type="file"]')!;
+}
+
+async function uploadIcon(dataUrl: string, name: string) {
+  const response = await fetch(dataUrl);
+  const image = await response.blob();
+  await userEvent.upload(iconInput(), new File([image], name, { type: image.type }));
 }
 
 it.each([1280, minimumWindowWidth])('shows one row per provider without loading keys or remote models at %ipx', async (width) => {
@@ -212,8 +222,7 @@ it('keeps the draft and refreshes a stale enabled flag when another window start
   const save = dialog.getByRole('button', { name: 'Save' });
   await name.fill('Renamed');
   await save.click();
-  const notifications = page.getByRole('region', { name: 'Notifications' });
-  await expect.element(notifications.getByText(usageTip)).toBeVisible();
+  await expect.element(page.getByRole('alert')).toHaveTextContent(usageTip);
   await expect.poll(() => get.mock.calls.length).toBe(2);
   await expect.element(name).toHaveValue('Renamed');
   await save.click();
@@ -300,12 +309,12 @@ it('keeps the draft across errors and rejects duplicate custom IDs before creati
   vi.spyOn(client.providers, 'list').mockResolvedValueOnce([]).mockResolvedValue([summary]);
   const create = vi.spyOn(client.providers, 'create').mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(provider);
   const icon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
-  vi.spyOn(client.providers, 'pickIcon').mockResolvedValueOnce({ icon }).mockResolvedValue({ icon: null });
   await mount('/agents/providers');
   await page.getByRole('button', { name: 'Add provider' }).click();
   const dialog = page.getByRole('dialog');
   const button = (name: string) => dialog.getByRole('button', { name, exact: true });
-  await button('Choose icon').click();
+  await uploadIcon(icon, 'icon.png');
+  await expect.element(button('Remove icon')).toBeInTheDocument();
   await expect.element(dialog.getByRole('switch')).not.toBeInTheDocument();
   const iconRemoval = button('Remove icon');
   const name = dialog.getByRole('textbox', { name: /^Name/ });
@@ -321,11 +330,12 @@ it('keeps the draft across errors and rejects duplicate custom IDs before creati
   await iconRemoval.hover();
   const picker = button('Choose icon').element().getBoundingClientRect();
   const remove = iconRemoval.element().getBoundingClientRect();
-  expect(picker.width).toBe(64);
+  expect(picker.width).toBe(50);
   expect(picker.height).toBe(picker.width);
   expect(remove.left + remove.width / 2).toBeCloseTo(picker.right, 0);
   expect(remove.top + remove.height / 2).toBeCloseTo(picker.top, 0);
-  await button('Choose icon').click();
+  await userEvent.upload(iconInput(), []);
+  expect(button('Choose icon').element().querySelector('img')?.src).toBe(icon);
   await dialog.getByRole('textbox', { name: /^Name/ }).fill(provider.name);
   await dialog.getByRole('textbox', { name: /^Base URL/ }).fill(provider.baseUrl);
   const modelId = page.getByRole('textbox', { name: /^Model ID/ });
@@ -349,7 +359,7 @@ it('keeps the draft across errors and rejects duplicate custom IDs before creati
   await button('Add').click();
   const notifications = page.getByRole('region', { name: 'Notifications' });
   const error = notifications.getByText('Could not save the provider. Try again.');
-  await expect.element(error).toBeVisible();
+  await expect.element(page.getByRole('alert')).toHaveTextContent('Could not save the provider. Try again.');
   await expect.element(name).toHaveValue(provider.name);
   await button('Add').click();
   await expect.element(dialog).not.toBeInTheDocument();
@@ -360,6 +370,157 @@ it('keeps the draft across errors and rejects duplicate custom IDs before creati
   await expect.element(page.getByRole('heading', { name: 'No providers yet' })).not.toBeInTheDocument();
 });
 
+it('opens the local file input and only saves icon removal on confirmation', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  mockSettings();
+  const icon = svgIcon('<rect width="16" height="16"/>');
+  vi.spyOn(client.providers, 'list').mockResolvedValue([{ ...summary, icon }]);
+  vi.spyOn(client.providers, 'get').mockResolvedValue({ ...detail, icon });
+  vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
+  const pick = vi.spyOn(client.providers, 'pickIcon').mockRejectedValue(new Error('Unexpected server picker'));
+  const update = vi.spyOn(client.providers, 'update').mockResolvedValue(provider);
+  await mount('/agents/providers');
+  const row = page.getByRole('button', { name: /^Example/ });
+  await row.click();
+  const dialog = page.getByRole('dialog', { name: 'Edit provider' });
+  const choose = dialog.getByRole('button', { name: 'Choose icon' });
+  const remove = dialog.getByRole('button', { name: 'Remove icon' });
+  await expect.element(choose).toBeVisible();
+  const open = vi.spyOn(iconInput(), 'click').mockImplementation(() => {});
+  await choose.click();
+  expect(open).toHaveBeenCalledOnce();
+  expect(pick).not.toHaveBeenCalled();
+  await choose.hover();
+  await remove.click();
+  await expect.element(choose).toHaveFocus();
+  await expect.element(remove).not.toBeInTheDocument();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(update).not.toHaveBeenCalled();
+  await row.click();
+  await expect.element(choose).toBeVisible();
+  expect(choose.element().querySelector('img')?.src).toBe(icon);
+  await choose.hover();
+  await remove.click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  expect(update).toHaveBeenCalledExactlyOnceWith(provider.id, expect.objectContaining({ icon: null }));
+});
+
+it('retries an editor load and keeps the draft open until the save completes', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  mockSettings();
+  const pending = Promise.withResolvers<typeof provider>();
+  vi.spyOn(client.providers, 'list').mockResolvedValue([summary]);
+  vi.spyOn(client.providers, 'get').mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(detail);
+  vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
+  const update = vi.spyOn(client.providers, 'update').mockReturnValue(pending.promise);
+  await mount('/agents/providers');
+  await page.getByRole('button', { name: /^Example/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit provider' });
+  await expect.element(dialog.getByRole('alert')).toHaveTextContent('Could not load providers.');
+  await dialog.getByRole('button', { name: 'Retry' }).click();
+  const name = dialog.getByRole('textbox', { name: /^Name/ });
+  await name.fill('Updated');
+  await expect.poll(() => dialog.element().getBoundingClientRect().width).toBe(640);
+  const protocol = dialog.getByRole('combobox', { name: /^API protocol/ });
+  const nameBox = name.element().getBoundingClientRect();
+  const protocolBox = protocol.element().getBoundingClientRect();
+  expect(nameBox.bottom).toBeLessThan(protocolBox.top);
+  expect(nameBox.left).toBe(protocolBox.left);
+  expect(nameBox.right).toBe(protocolBox.right);
+  await userEvent.click(document.querySelector('[data-slot="dialog-overlay"]')!, { position: { x: 10, y: 10 } });
+  await expect.element(name).toHaveValue('Updated');
+  const save = dialog.getByRole('button', { name: 'Save' });
+  await save.click();
+  await expect.element(save).toBeDisabled();
+  await expect.element(dialog.getByLabelText('API key', { exact: true })).toBeDisabled();
+  await expect.element(dialog.getByRole('button', { name: 'Show API key' })).toBeDisabled();
+  await expect.element(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(dialog).toBeVisible();
+  pending.resolve(provider);
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(update).toHaveBeenCalledExactlyOnceWith(provider.id, expect.objectContaining({ name: 'Updated' }));
+});
+
+it('aligns the selected protocol with the displayed value when opening the menu', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  mockSettings();
+  vi.spyOn(client.providers, 'list').mockResolvedValue([]);
+  await mount('/agents/providers');
+  await page.getByRole('button', { name: 'Add provider' }).click();
+  const protocol = page.getByRole('combobox', { name: /^API protocol/ });
+  const label = 'OpenAI Chat Completions';
+  const value = protocol.getByText(label, { exact: true });
+  await protocol.click();
+  const selected = page.getByRole('listbox').getByText(label, { exact: true });
+  await expect.element(selected).toBeVisible();
+  const field = value.element().getBoundingClientRect();
+  await expect.poll(() => selected.element().getBoundingClientRect().top).toBeCloseTo(field.top, 0);
+  expect(selected.element().getBoundingClientRect().left).toBeCloseTo(field.left, 0);
+  await userEvent.keyboard('{Escape}');
+  await expect.element(protocol).toHaveFocus();
+});
+
+it('matches the size and shape of model labels and the keyboard-accessible add action', async () => {
+  mockSettings();
+  vi.spyOn(client.providers, 'list').mockResolvedValue([summary]);
+  vi.spyOn(client.providers, 'get').mockResolvedValue(detail);
+  vi.spyOn(client.providers, 'previewModels').mockResolvedValue({
+    models: [{ modelId: 'remote', name: 'Remote' }],
+    remoteAvailable: true,
+  });
+  await mount('/agents/providers');
+  await page.getByRole('button', { name: /^Example/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit provider' });
+  const remote = dialog.getByText('Remote', { exact: true });
+  await expect.element(remote).toBeVisible();
+  const custom = dialog.getByRole('button', { name: 'one', exact: true });
+  const action = dialog.getByRole('button', { name: 'Add model' });
+  const label = getComputedStyle(remote.element().parentElement!);
+  for (const element of [action.element(), custom.element().parentElement!]) {
+    const style = getComputedStyle(element);
+    expect(style.height).toBe(label.height);
+    expect(style.fontSize).toBe(label.fontSize);
+    expect(style.borderRadius).toBe(label.borderRadius);
+    expect(style.backgroundColor).toBe(label.backgroundColor);
+    expect(style.backgroundClip).toBe(label.backgroundClip);
+  }
+  const remove = dialog.getByRole('button', { name: 'Remove one' });
+  await remove.hover();
+  const badge = custom.element().parentElement!.getBoundingClientRect();
+  const target = remove.element().getBoundingClientRect();
+  expect(target.width).toBe(badge.height);
+  expect(target.height).toBe(badge.height);
+  expect(target.right).toBe(badge.right);
+  expect(getComputedStyle(remove.element()).borderRadius).toBe(label.borderRadius);
+  action.element().focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(page.getByRole('textbox', { name: /^Model ID/ })).toHaveFocus();
+});
+
+it('keeps the editor actions visible when scrolling a long model list', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  mockSettings();
+  vi.spyOn(client.providers, 'list').mockResolvedValue([summary]);
+  vi.spyOn(client.providers, 'get').mockResolvedValue(detail);
+  vi.spyOn(client.providers, 'previewModels').mockResolvedValue({
+    models: Array.from({ length: 90 }, (_, index) => ({ modelId: `id-${index}`, name: `Remote model ${index}` })),
+    remoteAvailable: true,
+  });
+  await mount('/agents/providers');
+  await page.getByRole('button', { name: /^Example/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit provider' });
+  await expect.element(dialog.getByText('Remote model 89')).toBeInTheDocument();
+  const save = dialog.getByRole('button', { name: 'Save' }).element();
+  const modelButton = dialog.getByRole('button', { name: 'Add model' }).element();
+  const before = save.getBoundingClientRect();
+  expect(before.bottom).toBeLessThanOrEqual(dialog.element().getBoundingClientRect().bottom);
+  expect(modelButton.getBoundingClientRect().top).toBeGreaterThan(before.bottom);
+  modelButton.focus();
+  expect(modelButton.getBoundingClientRect().bottom).toBeLessThanOrEqual(before.top);
+  expect(save.getBoundingClientRect().top).toBe(before.top);
+});
+
 it('previews an SVG and keeps it when a replacement cannot be decoded', async () => {
   await page.viewport(minimumWindowWidth, 650);
   mockSettings();
@@ -367,17 +528,14 @@ it('previews an SVG and keeps it when a replacement cannot be decoded', async ()
   vi.spyOn(client.providers, 'list').mockResolvedValue([summary]);
   vi.spyOn(client.providers, 'get').mockResolvedValue(detail);
   vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
-  vi.spyOn(client.providers, 'pickIcon')
-    .mockResolvedValueOnce({ icon })
-    .mockResolvedValueOnce({ icon: svgIcon('<path>') });
   const update = vi.spyOn(client.providers, 'update').mockResolvedValue({ ...provider, icon });
   await mount('/agents/providers');
   await page.getByText('Example', { exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit provider' });
   const picker = dialog.getByRole('button', { name: 'Choose icon' });
-  await picker.click();
+  await uploadIcon(icon, 'icon.svg');
   await expect.poll(() => picker.element().querySelector('img')?.naturalWidth).toBeGreaterThan(0);
-  await picker.click();
+  await uploadIcon(svgIcon('<path>'), 'invalid.svg');
   await expect.element(picker).toHaveAccessibleDescription('Choose a PNG, JPEG, WebP, GIF or SVG up to 1 MiB.');
   expect(picker.element().querySelector('img')?.src).toBe(icon);
   await dialog.getByRole('button', { name: 'Save' }).click();
@@ -389,7 +547,6 @@ it('shows errors under their fields and focuses the first invalid control', asyn
   mockSettings();
   vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
   vi.spyOn(client.providers, 'list').mockResolvedValue([]);
-  vi.spyOn(client.providers, 'pickIcon').mockRejectedValueOnce(new Error('Unavailable'));
   await mount('/agents/providers');
   await page.getByRole('button', { name: 'Add provider' }).click();
   const dialog = page.getByRole('dialog');
@@ -397,15 +554,22 @@ it('shows errors under their fields and focuses the first invalid control', asyn
   const icon = button('Choose icon');
   const name = dialog.getByRole('textbox', { name: /^Name/ });
   const url = dialog.getByRole('textbox', { name: /^Base URL/ });
-  await icon.click();
-  await expect.element(icon).toHaveAccessibleDescription('Could not open the file picker. Try again.');
+  await userEvent.upload(iconInput(), new File([new Uint8Array(iconLimit + 1)], 'large.png', { type: 'image/png' }));
+  await expect.element(icon).toHaveAccessibleDescription('Choose a PNG, JPEG, WebP, GIF or SVG up to 1 MiB.');
   const protocol = dialog.getByRole('combobox', { name: /^API protocol/ });
   await expect.element(protocol).toHaveAttribute('aria-required', 'true');
+  await expect.poll(() => dialog.element().getBoundingClientRect().width).toBe(640);
   const iconBox = icon.element().getBoundingClientRect();
   const nameBox = name.element().getBoundingClientRect();
   const protocolBox = protocol.element().getBoundingClientRect();
+  const urlBox = url.element().getBoundingClientRect();
   expect(iconBox.bottom).toBeLessThan(nameBox.top);
   expect(nameBox.bottom).toBeLessThan(protocolBox.top);
+  expect(nameBox.left).toBe(protocolBox.left);
+  expect(nameBox.right).toBe(protocolBox.right);
+  expect(protocolBox.bottom).toBeLessThan(urlBox.top);
+  expect(protocolBox.left).toBe(urlBox.left);
+  expect(protocolBox.right).toBe(urlBox.right);
   await button('Add').click();
   await expect.element(name).toHaveFocus();
   await expect.element(name).toHaveAccessibleDescription('Enter a provider name.');
@@ -509,7 +673,7 @@ it('refreshes only the current connection and saves only custom tokens', async (
   await mount('/agents/providers');
   await page.getByText('Example', { exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit provider' });
-  const key = dialog.getByRole('textbox', { name: 'API key' });
+  const key = dialog.getByLabelText('API key', { exact: true });
   await expect.element(dialog.getByRole('button', { name: 'Loading models…' })).toHaveAttribute('aria-busy', 'true');
   await vi.waitFor(() => expect(preview).toHaveBeenCalledOnce(), { timeout: 2000 });
   const [input, signal] = preview.mock.calls[0];
@@ -550,7 +714,7 @@ it.each([false, true])('keeps a saved key unless explicitly cleared (clear: %s)'
   await mount('/agents/providers');
   await page.getByText('Example', { exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit provider' });
-  const key = dialog.getByRole('textbox', { name: 'API key' });
+  const key = dialog.getByLabelText('API key', { exact: true });
   await expect.element(dialog.getByRole('button', { name: 'Remove API key' })).not.toBeInTheDocument();
   await expect.element(key).toHaveAttribute('type', 'password');
   await dialog.getByRole('button', { name: 'Show API key' }).click();
@@ -588,16 +752,17 @@ it('edits the protocol and preserves disabled status when clearing a replacement
   row.element().focus();
   await userEvent.keyboard('{Enter}');
   const dialog = page.getByRole('dialog', { name: 'Edit provider' });
-  const key = dialog.getByRole('textbox', { name: 'API key' });
+  const key = dialog.getByLabelText('API key', { exact: true });
   const showKey = dialog.getByRole('button', { name: 'Show API key' });
   await expect.element(key).toHaveValue(detail.apiKey);
   await expect.element(dialog.getByRole('switch')).not.toBeInTheDocument();
   await expect.element(showKey).toBeEnabled();
   await key.fill('example-key');
   await expect.element(key).toHaveAttribute('type', 'password');
+  await Promise.all(dialog.element().getAnimations().map((animation) => animation.finished));
   const control = key.element().parentElement!;
   const toggleBox = showKey.element().getBoundingClientRect();
-  expect(toggleBox.left).toBeGreaterThan(key.element().getBoundingClientRect().right);
+  expect(toggleBox.left).toBeGreaterThanOrEqual(key.element().getBoundingClientRect().right);
   expect(toggleBox.right).toBeLessThan(control.getBoundingClientRect().right);
   await userEvent.keyboard('{Tab}');
   await expect.element(showKey).toHaveFocus();
@@ -615,7 +780,7 @@ it('edits the protocol and preserves disabled status when clearing a replacement
   await page.getByText('Anthropic Messages', { exact: true }).click();
   const notifications = page.getByRole('region', { name: 'Notifications' });
   await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect.element(notifications.getByText('Could not save the provider. Try again.')).toBeVisible();
+  await expect.element(page.getByRole('alert')).toHaveTextContent('Could not save the provider. Try again.');
   await expect.element(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect.element(dialog).not.toBeInTheDocument();

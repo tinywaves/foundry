@@ -1,17 +1,15 @@
-import { Button } from '@astryxdesign/core/Button';
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
-import { VStack } from '@astryxdesign/core/Stack';
-import { Text } from '@astryxdesign/core/Text';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '#components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#components/ui/dialog';
 import { client } from '../../../../app/client';
 import { ProviderForm } from './provider-form';
 
 export function ProviderDialog({ id, onClose }: { id?: string; onClose: () => void }) {
   const { t } = useTranslation();
-  const [isBusy, setIsBusy] = useState(false);
+  const [busy, setBusy] = useState<'icon' | 'save'>();
+  const nameRef = useRef<HTMLInputElement>(null);
   const detail = useQuery({
     queryKey: ['providers', id],
     queryFn: () => client.providers.get(id!),
@@ -22,38 +20,43 @@ export function ProviderDialog({ id, onClose }: { id?: string; onClose: () => vo
     networkMode: 'always',
     retry: false,
   });
-  const title = t(id ? 'providers.edit' : 'providers.add');
-  function change(isOpen: boolean) {
-    if (!isOpen && !isBusy) {
-      onClose();
-    }
-  }
-  const header = <DialogHeader title={title} onOpenChange={change} />;
   return (
     <Dialog
-      isOpen
-      purpose="form"
-      aria-label={title}
-      width={560}
-      maxHeight="calc(100dvh - 2 * var(--dialog-block-margin, 1rem))"
-      onOpenChange={change}
+      open
+      disablePointerDismissal
+      onOpenChange={(open) => {
+        if (!open && !busy) {
+          onClose();
+        }
+      }}
     >
-      {id && !detail.data
-        ? (
-            <Layout header={header}>
-              <LayoutContent>
+      <DialogContent
+        className="
+          max-h-[calc(100dvh-2*var(--dialog-block-margin,1rem))] max-w-160
+          grid-rows-[auto_minmax(0,1fr)]
+        "
+        closeLabel={t('common.close')}
+        closeDisabled={!!busy}
+        initialFocus={nameRef}
+      >
+        <DialogHeader>
+          <DialogTitle>{t(id ? 'providers.edit' : 'providers.add')}</DialogTitle>
+        </DialogHeader>
+        {id && !detail.data
+          ? (
+              <div className="flex flex-col items-start gap-3">
                 {detail.isPending
-                  ? <Text role="status">{t('providers.loading')}</Text>
+                  ? <p role="status" className="text-muted-foreground">{t('providers.loading')}</p>
                   : (
-                      <VStack gap={3}>
-                        <Text role="alert">{t('providers.loadError')}</Text>
-                        <Button label={t('common.retry')} onClick={() => void detail.refetch()} />
-                      </VStack>
+                      <>
+                        <p role="alert" className="text-destructive">{t('providers.loadError')}</p>
+                        <Button variant="outline" onClick={() => void detail.refetch()}>{t('common.retry')}</Button>
+                      </>
                     )}
-              </LayoutContent>
-            </Layout>
-          )
-        : <ProviderForm header={header} provider={detail.data} onClose={onClose} setIsBusy={setIsBusy} isBusy={isBusy} />}
+              </div>
+            )
+          : <ProviderForm nameRef={nameRef} provider={detail.data} onClose={onClose} setBusy={setBusy} busy={busy} />}
+      </DialogContent>
     </Dialog>
   );
 }

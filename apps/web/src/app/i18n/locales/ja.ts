@@ -218,15 +218,18 @@ export const ja: Messages = {
   shell: {
     windowTooSmall: 'ウィンドウの幅が狭すぎます',
     navigation: {
+      skipToContent: 'コンテンツにスキップ',
+      sidebar: 'サイドナビゲーション',
+      collapseSidebar: 'サイドバーを折りたたむ',
+      expandSidebar: 'サイドバーを展開',
+      resizeSidebar: 'サイドバーの幅を変更',
       menu: 'メニュー',
-      newChat: '新しいチャット',
       search: '検索',
       agents: 'エージェント',
       providers: 'プロバイダー',
       library: 'ライブラリ',
       sites: 'サイト',
       showSidebar: 'サイドバーを表示',
-      workspaces: 'ワークスペース',
       application: 'アプリ',
     },
     connection: {
@@ -247,37 +250,6 @@ export const ja: Messages = {
       test: '接続テスト',
       success: 'Foundry に接続しました',
       error: 'Foundry に接続できませんでした',
-    },
-    conversation: {
-      options: 'チャットのオプション',
-      pin: 'ピン留め',
-      rename: '名前を変更',
-      archive: 'アーカイブ',
-      delete: '削除',
-      deleteTitle: '「{{name}}」を削除しますか？',
-    },
-    status: {
-      active: 'アクティブ',
-      idle: '待機中',
-      needsReview: '要確認',
-    },
-  },
-  demo: {
-    actions: {
-      deleteWarning: 'このデモでは何も削除されません。',
-      pin: '「{{name}}」をピン留めするデモです。',
-      rename: '「{{name}}」の名前を変更するデモです。',
-      archive: '「{{name}}」をアーカイブするデモです。',
-      delete: '「{{name}}」を削除するデモです。',
-    },
-    workspaces: {
-      personal: '個人用',
-    },
-    conversations: {
-      weekendTrip: '週末の旅行計画',
-      recipeIdeas: '今週の献立のアイデア',
-      bookRecommendations: 'おすすめの本',
-      workoutPlan: '自宅での運動プラン',
     },
   },
 };

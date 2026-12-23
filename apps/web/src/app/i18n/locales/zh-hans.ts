@@ -218,15 +218,18 @@ export const zhHans: Messages = {
   shell: {
     windowTooSmall: '暂不支持更小的尺寸',
     navigation: {
+      skipToContent: '跳至内容',
+      sidebar: '侧边导航',
+      collapseSidebar: '收起侧边栏',
+      expandSidebar: '展开侧边栏',
+      resizeSidebar: '调整侧边栏宽度',
       menu: '菜单',
-      newChat: '新建对话',
       search: '搜索',
       agents: '智能体',
       providers: '提供商',
       library: '资料库',
       sites: '站点',
       showSidebar: '显示侧边栏',
-      workspaces: '工作区',
       application: '应用',
     },
     connection: {
@@ -247,37 +250,6 @@ export const zhHans: Messages = {
       test: '测试连接',
       success: '已连接到 Foundry',
       error: '无法连接到 Foundry',
-    },
-    conversation: {
-      options: '对话选项',
-      pin: '置顶',
-      rename: '重命名',
-      archive: '归档',
-      delete: '删除',
-      deleteTitle: '删除“{{name}}”？',
-    },
-    status: {
-      active: '活跃',
-      idle: '空闲',
-      needsReview: '待审核',
-    },
-  },
-  demo: {
-    actions: {
-      deleteWarning: '此演示不会删除任何内容。',
-      pin: '演示操作会将“{{name}}”置顶。',
-      rename: '演示操作会重命名“{{name}}”。',
-      archive: '演示操作会将“{{name}}”归档。',
-      delete: '演示操作会删除“{{name}}”。',
-    },
-    workspaces: {
-      personal: '个人',
-    },
-    conversations: {
-      weekendTrip: '周末旅行计划',
-      recipeIdeas: '本周食谱灵感',
-      bookRecommendations: '书籍推荐',
-      workoutPlan: '居家锻炼计划',
     },
   },
 };

@@ -16,6 +16,7 @@ import { panelPath } from '../features/settings/panels';
 import { ProvidersPage } from '../features/agents/providers';
 import { SitesPage } from '../features/library/sites';
 import Shell from '../components/shell';
+import { PageLayout } from '../components/shell/page-layout';
 import { WindowTooSmall } from '../components/shell/window-too-small';
 
 function AppRoutes() {
@@ -25,7 +26,7 @@ function AppRoutes() {
     <>
       <Shell>
         <Routes location={settingsOpen ? state?.background ?? '/' : undefined}>
-          <Route path="/" element={null} />
+          <Route path="/" element={<PageLayout />} />
           <Route path={providersPath} element={<ProvidersPage />} />
           <Route path={sitesPath} element={<SitesPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -68,7 +69,7 @@ export function App() {
   const mono = useSetting(monospaceFont);
   useLayoutEffect(() => {
     const { style } = document.documentElement;
-    style.setProperty('--interface-font', fontFamily(interfaceFont, face));
+    style.setProperty('--interface-font', face === 'system' ? '' : fontFamily(interfaceFont, face));
     style.setProperty('--monospace-font', fontFamily(monospaceFont, mono));
     return () => {
       style.removeProperty('--interface-font');

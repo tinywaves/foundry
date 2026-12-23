@@ -1,22 +1,6 @@
 :root {
-  --titlebar-height: 48px;
+  --titlebar-height: 44px;
   --window-controls-width: 0px;
-}
-
-.titlebar-toggle {
-  position: fixed;
-  top: 0;
-  left: calc(var(--window-controls-width) + var(--spacing-2));
-  height: var(--titlebar-height);
-  display: flex;
-  align-items: center;
-  z-index: 1;
-}
-
-.astryx-app-shell:has(.titlebar-toggle[data-collapsed='true']) {
-  :is(.page-toolbar, .page-without-toolbar) {
-    padding-inline-start: calc(var(--window-controls-width) + var(--titlebar-height));
-  }
 }
 
 html[data-titlebar='hidden'] {
@@ -26,16 +10,26 @@ html[data-titlebar='hidden'] {
     --dialog-block-margin: var(--titlebar-height);
   }
 
-  #root::before {
-    content: '';
-    position: fixed;
-    inset: 0 0 auto;
-    height: var(--titlebar-height);
+  [data-slot='page-toolbar'],
+  [data-slot='sidebar'][data-state='expanded'] [data-slot='sidebar-header'] {
     app-region: drag;
   }
 
-  /* Entering a drag region sends pointerleave before the pointer reaches Expand. */
-  .sidebar-preview,
+  [data-slot='sidebar-wrapper']:not([data-state='expanded']) [data-slot='page-toolbar'] {
+    padding-inline-start: calc(var(--window-controls-width) + 1rem);
+  }
+
+  [data-slot='sidebar-header'] {
+    padding-inline-start: calc(var(--window-controls-width) + 0.5rem);
+  }
+
+  [data-slot='sidebar-edge'] {
+    top: var(--titlebar-height);
+  }
+
+  /* Electron can intercept the pointer in the toolbar underneath the preview. */
+  [data-slot='sidebar-wrapper'][data-state='preview'] :is([data-slot='sidebar'], [data-slot='page-toolbar']),
+  [data-slot='sidebar-rail'],
   :is(a, button, input, select, textarea, [role='button']) {
     app-region: no-drag;
   }

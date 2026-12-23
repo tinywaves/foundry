@@ -218,15 +218,18 @@ export const zhHant: Messages = {
   shell: {
     windowTooSmall: '暫不支援更小的尺寸',
     navigation: {
+      skipToContent: '跳至內容',
+      sidebar: '側邊導覽',
+      collapseSidebar: '收合側邊欄',
+      expandSidebar: '展開側邊欄',
+      resizeSidebar: '調整側邊欄寬度',
       menu: '選單',
-      newChat: '新增對話',
       search: '搜尋',
       agents: '智慧體',
       providers: '供應商',
       library: '資料庫',
       sites: '網站',
       showSidebar: '顯示側邊欄',
-      workspaces: '工作區',
       application: '應用程式',
     },
     connection: {
@@ -247,37 +250,6 @@ export const zhHant: Messages = {
       test: '測試連線',
       success: '已連線至 Foundry',
       error: '無法連線至 Foundry',
-    },
-    conversation: {
-      options: '對話選項',
-      pin: '置頂',
-      rename: '重新命名',
-      archive: '封存',
-      delete: '刪除',
-      deleteTitle: '刪除「{{name}}」？',
-    },
-    status: {
-      active: '使用中',
-      idle: '閒置',
-      needsReview: '待審核',
-    },
-  },
-  demo: {
-    actions: {
-      deleteWarning: '此示範不會刪除任何內容。',
-      pin: '示範操作會將「{{name}}」置頂。',
-      rename: '示範操作會重新命名「{{name}}」。',
-      archive: '示範操作會封存「{{name}}」。',
-      delete: '示範操作會刪除「{{name}}」。',
-    },
-    workspaces: {
-      personal: '個人',
-    },
-    conversations: {
-      weekendTrip: '週末旅行計畫',
-      recipeIdeas: '本週食譜靈感',
-      bookRecommendations: '書籍推薦',
-      workoutPlan: '居家運動計畫',
     },
   },
 };

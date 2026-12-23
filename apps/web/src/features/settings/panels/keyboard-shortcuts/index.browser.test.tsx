@@ -17,10 +17,10 @@ it('toggles the sidebar and records a replacement without firing it inside setti
   const save = mockSettings();
   const router = await mount('/');
   const collapse = page.getByRole('button', { name: 'Collapse sidebar' });
-  const expand = page.getByRole('button', { name: 'Expand sidebar' });
+  const edge = page.getByRole('button', { name: 'Show sidebar' });
   await expect.element(collapse).toBeVisible();
   await userEvent.keyboard(toggle);
-  await expect.element(expand).toBeVisible();
+  await expect.element(edge).toBeVisible();
   await userEvent.keyboard(toggle);
   await expect.element(collapse).toBeVisible();
   await router.navigate(shortcutsPath);
@@ -50,7 +50,7 @@ it('toggles the sidebar and records a replacement without firing it inside setti
   await userEvent.keyboard(toggle);
   await expect.element(collapse).toBeVisible();
   await userEvent.keyboard(custom);
-  await expect.element(expand).toBeVisible();
+  await expect.element(edge).toBeVisible();
 });
 
 it('clears the shortcut and offers reset only while the binding differs from the default', async () => {
@@ -91,7 +91,7 @@ it('clears the shortcut and offers reset only while the binding differs from the
   await router.navigate('/');
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   await userEvent.keyboard(toggle);
-  await expect.element(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+  await expect.element(page.getByRole('button', { name: 'Show sidebar' })).toBeVisible();
 });
 
 it('records a replacement immediately even while clearing the previous shortcut', async () => {

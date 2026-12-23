@@ -1,50 +1,26 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-
-'use client';
-
-import { Divider } from '@astryxdesign/core/Divider';
-import {
-  SideNav,
-  SideNavCollapseButton,
-  SideNavItem,
-  SideNavSection,
-} from '@astryxdesign/core/SideNav';
 import { toggleSidebarShortcut } from '@foundry/contracts';
 import { normalizeHotkey, useHotkey } from '@tanstack/react-hotkeys';
-import * as stylex from '@stylexjs/stylex';
-import {
-  PlusIcon as AddIcon,
-  BookOpenIcon as BookIcon,
-  BotIcon,
-  SearchIcon,
-} from 'lucide-react';
-import { useState } from 'react';
-import { useLinkClickHandler, useMatch } from 'react-router';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { providersPath, sitesPath } from '../../../app/paths';
+import { useMatch } from 'react-router';
+import { Sidebar, SidebarContent, SidebarHeader, SidebarTrigger } from '#components/ui/sidebar';
+import { useSidebar } from '#hooks/use-sidebar';
 import { useSettings } from '../../../app/settings';
-import { WorkspaceSection } from '../workspace-section';
 import { NavigationFooter } from './footer';
-import { styles } from './index.stylex';
+import { MainMenu } from './main-menu';
+import { minimumSidebarWidth, SidebarRail } from './sidebar-rail';
 
 export function Navigation() {
   const { t } = useTranslation();
-  const [collapsed, setCollapsed] = useState(false);
-  const [preview, setPreview] = useState(false);
+  const { state, toggleSidebar, setPreview } = useSidebar();
+  const sidebarRef = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState(minimumSidebarWidth);
   const [serverOpen, setServerOpen] = useState(false);
-  function toggleSidebar(isCollapsed: boolean) {
-    setPreview(false);
-    setCollapsed(isCollapsed);
-  }
   const settingsOpen = useMatch('/settings/*');
-  const providersActive = useMatch(providersPath);
-  const openProviders = useLinkClickHandler<Element>(providersPath);
-  const sitesActive = useMatch(sitesPath);
-  const openSites = useLinkClickHandler<Element>(sitesPath);
   const shortcut = useSettings().data?.[toggleSidebarShortcut];
   useHotkey(
     shortcut && shortcut !== 'off' ? normalizeHotkey(shortcut) : null,
-    () => toggleSidebar(!collapsed),
+    toggleSidebar,
     {
       enabled: !settingsOpen && !serverOpen,
       ignoreInputs: true,
@@ -52,74 +28,72 @@ export function Navigation() {
       requireReset: true,
     },
   );
-  const menu = (
-    <>
-      <SideNavSection title={t('shell.navigation.menu')} isHeaderHidden>
-        <SideNavItem label={t('shell.navigation.newChat')} icon={AddIcon} href="#" />
-        <SideNavItem label={t('shell.navigation.search')} icon={SearchIcon} href="#" />
-        <SideNavItem label={t('shell.navigation.agents')} icon={BotIcon} collapsible>
-          <SideNavItem
-            label={t('shell.navigation.providers')}
-            href={providersPath}
-            onClick={openProviders}
-            isSelected={providersActive !== null}
-          />
-        </SideNavItem>
-        <SideNavItem label={t('shell.navigation.library')} icon={BookIcon} collapsible>
-          <SideNavItem
-            label={t('shell.navigation.sites')}
-            href={sitesPath}
-            onClick={openSites}
-            isSelected={sitesActive !== null}
-          />
-        </SideNavItem>
-      </SideNavSection>
-      <Divider xstyle={styles.divider} />
-    </>
-  );
-  const isHidden = collapsed && !preview && !serverOpen;
+
+  function handleServerOpenChange(isOpen: boolean) {
+    setServerOpen(isOpen);
+    // Leaving the sidebar for the popover defers dismissal until the popover closes.
+    if (!isOpen && !sidebarRef.current?.matches(':hover')) {
+      setPreview(false);
+    }
+  }
+
   return (
-    <div
-      {...stylex.props(styles.sidebar, collapsed && styles.floatingSidebar)}
-      onPointerLeave={(event) => {
-        if (preview && !event.buttons && !event.currentTarget.querySelector(':scope nav :focus-visible')) {
-          setPreview(false);
-        }
-      }}
-      onBlur={(event) => {
-        if (preview
-          && !event.currentTarget.contains(event.relatedTarget)
-          && !event.currentTarget.matches(':hover')) {
-          setPreview(false);
-        }
-      }}
-    >
-      <div className="titlebar-toggle" data-collapsed={collapsed}>
-        <SideNavCollapseButton
-          size="sm"
-          collapsible={{ isCollapsed: collapsed, onCollapsedChange: toggleSidebar }}
-        />
-      </div>
-      <div hidden={isHidden} {...stylex.props(styles.sidebar)}>
-        <SideNav
-          className={preview ? 'sidebar-preview' : undefined}
-          xstyle={styles.nav}
-          resizable={{ defaultWidth: 220, minWidth: 220, maxWidth: 420 }}
-          topContent={menu}
-          footer={<NavigationFooter isOpen={serverOpen} onOpenChange={setServerOpen} />}
-        >
-          <WorkspaceSection />
-        </SideNav>
-      </div>
-      {isHidden && (
+    <>
+      {state === 'collapsed' && (
         <button
           type="button"
-          aria-label={t('shell.navigation.showSidebar')}
-          {...stylex.props(styles.edge)}
+          data-slot="sidebar-edge"
+          aria-controls="app-sidebar"
+          aria-expanded={false}
+          className="group/edge absolute inset-y-0 left-0 z-10 w-1.5"
           onPointerEnter={() => setPreview(true)}
-          onClick={() => toggleSidebar(false)}
-        />
+          onClick={toggleSidebar}
+        >
+          <span
+            className="
+              pointer-events-none ml-2 rounded-md bg-popover px-3 py-2 text-sm
+              text-nowrap text-popover-foreground opacity-0 shadow-md
+              group-focus-visible/edge:opacity-100
+            "
+          >
+            {t('shell.navigation.showSidebar')}
+          </span>
+        </button>
       )}
-    </div>
+      <Sidebar
+        ref={sidebarRef}
+        id="app-sidebar"
+        aria-label={t('shell.navigation.sidebar')}
+        style={{ width }}
+        onPointerLeave={(event) => {
+          if (state === 'preview' && !serverOpen && !event.buttons && !event.currentTarget.querySelector(':focus-visible')) {
+            setPreview(false);
+          }
+        }}
+        onBlur={(event) => {
+          if (state === 'preview' && !serverOpen && !event.currentTarget.contains(event.relatedTarget) && !event.currentTarget.matches(':hover')) {
+            setPreview(false);
+          }
+        }}
+      >
+        <SidebarHeader className="h-(--titlebar-height) justify-between">
+          <img
+            src="/favicon.png"
+            alt="Foundry"
+            draggable={false}
+            className="ml-1 size-6 rounded-md select-none"
+          />
+          <SidebarTrigger
+            aria-controls="app-sidebar"
+            aria-label={t(state === 'expanded' ? 'shell.navigation.collapseSidebar' : 'shell.navigation.expandSidebar')}
+          />
+        </SidebarHeader>
+        <SidebarContent>
+          <MainMenu />
+        </SidebarContent>
+        <NavigationFooter isOpen={serverOpen} onOpenChange={handleServerOpenChange} />
+        {state === 'expanded' && <SidebarRail width={width} onResize={setWidth} />}
+      </Sidebar>
+    </>
   );
 }

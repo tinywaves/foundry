@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { interfaceFont } from '@foundry/contracts';
 import { minimumWindowWidth, mockSettings, mount } from '../../../features/settings/test-utils';
 import { client } from '../../../app/client';
 
@@ -11,6 +12,41 @@ const pages = [
   { text: 'No providers yet', group: 'Agents', name: 'Providers', path: '/agents/providers' },
   { text: 'hello world', group: 'Library', name: 'Sites', path: '/library/sites' },
 ];
+
+function enableMacTitlebar() {
+  document.documentElement.dataset.titlebar = 'hidden';
+  return () => {
+    delete document.documentElement.dataset.titlebar;
+  };
+}
+
+it('lets keyboard users skip the sidebar without changing the route', async () => {
+  mockSettings();
+  const router = await mount('/library/sites');
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await userEvent.keyboard('{Tab}');
+  await expect.element(skip).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(page.getByRole('main')).toHaveFocus();
+  expect(router.state.location.pathname).toBe('/library/sites');
+  expect(router.state.location.hash).toBe('');
+});
+
+it('follows live interface font changes and restores the preset font', async () => {
+  const list = vi.spyOn(client.settings, 'list').mockResolvedValue([]);
+  await mount('/');
+  const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
+  const font = () => getComputedStyle(sidebar.element()).fontFamily;
+  await expect.poll(font).toContain('Figtree Variable');
+  await expect.poll(() => vi.mocked(client.subscribe).mock.calls.length).toBe(1);
+  const refresh = vi.mocked(client.subscribe).mock.calls[0][0];
+  list.mockResolvedValue([{ key: interfaceFont, value: 'Example Sans', updatedAt: 1 }]);
+  refresh({ type: 'settings.changed', key: interfaceFont });
+  await expect.poll(font).toContain('Example Sans');
+  list.mockResolvedValue([]);
+  refresh({ type: 'settings.changed', key: interfaceFont });
+  await expect.poll(font).toContain('Figtree Variable');
+});
 
 it.each(pages)('expands $group from the keyboard and keeps $name in sync with browser history', async ({ group, name, path, text }) => {
   await page.viewport(1280, 850);
@@ -68,12 +104,15 @@ it('highlights an inactive sidebar link only while hovered', async () => {
   await expect.poll(background).toBe(resting);
 });
 
-it.each([1280, minimumWindowWidth])('reserves one toolbar row only on Providers at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('aligns the sidebar controls with the compact page header at %ipx', async (width) => {
   await page.viewport(width, 750);
   mockSettings();
   vi.spyOn(client.providers, 'list').mockReturnValue(Promise.withResolvers<never>().promise);
   const router = await mount('/agents/providers');
   const main = page.getByRole('main');
+  const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
+  const logo = sidebar.getByRole('img', { name: 'Foundry' });
+  const trigger = sidebar.getByRole('button', { name: 'Collapse sidebar' });
   const add = main.getByRole('button', { name: 'Add provider' });
   const content = main.getByText('Loading providers…', { exact: true });
   await expect.element(add).toBeEnabled();
@@ -81,16 +120,38 @@ it.each([1280, minimumWindowWidth])('reserves one toolbar row only on Providers 
   const bounds = main.element().getBoundingClientRect();
   const button = add.element().getBoundingClientRect();
   const providers = content.element().getBoundingClientRect();
+  for (const icon of [logo.element(), trigger.element().querySelector('svg')!]) {
+    const box = icon.getBoundingClientRect();
+    expect(box.top + box.height / 2).toBe(bounds.top + 22);
+    expect(box.right).toBeLessThan(bounds.left);
+  }
+  await expect.element(main.getByRole('button', { name: 'Collapse sidebar' })).not.toBeInTheDocument();
+  await expect.element(main.getByRole('navigation')).not.toBeInTheDocument();
+  await expect.element(main.getByRole('separator')).not.toBeInTheDocument();
   expect(button.right).toBe(bounds.right - 16);
-  expect(button.top + button.height / 2).toBe(bounds.top + 24);
+  expect(button.top + button.height / 2).toBe(bounds.top + 22);
+  expect(add.element().closest('header')?.getBoundingClientRect().height).toBe(44);
   expect(providers.left).toBe(bounds.left + 16);
 
   await router.navigate('/library/sites');
   await expect.element(add).not.toBeInTheDocument();
-  expect(main.getByText('hello world').element().getBoundingClientRect().top).toBe(providers.top - 48);
+  await expect.element(trigger).toBeVisible();
+  expect(main.getByText('hello world').element().getBoundingClientRect().top).toBe(providers.top);
 });
 
-it('starts at the minimum desktop width and keeps both footer actions visible', async () => {
+it('displays the Foundry logo without a link or a keyboard stop', async () => {
+  mockSettings();
+  const router = await mount('/library/sites');
+  const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
+  await expect.element(sidebar.getByRole('link', { name: 'Foundry' })).not.toBeInTheDocument();
+  await sidebar.getByRole('img', { name: 'Foundry' }).click();
+  expect(router.state.location.pathname).toBe('/library/sites');
+  page.getByRole('link', { name: 'Skip to content' }).element().focus();
+  await userEvent.keyboard('{Tab}');
+  await expect.element(sidebar.getByRole('button', { name: 'Collapse sidebar' })).toHaveFocus();
+});
+
+it('starts at the minimum sidebar width and keeps both footer actions visible', async () => {
   await page.viewport(1280, 800);
   mockSettings();
   await mount('/');
@@ -111,19 +172,20 @@ it('starts at the minimum desktop width and keeps both footer actions visible', 
   handle.element().focus();
   await userEvent.keyboard('{End}');
   await expect.poll(width).toBe(420);
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expect.element(sidebar).not.toBeInTheDocument();
+  await page.getByRole('button', { name: 'Show sidebar' }).hover();
+  await expect.poll(width).toBe(420);
+  await page.getByRole('button', { name: 'Expand sidebar' }).click();
+  await expect.poll(width).toBe(420);
+  handle.element().focus();
   await userEvent.keyboard('{Home}{ArrowLeft}');
   await expect.poll(width).toBe(220);
 });
 
-it('keeps the sidebar preview open while moving to the expand button on macOS', async ({ onTestFinished }) => {
+it('clears the macOS controls and previews the hidden sidebar without moving content', async ({ onTestFinished }) => {
   await page.viewport(1280, 850);
-  const bodyId = document.body.id;
-  document.body.id = 'root';
-  document.documentElement.dataset.titlebar = 'hidden';
-  onTestFinished(() => {
-    document.body.id = bodyId;
-    delete document.documentElement.dataset.titlebar;
-  });
+  onTestFinished(enableMacTitlebar());
   mockSettings();
   await mount('/');
   const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
@@ -132,20 +194,98 @@ it('keeps the sidebar preview open while moving to the expand button on macOS', 
   const edge = page.getByRole('button', { name: 'Show sidebar' });
   const main = page.getByRole('main');
 
+  const header = collapse.element().closest('[data-slot="sidebar-header"]')!;
+  const logo = sidebar.getByRole('img', { name: 'Foundry' });
+  expect(logo.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(78);
+  expect(collapse.element().getBoundingClientRect().left).toBeGreaterThan(logo.element().getBoundingClientRect().right);
+  expect(getComputedStyle(header).getPropertyValue('app-region')).toBe('drag');
+  expect(getComputedStyle(collapse.element()).getPropertyValue('app-region')).toBe('no-drag');
   await collapse.click();
+  await expect.element(sidebar).not.toBeInTheDocument();
+  await expect.element(expand).not.toBeInTheDocument();
+  const bounds = () => main.element().getBoundingClientRect();
+  expect(bounds().left).toBe(0);
+  expect(bounds().width).toBe(1280);
+  expect(edge.element().getBoundingClientRect().top).toBe(44);
   await edge.hover();
   await expect.element(sidebar).toBeVisible();
+  expect(bounds().left).toBe(0);
+  expect(logo.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(78);
   // Browser automation skips Electron's native hit testing in draggable regions.
   expect(getComputedStyle(sidebar.element()).getPropertyValue('app-region')).toBe('no-drag');
   await expand.hover();
   await expect.element(sidebar).toBeVisible();
   await main.hover();
   await expect.element(edge).toBeVisible();
+  await expect.element(sidebar).not.toBeInTheDocument();
+});
 
-  await edge.hover();
+it('lets the pointer cross the macOS title bar to pin the sidebar preview', async ({ onTestFinished }) => {
+  await page.viewport(minimumWindowWidth, 600);
+  onTestFinished(enableMacTitlebar());
+  mockSettings();
+  await mount('/library/sites');
+  const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
+  const main = page.getByRole('main');
+  const toolbar = main.element().querySelector('header')!;
+  const collapse = sidebar.getByRole('button', { name: 'Collapse sidebar' });
+  await collapse.click();
+  expect(getComputedStyle(toolbar).getPropertyValue('app-region')).toBe('drag');
+  await page.getByRole('button', { name: 'Show sidebar' }).hover();
+  const expand = sidebar.getByRole('button', { name: 'Expand sidebar' });
+  await expect.element(expand).toBeVisible();
+  const button = expand.element().getBoundingClientRect();
+  const y = button.top + button.height / 2;
+  await sidebar.hover({ position: { x: button.left - 16, y: button.bottom + 12 } });
+  await sidebar.hover({ position: { x: button.left - 8, y } });
+  // Electron also hit-tests draggable elements underneath the floating sidebar.
+  for (const x of [button.left - 8, button.left + button.width / 2]) {
+    const regions = document.elementsFromPoint(x, y).filter((el) => getComputedStyle(el).getPropertyValue('app-region') === 'drag');
+    expect(regions).toHaveLength(0);
+  }
+  await expand.hover();
   await expand.click();
   await main.hover();
   await expect.element(collapse).toBeVisible();
+  expect(main.element().getBoundingClientRect().left).toBe(sidebar.element().getBoundingClientRect().width);
+  expect(getComputedStyle(toolbar).getPropertyValue('app-region')).toBe('drag');
+});
+
+it('restores the hidden sidebar and its previous sections from the keyboard', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  mockSettings();
+  const router = await mount('/');
+  const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
+  const agents = sidebar.getByRole('button', { name: 'Agents' });
+  await agents.click();
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  const edge = page.getByRole('button', { name: 'Show sidebar' });
+  edge.element().focus();
+  await userEvent.keyboard('{Enter}');
   await expect.element(sidebar).toBeVisible();
-  expect(getComputedStyle(sidebar.element()).getPropertyValue('app-region')).not.toBe('no-drag');
+  await expect.element(agents).toHaveAttribute('aria-expanded', 'false');
+  await expect.element(page.getByRole('link', { name: 'Providers' })).not.toBeInTheDocument();
+  await expect.element(sidebar.getByRole('button', { name: 'Settings' })).toBeVisible();
+  agents.element().focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(agents).toHaveAttribute('aria-expanded', 'true');
+  await userEvent.keyboard('{Tab}');
+  const link = sidebar.getByRole('link', { name: 'Providers' });
+  await expect.element(link).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(link).toHaveAttribute('aria-current', 'page');
+  expect(router.state.location.pathname).toBe('/agents/providers');
+});
+
+it('tabs directly between Sites and Settings in the sidebar', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  mockSettings();
+  await mount('/library/sites');
+  const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
+  const sites = sidebar.getByRole('link', { name: 'Sites' });
+  sites.element().focus();
+  await userEvent.keyboard('{Tab}');
+  await expect.element(sidebar.getByRole('button', { name: 'Settings', exact: true })).toHaveFocus();
+  await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+  await expect.element(sites).toHaveFocus();
 });

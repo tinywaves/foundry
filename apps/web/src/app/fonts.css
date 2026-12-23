@@ -1,6 +1,6 @@
 html,
 html [data-astryx-theme] {
-  --font-family-body: var(--interface-font, system-ui);
+  --font-family-body: var(--interface-font, system-ui, sans-serif);
   --font-family-heading: var(--font-family-body);
   --font-family-code: var(--monospace-font, monospace);
 }

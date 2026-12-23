@@ -7,6 +7,25 @@ import { minimumWindowWidth, mockSettings, mount } from '../../../../../features
 
 const details = { url: 'http://127.0.0.1:12456', dataDirectory: '/tmp/foundry-test' };
 
+it('dismisses the sidebar preview when the server popover closes outside it', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  mockSettings();
+  vi.spyOn(client.server, 'info').mockResolvedValue(details);
+  await mount('/');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  const edge = page.getByRole('button', { name: 'Show sidebar' });
+  await edge.hover();
+  await page.getByRole('button', { name: /Local Server/ }).click();
+  const panel = page.getByRole('dialog', { name: 'Local Server' });
+  await expect.element(panel.getByText(details.url)).toBeVisible();
+  const main = page.getByRole('main');
+  await main.hover();
+  await expect.element(panel).toBeVisible();
+  await main.click();
+  await expect.element(panel).not.toBeInTheDocument();
+  await expect.element(edge).toBeVisible();
+});
+
 it('copies the full server values and opens named targets without reading logs into the panel', async () => {
   await page.viewport(1280, 850);
   mockSettings();

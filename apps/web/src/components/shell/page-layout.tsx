@@ -1,9 +1,7 @@
-import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout';
-import { HStack, StackItem } from '@astryxdesign/core/Stack';
 import type { ReactNode } from 'react';
 
 type PageLayoutProps = {
-  children: ReactNode;
+  children?: ReactNode;
   toolbar?: {
     left?: ReactNode;
     right?: ReactNode;
@@ -12,19 +10,17 @@ type PageLayoutProps = {
 
 export function PageLayout({ children, toolbar }: PageLayoutProps) {
   return (
-    <Layout
-      header={toolbar && (
-        <LayoutHeader padding={0}>
-          <HStack className="page-toolbar" height="var(--titlebar-height)" vAlign="center" paddingInline={4}>
-            <StackItem size="fill">{toolbar.left}</StackItem>
-            {toolbar.right}
-          </HStack>
-        </LayoutHeader>
-      )}
-    >
-      <LayoutContent className={toolbar ? undefined : 'page-without-toolbar'} padding={4}>
+    <>
+      <header
+        data-slot="page-toolbar"
+        className="flex h-(--titlebar-height) shrink-0 items-center gap-2 px-4"
+      >
+        <div className="min-w-0 flex-1">{toolbar?.left}</div>
+        {toolbar?.right}
+      </header>
+      <div className="min-h-0 flex-1 overflow-auto p-4">
         {children}
-      </LayoutContent>
-    </Layout>
+      </div>
+    </>
   );
 }

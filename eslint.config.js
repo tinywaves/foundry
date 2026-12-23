@@ -27,9 +27,9 @@ export default defineConfig({
         entryPoint: 'src/app/shadcn.css',
       },
       overrides: {
-        // These selectors live in the shell stylesheets and the shadcn base layer.
+        // The shadcn base layer scopes its defaults to this class.
         'better-tailwindcss/no-unknown-classes': ['error', {
-          ignore: ['^(?:page-toolbar|page-without-toolbar|shell-footer|sidebar-preview|titlebar-toggle|shadcn)$'],
+          ignore: ['^shadcn$'],
         }],
       },
     },

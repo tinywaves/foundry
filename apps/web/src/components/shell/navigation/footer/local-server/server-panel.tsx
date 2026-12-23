@@ -1,18 +1,15 @@
-import { Button } from '@astryxdesign/core/Button';
-import { Divider } from '@astryxdesign/core/Divider';
-import { Grid } from '@astryxdesign/core/Grid';
-import { Icon } from '@astryxdesign/core/Icon';
-import { VStack } from '@astryxdesign/core/Stack';
-import { Text } from '@astryxdesign/core/Text';
+import Activity01Icon from '@hugeicons/core-free-icons/Activity01Icon';
+import File02Icon from '@hugeicons/core-free-icons/File02Icon';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Button } from '#components/ui/button';
+import { Separator } from '#components/ui/separator';
 import type { OpenTarget } from '@foundry/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { ActivityIcon, LogsIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { client } from '../../../../../app/client';
 import { connectionQuery, serverInfoQuery } from '../../../../../app/server';
 import { useNotifications } from '../../../../../features/notifications/use-notifications';
 import { ServerValue } from './server-value';
-import { styles } from './index.stylex';
 
 export function ServerPanel() {
   const { t } = useTranslation();
@@ -42,11 +39,11 @@ export function ServerPanel() {
   }
 
   return (
-    <VStack gap={1.5}>
-      <VStack paddingBlockStart={0.5} gap={0.5}>
-        {!connection.isError && info.isPending && <Text role="status">{t('shell.connection.loading')}</Text>}
+    <>
+      <div className="flex flex-col gap-1">
+        {!connection.isError && info.isPending && <p role="status">{t('shell.connection.loading')}</p>}
         {(connection.isError || info.isError) && (
-          <Text role="alert">{t(connection.isError ? 'shell.connection.error' : 'shell.connection.unavailable')}</Text>
+          <p role="alert">{t(connection.isError ? 'shell.connection.error' : 'shell.connection.unavailable')}</p>
         )}
         {connection.isSuccess && info.isSuccess && (
           <>
@@ -58,27 +55,18 @@ export function ServerPanel() {
             />
           </>
         )}
-      </VStack>
-      <Divider />
-      <Grid columns={2} gap={1}>
-        <Button
-          size="sm"
-          variant="ghost"
-          label={t('shell.connection.test')}
-          icon={<Icon icon={ActivityIcon} size="sm" color="secondary" />}
-          clickAction={check}
-          xstyle={styles.action}
-        />
-        <Button
-          size="sm"
-          variant="ghost"
-          label={t('shell.connection.viewLogs')}
-          icon={<Icon icon={LogsIcon} size="sm" color="secondary" />}
-          isDisabled={!connection.isSuccess}
-          clickAction={() => open('server-log')}
-          xstyle={styles.action}
-        />
-      </Grid>
-    </VStack>
+      </div>
+      <Separator />
+      <div className="grid grid-cols-2 gap-1">
+        <Button variant="ghost" disabled={connection.isFetching} onClick={check}>
+          <HugeiconsIcon icon={Activity01Icon} aria-hidden="true" />
+          {t('shell.connection.test')}
+        </Button>
+        <Button variant="ghost" disabled={!connection.isSuccess} onClick={() => open('server-log')}>
+          <HugeiconsIcon icon={File02Icon} aria-hidden="true" />
+          {t('shell.connection.viewLogs')}
+        </Button>
+      </div>
+    </>
   );
 }

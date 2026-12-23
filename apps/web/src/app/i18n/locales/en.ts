@@ -216,15 +216,18 @@ export const en = {
   shell: {
     windowTooSmall: 'Window too narrow',
     navigation: {
+      skipToContent: 'Skip to content',
+      sidebar: 'Side navigation',
+      collapseSidebar: 'Collapse sidebar',
+      expandSidebar: 'Expand sidebar',
+      resizeSidebar: 'Resize sidebar',
       menu: 'Menu',
-      newChat: 'New chat',
       search: 'Search',
       agents: 'Agents',
       providers: 'Providers',
       library: 'Library',
       sites: 'Sites',
       showSidebar: 'Show sidebar',
-      workspaces: 'Workspaces',
       application: 'Application',
     },
     connection: {
@@ -245,37 +248,6 @@ export const en = {
       test: 'Test connection',
       success: 'Connected to Foundry',
       error: 'Could not connect to Foundry',
-    },
-    conversation: {
-      options: 'Conversation options',
-      pin: 'Pin',
-      rename: 'Rename',
-      archive: 'Archive',
-      delete: 'Delete',
-      deleteTitle: 'Delete {{name}}?',
-    },
-    status: {
-      active: 'Active',
-      idle: 'Idle',
-      needsReview: 'Needs review',
-    },
-  },
-  demo: {
-    actions: {
-      deleteWarning: 'This demo won’t delete anything.',
-      pin: 'This demo would pin “{{name}}”.',
-      rename: 'This demo would rename “{{name}}”.',
-      archive: 'This demo would archive “{{name}}”.',
-      delete: 'This demo would delete “{{name}}”.',
-    },
-    workspaces: {
-      personal: 'Personal',
-    },
-    conversations: {
-      weekendTrip: 'Weekend trip planning',
-      recipeIdeas: 'Recipe ideas for the week',
-      bookRecommendations: 'Book recommendations',
-      workoutPlan: 'Home workout plan',
     },
   },
 } as const;

@@ -1,11 +1,12 @@
-import { Button } from '@astryxdesign/core/Button';
-import { useClipboard } from '@astryxdesign/core/hooks';
-import { HStack, StackItem } from '@astryxdesign/core/Stack';
-import { Text } from '@astryxdesign/core/Text';
-import { CheckIcon, CopyIcon, FolderOpenIcon } from 'lucide-react';
+import Copy01Icon from '@hugeicons/core-free-icons/Copy01Icon';
+import FolderOpenIcon from '@hugeicons/core-free-icons/FolderOpenIcon';
+import Tick02Icon from '@hugeicons/core-free-icons/Tick02Icon';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '#components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '#components/ui/tooltip';
 import { useNotifications } from '../../../../../features/notifications/use-notifications';
-import { styles } from './index.stylex';
 
 export function ServerValue({ value, copyLabel, onOpen }: {
   value: string;
@@ -14,42 +15,51 @@ export function ServerValue({ value, copyLabel, onOpen }: {
 }) {
   const { t } = useTranslation();
   const notifications = useNotifications();
-  const copied = t('shell.connection.copied');
-  const { copy, isCopied } = useClipboard({ announce: copied });
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+
+    const timer = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function copy() {
+    try {
+      // eslint-disable-next-line n/no-unsupported-features/node-builtins -- The renderer uses the browser Clipboard API.
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+    } catch {
+      notifications.inApp({ type: 'error', body: t('shell.connection.copyError') });
+    }
+  }
   const openLabel = t('shell.connection.openDirectory');
   return (
-    <HStack align="center" gap={0} paddingInlineStart={1.5}>
-      <StackItem size="fill">
-        <Text type="code" size="sm" color={onOpen ? 'secondary' : 'primary'} maxLines={2} xstyle={styles.value}>
-          {value}
-        </Text>
-      </StackItem>
+    <div className="flex items-center gap-1 pl-1">
+      <code
+        className="
+          line-clamp-2 min-w-0 flex-1 font-(family-name:--monospace-font)
+          wrap-anywhere select-text
+        "
+      >
+        {value}
+      </code>
       {onOpen && (
-        <Button
-          isIconOnly
-          size="sm"
-          variant="ghost"
-          label={openLabel}
-          tooltip={openLabel}
-          icon={<FolderOpenIcon size={14} />}
-          clickAction={onOpen}
-          xstyle={styles.iconButton}
-        />
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={openLabel} onClick={onOpen} />}>
+            <HugeiconsIcon icon={FolderOpenIcon} aria-hidden="true" />
+          </TooltipTrigger>
+          <TooltipContent>{openLabel}</TooltipContent>
+        </Tooltip>
       )}
-      <Button
-        isIconOnly
-        size="sm"
-        variant="ghost"
-        label={copyLabel}
-        tooltip={isCopied ? copied : copyLabel}
-        icon={isCopied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-        clickAction={async () => {
-          if (!await copy(value)) {
-            notifications.inApp({ type: 'error', body: t('shell.connection.copyError') });
-          }
-        }}
-        xstyle={styles.iconButton}
-      />
-    </HStack>
+      <Tooltip>
+        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={copyLabel} onClick={copy} />}>
+          <HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} aria-hidden="true" />
+        </TooltipTrigger>
+        <TooltipContent>{copied ? t('shell.connection.copied') : copyLabel}</TooltipContent>
+      </Tooltip>
+      <span role="status" className="sr-only">{copied && t('shell.connection.copied')}</span>
+    </div>
   );
 }

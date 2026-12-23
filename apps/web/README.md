@@ -72,10 +72,12 @@ type a replacement, or select all and delete to remove it on save. Changing
 the server origin requires replacing or removing the saved key.
 Local agent configurations are unaffected.
 
-[PageLayout](src/components/shell/page-layout.tsx) gives each page a full-width
-scroll area with 16px padding. Pass `toolbar={{ left, right }}` to reserve a
-48px row above the content. Both slots are optional. Omit `toolbar` to start
-the content at the top, as Sites does.
+[PageLayout](src/components/shell/page-layout.tsx) gives every page a 44px
+header and a scroll area with 16px padding. Pass `toolbar={{ left, right }}`
+for optional page actions. The sidebar header displays the Foundry logo
+and a button to collapse or expand the sidebar. On macOS both headers
+support window dragging except during a sidebar preview, so the pointer
+can reach the expand button.
 
 ## Library settings
 
@@ -198,8 +200,13 @@ delivery after the browser creates a `Notification` object.
 Press **Command+B** on macOS or **Ctrl+B** elsewhere to toggle the sidebar.
 The shortcut pauses in Settings and while typing in a field.
 
-When the sidebar is collapsed, hover over the left edge to preview it.
-Click **Expand sidebar** at the top to keep it open, or move away to hide it.
+Click **Collapse sidebar** to hide the entire sidebar. Hover over the left
+edge of the window to preview it without moving the page. On macOS the
+hover area starts below the window controls. Click **Expand sidebar** to
+keep it open, or tab to **Show sidebar** and press Enter when the sidebar
+is hidden. Drag the right edge to resize
+the expanded sidebar between 220px and 420px. When the divider has focus,
+use the arrow keys, Home or End.
 
 In [Keyboard shortcuts](http://127.0.0.1:5173/settings/workspace/shortcuts),
 focus the shortcut field and press a new combination to save it immediately.
@@ -314,10 +321,16 @@ pnpm --filter @foundry/web exec shadcn add card --dry-run
 pnpm --filter @foundry/web exec shadcn add card
 ```
 
+The [shell](src/components/shell/) adapts [sidebar-07](https://ui.shadcn.com/blocks/sidebar#sidebar-07)
+to Foundry's navigation and local server controls.
+The [sidebar components](src/components/ui/sidebar.tsx) use a desktop-only
+provider with per-window state. The shortcut comes from Foundry settings.
+
 Import [Button](src/components/ui/button.tsx) from `#components/ui/button`
 and [cn](src/lib/utils.ts) from `#lib/utils`. Apply `className="shadcn"`
 to a new surface to opt into Figtree, foreground, background and border
-defaults. Astryx still supplies the document reset and interface font.
+defaults. A custom interface font overrides Figtree. Astryx still supplies
+the document reset and styles for settings and feature content.
 Tailwind Preflight stays off. Both the preset colors and `dark:` utilities
 follow the existing Light, Dark and System choices in [Appearance](#appearance).
 
@@ -327,6 +340,5 @@ and [Figtree license](public/licenses/figtree.txt).
 ## Astryx templates
 
 Foundry uses the Astryx Neutral theme and adapts the
-[side navigation](https://astryx.atmeta.com/templates?preview=shell-side-nav)
-and [settings dialog](https://astryx.atmeta.com/templates?preview=settings-dialog)
-templates. See the [template license](ASTRYX-LICENSE).
+[settings dialog](https://astryx.atmeta.com/templates?preview=settings-dialog)
+template. See the [template license](ASTRYX-LICENSE).

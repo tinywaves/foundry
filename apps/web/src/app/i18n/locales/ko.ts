@@ -218,15 +218,18 @@ export const ko: Messages = {
   shell: {
     windowTooSmall: '창 너비가 너무 좁습니다',
     navigation: {
+      skipToContent: '콘텐츠로 건너뛰기',
+      sidebar: '사이드 탐색',
+      collapseSidebar: '사이드바 접기',
+      expandSidebar: '사이드바 펼치기',
+      resizeSidebar: '사이드바 너비 조절',
       menu: '메뉴',
-      newChat: '새 채팅',
       search: '검색',
       agents: '에이전트',
       providers: '제공업체',
       library: '라이브러리',
       sites: '사이트',
       showSidebar: '사이드바 표시',
-      workspaces: '워크스페이스',
       application: '앱',
     },
     connection: {
@@ -247,37 +250,6 @@ export const ko: Messages = {
       test: '연결 테스트',
       success: 'Foundry에 연결되었습니다',
       error: 'Foundry에 연결하지 못했습니다',
-    },
-    conversation: {
-      options: '대화 옵션',
-      pin: '고정',
-      rename: '이름 변경',
-      archive: '보관',
-      delete: '삭제',
-      deleteTitle: '‘{{name}}’ 대화를 삭제할까요?',
-    },
-    status: {
-      active: '활성',
-      idle: '대기 중',
-      needsReview: '검토 필요',
-    },
-  },
-  demo: {
-    actions: {
-      deleteWarning: '이 데모에서는 아무것도 삭제되지 않습니다.',
-      pin: '‘{{name}}’ 대화를 고정하는 데모입니다.',
-      rename: '‘{{name}}’ 대화의 이름을 변경하는 데모입니다.',
-      archive: '‘{{name}}’ 대화를 보관하는 데모입니다.',
-      delete: '‘{{name}}’ 대화를 삭제하는 데모입니다.',
-    },
-    workspaces: {
-      personal: '개인',
-    },
-    conversations: {
-      weekendTrip: '주말 여행 계획',
-      recipeIdeas: '이번 주 요리 아이디어',
-      bookRecommendations: '도서 추천',
-      workoutPlan: '홈 트레이닝 계획',
     },
   },
 };

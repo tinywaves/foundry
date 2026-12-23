@@ -16,20 +16,12 @@ import { SunIcon, MoonIcon, ComputerDesktopIcon as DesktopIcon } from '@heroicon
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 
-const compact = '@container settings-panel (max-width: 400px)';
 const preview = stylex.create({
   card: {
     minWidth: 0,
-    padding: { default: null, [compact]: 'var(--spacing-1)' },
-  },
-  icon: {
-    display: { 'default': null, '@container settings-panel (max-width: 300px)': 'none' },
-  },
-  canvas: {
-    padding: { default: null, [compact]: 'var(--spacing-1)' },
   },
   bar: {
-    height: { default: 4, [compact]: 2 },
+    height: 4,
     width: '50%',
     borderRadius: 999,
     backgroundColor: 'var(--color-border-emphasized)',
@@ -42,11 +34,11 @@ const preview = stylex.create({
     borderRadius: 'var(--radius-element)',
   },
   mutedSurface: {
-    rowGap: { default: 'var(--spacing-1-5)', [compact]: 'var(--spacing-1)' },
+    rowGap: 'var(--spacing-1-5)',
     backgroundColor: 'var(--color-background-muted)',
   },
   contentSurface: {
-    rowGap: { default: 'var(--spacing-1)', [compact]: 'var(--spacing-0-5)' },
+    rowGap: 'var(--spacing-1)',
     backgroundColor: 'var(--color-background-surface)',
   },
   inert: {
@@ -55,7 +47,7 @@ const preview = stylex.create({
 });
 function ThemePreviewCanvas({ mode }: { mode: 'light' | 'dark' }) {
   const canvas = (
-    <VStack padding={2} height="100%" xstyle={[preview.mutedSurface, preview.canvas]}>
+    <VStack padding={2} height="100%" xstyle={preview.mutedSurface}>
       <VStack gap={1} align="center">
         <VStack xstyle={[preview.bar, preview.barWide]} />
         <VStack xstyle={preview.bar} />
@@ -65,7 +57,7 @@ function ThemePreviewCanvas({ mode }: { mode: 'light' | 'dark' }) {
           padding={2}
           justify="center"
           height="100%"
-          xstyle={[preview.contentSurface, preview.canvas]}
+          xstyle={preview.contentSurface}
         >
           {[0, 1, 2].map((row) => (
             <VStack key={row} xstyle={preview.bar} />
@@ -149,7 +141,7 @@ export function ThemeChoiceCards({
             <VStack gap={1.5}>
               <ThemePreviewMock scheme={choice.value} />
               <HStack gap={1} align="center" justify="center">
-                <Icon icon={choice.icon} size="sm" color="secondary" xstyle={preview.icon} />
+                <Icon icon={choice.icon} size="sm" color="secondary" />
                 <Text
                   type="supporting"
                   weight={isSelected ? 'semibold' : undefined}

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { mockSettings, mount } from '../test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../test-utils';
 
 it('navigates between panels by URL and restores the previous panel on back', async () => {
   await page.viewport(1280, 850);
@@ -18,8 +18,8 @@ it('navigates between panels by URL and restores the previous panel on back', as
   expect(router.state.location.pathname).toBe('/');
 });
 
-it('searches across panels and switches sections from the narrow settings menu', async () => {
-  await page.viewport(375, 750);
+it('searches across panels and switches sections at the minimum width', async () => {
+  await page.viewport(minimumWindowWidth, 750);
   mockSettings();
   const router = await mount('/settings/workspace/language');
   await expect.element(page.getByRole('combobox', { name: 'Language' })).toHaveTextContent('System');
@@ -34,16 +34,7 @@ it('searches across panels and switches sections from the narrow settings menu',
   await expect.element(page.getByRole('textbox', { name: 'Toggle sidebar shortcut' })).toBeVisible();
   expect(router.state.location.pathname).toBe('/settings/workspace/shortcuts');
   await expect.element(search).toHaveValue('');
-  const trigger = page.getByRole('button', { name: 'Settings sections' });
-  expect(trigger.element().getBoundingClientRect().right).toBeLessThan(search.element().getBoundingClientRect().left);
-  await trigger.click();
-  const menu = page.getByRole('menu');
-  await expect.element(menu.getByRole('menuitem', { name: 'Keyboard shortcuts' })).toHaveAttribute('aria-current', 'page');
-  await expect.element(menu.getByRole('menuitem', { name: 'Library' })).toBeVisible();
-  await userEvent.keyboard('{Escape}');
-  await expect.element(trigger).toHaveFocus();
-  await trigger.click();
-  await menu.getByRole('menuitem', { name: 'Appearance' }).click();
-  await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+  const nav = page.getByRole('navigation', { name: 'Settings sections' });
+  await nav.getByRole('button', { name: 'Appearance', exact: true }).click();
   await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
 });

@@ -17,6 +17,8 @@ export function ProviderDialog({ id, onClose }: { id?: string; onClose: () => vo
     queryFn: () => client.providers.get(id!),
     enabled: Boolean(id),
     gcTime: 0,
+    // Keep the form mounted while a previously hidden editor reloads its own details.
+    placeholderData: (previous) => (previous?.id === id ? previous : undefined),
     networkMode: 'always',
     retry: false,
   });

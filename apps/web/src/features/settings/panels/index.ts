@@ -20,7 +20,7 @@ import { NotificationsPanel } from './notifications';
 
 export type PanelId = 'appearance' | 'notifications' | 'shortcuts' | 'language' | 'advanced' | 'library';
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
-interface PanelConfig {
+export interface PanelConfig {
   id: PanelId;
   label: MessageKey;
   description: MessageKey;

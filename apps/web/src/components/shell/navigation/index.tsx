@@ -2,16 +2,13 @@
 
 'use client';
 
-import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { Divider } from '@astryxdesign/core/Divider';
 import {
   SideNav,
   SideNavCollapseButton,
   SideNavItem,
   SideNavSection,
-  useSideNavRenderMode,
 } from '@astryxdesign/core/SideNav';
-import { StackItem, VStack } from '@astryxdesign/core/Stack';
 import { toggleSidebarShortcut } from '@foundry/contracts';
 import { normalizeHotkey, useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
@@ -30,10 +27,8 @@ import { WorkspaceSection } from '../workspace-section';
 import { NavigationFooter } from './footer';
 import { styles } from './index.stylex';
 
-export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
+export function Navigation() {
   const { t } = useTranslation();
-  const mode = useSideNavRenderMode();
-  const isDrawer = mode === 'drawer';
   const [collapsed, setCollapsed] = useState(false);
   const [preview, setPreview] = useState(false);
   const [serverOpen, setServerOpen] = useState(false);
@@ -41,23 +36,15 @@ export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
     setPreview(false);
     setCollapsed(isCollapsed);
   }
-  const { toggleMobileNav } = useAppShellMobile();
   const settingsOpen = useMatch('/settings/*');
   const providersActive = useMatch(providersPath);
   const openProviders = useLinkClickHandler<Element>(providersPath);
   const sitesActive = useMatch(sitesPath);
   const openSites = useLinkClickHandler<Element>(sitesPath);
   const shortcut = useSettings().data?.[toggleSidebarShortcut];
-  const isActive = mode === 'default' || mode === 'topbar';
   useHotkey(
-    isActive && shortcut && shortcut !== 'off' ? normalizeHotkey(shortcut) : null,
-    () => {
-      if (mode === 'topbar') {
-        toggleMobileNav();
-      } else {
-        toggleSidebar(!collapsed);
-      }
-    },
+    shortcut && shortcut !== 'off' ? normalizeHotkey(shortcut) : null,
+    () => toggleSidebar(!collapsed),
     {
       enabled: !settingsOpen && !serverOpen,
       ignoreInputs: true,
@@ -87,45 +74,9 @@ export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
           />
         </SideNavItem>
       </SideNavSection>
-      <Divider xstyle={!isDrawer && styles.desktopDivider} />
+      <Divider xstyle={styles.divider} />
     </>
   );
-  const workspaces = <WorkspaceSection isDrawer={isDrawer} />;
-  const footer = (
-    <NavigationFooter
-      onOpenDialog={isDrawer ? onOpenServer : undefined}
-      isOpen={serverOpen}
-      onOpenChange={setServerOpen}
-    />
-  );
-
-  const navigation = (
-    <SideNav
-      className={preview ? 'sidebar-preview' : undefined}
-      xstyle={mode === 'default' && styles.desktopNav}
-      resizable={{ defaultWidth: 220, minWidth: 220, maxWidth: 420 }}
-      topContent={isDrawer ? undefined : menu}
-      footer={isDrawer ? undefined : footer}
-    >
-      {isDrawer
-        ? (
-            <VStack height="100%" gap={0}>
-              {menu}
-              <StackItem size="fill">
-                <VStack isScrollable height="100%" gap={0}>
-                  {workspaces}
-                </VStack>
-              </StackItem>
-              {footer}
-            </VStack>
-          )
-        : workspaces}
-    </SideNav>
-  );
-  if (mode !== 'default') {
-    return navigation;
-  }
-
   const isHidden = collapsed && !preview && !serverOpen;
   return (
     <div
@@ -150,7 +101,15 @@ export function Navigation({ onOpenServer }: { onOpenServer: () => void }) {
         />
       </div>
       <div hidden={isHidden} {...stylex.props(styles.sidebar)}>
-        {navigation}
+        <SideNav
+          className={preview ? 'sidebar-preview' : undefined}
+          xstyle={styles.nav}
+          resizable={{ defaultWidth: 220, minWidth: 220, maxWidth: 420 }}
+          topContent={menu}
+          footer={<NavigationFooter isOpen={serverOpen} onOpenChange={setServerOpen} />}
+        >
+          <WorkspaceSection />
+        </SideNav>
       </div>
       {isHidden && (
         <button

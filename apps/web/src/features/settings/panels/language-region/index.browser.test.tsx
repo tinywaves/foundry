@@ -5,7 +5,7 @@ import { language, timeFormat, timeZone } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
 import { client } from '../../../../app/client';
 import { resources } from '../../../../app/i18n/locales';
-import { mockLanguages, mockSettings, mount } from '../../test-utils';
+import { mockLanguages, minimumWindowWidth, mockSettings, mount } from '../../test-utils';
 
 const path = '/settings/workspace/language';
 const ja = resources.ja.translation;
@@ -77,8 +77,8 @@ it('shows a ticking system clock and refreshes both preferences on live changes'
   expect(clock.element().textContent).toMatch(/^\d{2}:\d{2}:\d{2}$/);
 });
 
-it('finds regional settings on narrow screens and keeps the saved preview after a failed change', async () => {
-  await page.viewport(320, 720);
+it('finds regional settings and keeps the saved preview after a failed change', async () => {
+  await page.viewport(minimumWindowWidth, 720);
   vi.spyOn(client.settings, 'list').mockResolvedValue([
     { key: language, value: 'zh-Hans', updatedAt: 1 },
     { key: timeZone, value: 'Asia/Shanghai', updatedAt: 1 },
@@ -192,7 +192,7 @@ it('prefers native desktop languages and refreshes them on focus', async () => {
 });
 
 it('localizes search, panels and the shell on live changes without a reload', async () => {
-  await page.viewport(375, 750);
+  await page.viewport(minimumWindowWidth, 750);
   const list = vi.spyOn(client.settings, 'list').mockResolvedValue([]);
   const router = await mount('/settings/workspace/appearance');
   const search = page.getByRole('combobox', { name: 'Search settings' });
@@ -212,20 +212,19 @@ it('localizes search, panels and the shell on live changes without a reload', as
   await userEvent.keyboard('{Enter}');
   await expect.element(page.getByRole('textbox', { name: zhHans.settings.shortcuts.toggleSidebar.inputLabel })).toBeVisible();
   await page.getByRole('button', { name: zhHans.common.close, exact: true }).click();
-  await page.getByRole('button', { name: astryxHans['@astryx.mobileNav.toggle.open'] }).click();
   await expect.element(page.getByText(zhHans.shell.connection.title, { exact: true })).toBeVisible();
   list.mockResolvedValue([]);
   refresh();
   await expect.element(page.getByText('Local Server', { exact: true })).toBeVisible();
 });
 
-it('opens keyboard shortcuts from the Japanese settings menu on narrow screens', async () => {
-  await page.viewport(320, 720);
+it('opens keyboard shortcuts from the Japanese settings sidebar', async () => {
+  await page.viewport(minimumWindowWidth, 720);
   vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: language, value: 'ja', updatedAt: 1 }]);
   await mount(path);
-  await page.getByRole('button', { name: ja.settings.sections }).click();
+  const nav = page.getByRole('navigation', { name: ja.settings.sections });
   const { shortcuts } = ja.settings;
-  await page.getByRole('menuitem', { name: shortcuts.title }).click();
+  await nav.getByRole('button', { name: shortcuts.title }).click();
   await expect.element(page.getByRole('textbox', { name: shortcuts.toggleSidebar.inputLabel })).toBeVisible();
 });
 

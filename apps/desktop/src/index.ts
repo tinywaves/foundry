@@ -2,6 +2,9 @@ import path from 'node:path';
 import process from 'node:process';
 import { ensureServer, serverURL } from '@foundry/runtime';
 import { app, BrowserWindow, dialog } from 'electron';
+import { minimumWindowWidth } from '../../window-size';
+
+const minimumContentHeight = 600;
 
 app.setName('Foundry');
 app.on('window-all-closed', () => app.quit());
@@ -25,6 +28,13 @@ async function start() {
       nodeIntegration: false,
     },
   });
+  // Native frames take up a platform-dependent part of the window bounds.
+  const [width, height] = window.getSize();
+  const [contentWidth, contentHeight] = window.getContentSize();
+  window.setMinimumSize(
+    minimumWindowWidth + (width - contentWidth),
+    minimumContentHeight + (height - contentHeight),
+  );
   window.webContents.ipc.handle('foundry:preferred-languages', (event) => {
     const frame = event.senderFrame;
     return frame && frame === window.webContents.mainFrame && frame.origin === url

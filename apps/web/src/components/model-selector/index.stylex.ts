@@ -1,8 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 
-const mobile = '@media (max-width: 640px)';
 const reducedMotion = '@media (prefers-reduced-motion: reduce)';
-const expandedWidth = 'min(560px, 100vw - 2 * var(--spacing-4))';
+const expandedWidth = 560;
 const reveal = stylex.keyframes({
   from: { opacity: 0, transform: 'translateX(var(--spacing-2))' },
   to: { opacity: 1, transform: 'translateX(0)' },
@@ -47,21 +46,13 @@ export const styles = stylex.create({
   text: {
     display: 'block',
     minWidth: 0,
-    whiteSpace: { default: 'normal', [mobile]: 'nowrap' },
+    whiteSpace: 'normal',
     overflowWrap: 'anywhere',
-    overflow: { default: 'visible', [mobile]: 'hidden' },
-    textOverflow: { default: 'clip', [mobile]: 'ellipsis' },
-  },
-  provider: {
-    flexShrink: { default: 1, [mobile]: 0 },
-    maxWidth: { default: null, [mobile]: '45%' },
   },
   popup: {
     padding: 0,
     minWidth: '100%',
-    // On mobile, let ComplexSelector's anchor width size both lists.
-    width: { default: '224px', [mobile]: 'auto' },
-    contain: { default: null, [mobile]: 'inline-size' },
+    width: 224,
     overflowX: 'hidden',
   },
   expanded: {
@@ -87,10 +78,7 @@ export const styles = stylex.create({
     minWidth: 0,
   },
   heading: {
-    height: { default: 'var(--size-element-sm)', [mobile]: 'var(--size-element-md)' },
-  },
-  back: {
-    marginInlineStart: 'calc(-1 * var(--spacing-2))',
+    height: 'var(--size-element-sm)',
   },
   list: {
     rowGap: 0,

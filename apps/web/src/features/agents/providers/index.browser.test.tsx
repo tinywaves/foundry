@@ -3,8 +3,8 @@ import { page, userEvent } from 'vitest/browser';
 import { detectPlatform } from '@tanstack/react-hotkeys';
 import { ApiError } from '@foundry/client';
 import { sitesModel, systemProxy } from '@foundry/contracts';
-import { client } from '../../../app/client';
-import { mockSettings, mount } from '../../settings/test-utils';
+import { client, queryClient } from '../../../app/client';
+import { minimumWindowWidth, mockSettings, mount } from '../../settings/test-utils';
 
 const connection = {
   id: '1105eb9f-78bd-439e-b896-9adbdc936af7',
@@ -32,7 +32,7 @@ function svgIcon(content: string) {
   return `data:image/svg+xml;base64,${btoa(svg)}`;
 }
 
-it.each([1280, 375])('shows one row per provider without loading keys or remote models at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('shows one row per provider without loading keys or remote models at %ipx', async (width) => {
   await page.viewport(width, 800);
   mockSettings();
   const icon = svgIcon('<circle cx="8" cy="8" r="6"/>');
@@ -85,13 +85,8 @@ it.each([1280, 375])('shows one row per provider without loading keys or remote 
   const switchBox = toggle.element().getBoundingClientRect();
   const trashBox = remove.element().getBoundingClientRect();
   expect(switchBox.right).toBeLessThanOrEqual(trashBox.left);
-  if (width === 375) {
-    expect(content.bottom).toBeLessThanOrEqual(Math.min(switchBox.top, trashBox.top));
-    expect(switchBox.left).toBeGreaterThan(content.left + content.width / 2);
-  } else {
-    expect(content.right).toBeLessThanOrEqual(switchBox.left);
-    expect(content.bottom).toBeGreaterThan(trashBox.top);
-  }
+  expect(content.right).toBeLessThanOrEqual(switchBox.left);
+  expect(content.bottom).toBeGreaterThan(trashBox.top);
   edit.element().focus();
   await userEvent.keyboard('{Tab}');
   await expect.element(toggle).toHaveFocus();
@@ -105,7 +100,7 @@ it.each([1280, 375])('shows one row per provider without loading keys or remote 
   expect(get).toHaveBeenCalledExactlyOnceWith(second.id);
 });
 
-it.each([1280, 375])('explains protected actions and keeps the provider editable at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('explains protected actions and keeps the provider editable at %ipx', async (width) => {
   await page.viewport(width, 800);
   mockSettings();
   vi.spyOn(client.providers, 'list').mockResolvedValue([{ ...summary, inUse: true }]);
@@ -162,6 +157,28 @@ it('closes an open deletion prompt when Sites starts using the provider and unlo
   await expect.element(trash).toBeEnabled();
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   expect(remove).not.toHaveBeenCalled();
+});
+
+it('preserves unsaved edits while restoring the editor after a resize', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  mockSettings();
+  const refresh = Promise.withResolvers<typeof detail>();
+  vi.spyOn(client.providers, 'list').mockResolvedValue([summary]);
+  vi.spyOn(client.providers, 'get').mockResolvedValueOnce(detail).mockReturnValue(refresh.promise);
+  vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
+  await mount('/agents/providers');
+  await page.getByRole('button', { name: /^Example/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit provider' });
+  const name = dialog.getByRole('textbox', { name: /^Name/ });
+  await name.fill('Draft');
+  await page.viewport(minimumWindowWidth - 1, 600);
+  await expect.element(dialog).not.toBeInTheDocument();
+  await expect.poll(() => queryClient.getQueryData(['providers', detail.id])).toBeUndefined();
+  await page.viewport(minimumWindowWidth, 600);
+  await expect.element(name).toHaveValue('Draft');
+  refresh.resolve(detail);
+  await expect.poll(() => queryClient.isFetching()).toBe(0);
+  await expect.element(name).toHaveValue('Draft');
 });
 
 it('refreshes a stale provider list after a usage conflict', async () => {
@@ -244,7 +261,7 @@ it('switches a provider independently and restores its saved state on failure', 
   expect(update).not.toHaveBeenCalled();
 });
 
-it.each([1280, 375])('confirms deletion by the row, supports cancellation and allows retry at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('confirms deletion by the row, supports cancellation and allows retry at %ipx', async (width) => {
   await page.viewport(width, 800);
   mockSettings();
   vi.spyOn(client.providers, 'list').mockResolvedValue([summary]);
@@ -343,7 +360,7 @@ it('keeps the draft across errors and rejects duplicate custom IDs before creati
 });
 
 it('previews an SVG and keeps it when a replacement cannot be decoded', async () => {
-  await page.viewport(375, 650);
+  await page.viewport(minimumWindowWidth, 650);
   mockSettings();
   const icon = svgIcon('<circle cx="8" cy="8" r="6"/>');
   vi.spyOn(client.providers, 'list').mockResolvedValue([summary]);
@@ -367,7 +384,7 @@ it('previews an SVG and keeps it when a replacement cannot be decoded', async ()
 });
 
 it('shows errors under their fields and focuses the first invalid control', async () => {
-  await page.viewport(375, 650);
+  await page.viewport(minimumWindowWidth, 650);
   mockSettings();
   vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
   vi.spyOn(client.providers, 'list').mockResolvedValue([]);
@@ -439,7 +456,7 @@ it('restarts an open draft preview when the proxy setting changes', async () => 
 });
 
 it('manually retries model discovery without submitting or losing custom drafts', async () => {
-  await page.viewport(375, 650);
+  await page.viewport(minimumWindowWidth, 650);
   mockSettings();
   vi.spyOn(client.providers, 'list').mockResolvedValue([]);
   const create = vi.spyOn(client.providers, 'create').mockResolvedValue(provider);
@@ -557,8 +574,8 @@ it.each([false, true])('keeps a saved key unless explicitly cleared (clear: %s)'
   expect(update.mock.calls[0][1].apiKey).toBe(shouldClear ? null : undefined);
 });
 
-it('edits the protocol on narrow screens and preserves disabled status when clearing a replacement key', async () => {
-  await page.viewport(375, 650);
+it('edits the protocol and preserves disabled status when clearing a replacement key', async () => {
+  await page.viewport(minimumWindowWidth, 650);
   mockSettings();
   vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
   vi.spyOn(client.providers, 'list').mockResolvedValue([{ ...summary, enabled: false }]);
@@ -611,7 +628,7 @@ it('edits the protocol on narrow screens and preserves disabled status when clea
   }));
 });
 
-it.each([1280, 375])('centers the empty state after retrying a failed read at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('centers the empty state after retrying a failed read at %ipx', async (width) => {
   await page.viewport(width, 800);
   mockSettings();
   const pending = Promise.withResolvers<never>();

@@ -10,6 +10,7 @@ export default defineConfig({
     browser: {
       enabled: true,
       headless: true,
+      viewport: { width: 1200, height: 800 },
       provider: playwright({ launchOptions: { channel: process.env.FOUNDRY_BROWSER_CHANNEL || undefined } }),
       instances: [{ browser: 'chromium' }],
     },

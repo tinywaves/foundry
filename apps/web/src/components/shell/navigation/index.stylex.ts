@@ -25,12 +25,12 @@ export const styles = stylex.create({
       ':focus-visible': 'var(--color-border)',
     },
   },
-  desktopNav: {
+  nav: {
     paddingBlockStart: 'calc(var(--titlebar-height) - var(--spacing-2))',
     boxShadow: 'inset -1px 0 0 var(--color-border)',
   },
   // SideNav adds padding to its pinned regions and the scroll area.
-  desktopDivider: {
+  divider: {
     marginBlockEnd: 'calc(-1 * var(--spacing-2))',
   },
 });

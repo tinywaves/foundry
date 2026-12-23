@@ -1,6 +1,5 @@
 import { ComplexSelector } from '@astryxdesign/core/ComplexSelector';
 import { Divider } from '@astryxdesign/core/Divider';
-import { useMediaQuery } from '@astryxdesign/core/hooks';
 import * as stylex from '@stylexjs/stylex';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -23,21 +22,19 @@ export function ModelSelector({ label, value, onChange, isSaving, xstyle }: {
 }) {
   const { t } = useTranslation();
   const triggerRef = useRef<HTMLElement>(null);
-  const isNarrow = useMediaQuery('(max-width: 640px)');
   const list = useQuery(providerList);
   const providers = list.data?.filter(({ enabled }) => enabled) ?? [];
   const selected = providers.find(({ id }) => id === value?.providerId);
   const [activeId, setActiveId] = useState<string>();
   const active = !list.isError && providers.find(({ id }) => id === activeId);
-  const expanded = active && !isNarrow;
   const saved = useProviderModels(providers, selected);
   const model = saved?.data?.models.find(({ modelId }) => modelId === value?.modelId);
   return (
     <ComplexSelector<Selection>
       ref={triggerRef}
       label={label}
-      contentXstyle={[styles.popup, expanded && styles.expanded]}
-      alignment={isNarrow ? 'start' : 'end'}
+      contentXstyle={[styles.popup, !!active && styles.expanded]}
+      alignment="end"
       value={value}
       isLoading={isSaving || list.isPending}
       isDisabled={isSaving || list.isPending}
@@ -59,28 +56,27 @@ export function ModelSelector({ label, value, onChange, isSaving, xstyle }: {
       onOpenChange={(open) => setActiveId(open ? selected?.id : undefined)}
     >
       {(_, commit, close) => (
-        <div {...stylex.props(expanded && styles.columns)}>
-          {(!isNarrow || !active) && (
-            <Providers
-              providers={providers}
-              activeId={activeId}
-              onSelect={setActiveId}
-              onRetry={list.isError ? () => void list.refetch() : undefined}
-              isFetching={list.isFetching}
-            />
-          )}
-          {expanded && <Divider orientation="vertical" />}
+        <div {...stylex.props(!!active && styles.columns)}>
+          <Providers
+            providers={providers}
+            activeId={activeId}
+            onSelect={setActiveId}
+            onRetry={list.isError ? () => void list.refetch() : undefined}
+            isFetching={list.isFetching}
+          />
           {active && (
-            <Models
-              key={active.id}
-              provider={active}
-              selected={active.id === value?.providerId ? value.modelId : undefined}
-              onBack={isNarrow ? () => setActiveId(undefined) : undefined}
-              onSelect={(modelId) => {
-                commit({ providerId: active.id, modelId });
-                close();
-              }}
-            />
+            <>
+              <Divider orientation="vertical" />
+              <Models
+                key={active.id}
+                providerId={active.id}
+                selected={active.id === value?.providerId ? value.modelId : undefined}
+                onSelect={(modelId) => {
+                  commit({ providerId: active.id, modelId });
+                  close();
+                }}
+              />
+            </>
           )}
         </div>
       )}

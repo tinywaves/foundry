@@ -4,7 +4,7 @@
 
 import { Divider } from '@astryxdesign/core/Divider';
 import { Grid } from '@astryxdesign/core/Grid';
-import { SideNavItem, SideNavSection, useSideNavRenderMode } from '@astryxdesign/core/SideNav';
+import { SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { VStack } from '@astryxdesign/core/Stack';
 import * as stylex from '@stylexjs/stylex';
 import { SettingsIcon } from 'lucide-react';
@@ -15,13 +15,11 @@ import { panelPath } from '../../../../features/settings/panels';
 import { LocalServerItem } from './local-server';
 import './index.css';
 
-export { LocalServerDialog } from './local-server';
-
 const styles = stylex.create({
-  desktopFooter: {
+  footer: {
     marginBlockStart: 'calc(-1 * var(--spacing-1))',
   },
-  desktopActions: {
+  actions: {
     gridTemplateColumns: 'repeat(2, minmax(max-content, 1fr))',
   },
 });
@@ -30,16 +28,15 @@ export function NavigationFooter(serverProps: ComponentProps<typeof LocalServerI
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const isDesktop = useSideNavRenderMode() === 'default';
   return (
-    <VStack gap={0} width="100%" xstyle={isDesktop && styles.desktopFooter}>
+    <VStack gap={0} width="100%" xstyle={styles.footer}>
       <Divider />
       <SideNavSection
         className="shell-footer"
         title={t('shell.navigation.application')}
         isHeaderHidden
       >
-        <Grid columns={2} gap={1} align="center" xstyle={isDesktop && styles.desktopActions}>
+        <Grid columns={2} gap={1} align="center" xstyle={styles.actions}>
           <SideNavItem
             label={t('settings.title')}
             icon={SettingsIcon}

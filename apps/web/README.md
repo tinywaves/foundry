@@ -5,6 +5,11 @@
 The browser and Electron render the same React app. Shared navigation,
 settings, and theme changes belong here.
 
+The desktop layout needs a viewport at least **960 CSS pixels** wide.
+Below the [minimum width](../window-size.ts), the browser shows a localized
+[shadcn/ui notice](src/components/shell/window-too-small.tsx). Widen the
+window to return to the same URL without reloading.
+
 ## Run Web
 
 Run these commands from the repository root.
@@ -35,8 +40,7 @@ list does not contact any model endpoints.
 New providers are enabled by default. Use the switch to enable or disable
 one without opening its editor. Select the trash icon and confirm **Delete**
 in the attached popover to remove it. **Cancel** and Escape leave it unchanged.
-Deletion retains the encrypted API key in local storage. On mobile the switch
-and trash icon sit together below the provider details.
+Deletion retains the encrypted API key in local storage.
 
 While Sites uses a provider, its switch and delete button are disabled.
 Hover over either control or focus it with the keyboard to see why.
@@ -82,9 +86,8 @@ Selecting a provider lists model names on the right and refreshes the
 cached list in the background. Long names end in an ellipsis when they
 do not fit on one line. If a model has no separate name, its ID serves
 as its name. Use the refresh icon next to **Models** to reload
-the current provider’s list. On narrow screens, the model list replaces
-the provider list. Use the back arrow to return. Choosing a model saves both
-IDs together. Escape dismisses the picker without changing the selection.
+the current provider’s list. Choosing a model saves both IDs together.
+Escape dismisses the picker without changing the selection.
 
 Reopen the picker to change the selection, or use the **×** button in the
 field to clear it. If discovery fails, saved custom models remain
@@ -95,8 +98,7 @@ clear the selection or choose another model.
 ## Local Server
 
 Choose **Local Server** next to **Settings**. Hover over the status dot
-to check the connection. On narrow screens, open the navigation menu
-first. The dialog keeps the status dot visible after the drawer closes.
+to check the connection.
 
 Use the copy buttons to copy the full API address or data directory.
 Both lines follow the selected monospace font. In development the
@@ -119,7 +121,7 @@ panel stays open overnight. The panel never loads log contents.
 Open [Appearance](http://127.0.0.1:5173/settings/workspace/appearance) in
 development. Each settings panel has a bookmarkable `/settings/:module/:panel`
 URL. React Router keeps the active panel in sync with browser history.
-On narrow screens, use the menu next to the search field to switch panels.
+Use the settings sidebar or search field to switch panels.
 
 - **Color theme** follows your operating system or uses a fixed light or dark theme.
 - **Interface font** controls menus, labels, headings, and other UI text.
@@ -194,8 +196,7 @@ delivery after the browser creates a `Notification` object.
 ## Keyboard shortcuts
 
 Press **Command+B** on macOS or **Ctrl+B** elsewhere to toggle the sidebar.
-On narrow screens this opens or closes the navigation drawer. The shortcut
-pauses in Settings and while typing in a field.
+The shortcut pauses in Settings and while typing in a field.
 
 When the sidebar is collapsed, hover over the left edge to preview it.
 Click **Expand sidebar** at the top to keep it open, or move away to hide it.
@@ -260,7 +261,7 @@ Desktop or the CLI refreshes open model lists and draft previews.
 | Change model selection | [Model selector](src/components/model-selector/), [shared provider query](src/app/provider-list.ts) and [Library settings](src/features/settings/panels/library/) |
 | Change a Library page | [Library](src/features/library/), including [Sites](src/features/library/sites.tsx) |
 | Change the sidebar footer or Local Server panel | [Footer](src/components/shell/navigation/footer/index.tsx) and [Local Server](src/components/shell/navigation/footer/local-server/) |
-| Change the settings layout or navigation | [Dialog](src/features/settings/dialog/index.tsx), [side navigation](src/features/settings/dialog/side-nav.tsx), [content pane](src/features/settings/dialog/content-pane.tsx) and [narrow layout](src/features/settings/dialog/narrow-shell.tsx) |
+| Change the settings layout or navigation | [Dialog](src/features/settings/dialog/index.tsx), [side navigation](src/features/settings/dialog/side-nav.tsx) and [content pane](src/features/settings/dialog/content-pane.tsx) |
 | Add a panel or search result | [Panel registry](src/features/settings/panels/index.ts) and [search](src/features/settings/search/use-settings-search.ts) |
 | Change a panel | [Appearance](src/features/settings/panels/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
 | Translate the interface | [Language catalogs](src/app/i18n/locales/), [provider](src/app/i18n/language-provider.tsx), [locale hook](src/app/i18n/use-locale.ts) and [language matching](src/app/i18n/utils/match-language.ts) |
@@ -270,7 +271,7 @@ Desktop or the CLI refreshes open model lists and draft previews.
 
 Keep each panel's `index.tsx`, `index.browser.test.tsx` and private components
 together under [panels](src/features/settings/panels/). Register the component
-alongside its stable panel ID, label and icon. Both layouts use this registry.
+alongside its stable panel ID, label and icon.
 
 Use `useTranslation()` from `react-i18next` for Foundry labels, including
 custom component text and labels passed to Astryx. Group keys by feature,

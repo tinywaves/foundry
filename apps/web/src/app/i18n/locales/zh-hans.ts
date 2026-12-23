@@ -162,7 +162,6 @@ export const zhHans: Messages = {
   modelSelector: {
     select: '选择模型',
     clear: '清除选择',
-    back: '返回提供商列表',
     unavailable: '不可用',
     noProviders: '请先在“智能体”中添加或启用提供商，再选择模型。',
     noModels: '此提供商暂无可用模型。',
@@ -217,6 +216,7 @@ export const zhHans: Messages = {
     reenter: '服务地址已变更，请重新填写或移除已保存的 API 密钥。',
   },
   shell: {
+    windowTooSmall: '暂不支持更小的尺寸',
     navigation: {
       menu: '菜单',
       newChat: '新建对话',

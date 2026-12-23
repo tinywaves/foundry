@@ -162,7 +162,6 @@ export const ja: Messages = {
   modelSelector: {
     select: 'モデルを選択',
     clear: '選択を解除',
-    back: 'プロバイダー一覧に戻る',
     unavailable: '使用不可',
     noProviders: 'モデルを選択するには、「エージェント」でプロバイダーを追加するか、有効にしてください。',
     noModels: 'このプロバイダーで利用できるモデルはありません。',
@@ -217,6 +216,7 @@ export const ja: Messages = {
     reenter: '接続先が変更されました。保存済みの API キーを再入力するか削除してください。',
   },
   shell: {
+    windowTooSmall: 'ウィンドウの幅が狭すぎます',
     navigation: {
       menu: 'メニュー',
       newChat: '新しいチャット',

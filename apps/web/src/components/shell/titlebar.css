@@ -13,16 +13,7 @@
   z-index: 1;
 }
 
-/* Keep the mobile drawer toggle in the same row as the page actions. */
-.astryx-app-shell .astryx-app-shell-header {
-  position: fixed;
-  top: 0;
-  left: var(--window-controls-width);
-  width: var(--titlebar-height);
-  z-index: 1;
-}
-
-.astryx-app-shell:has(.titlebar-toggle[data-collapsed='true'], .astryx-app-shell-header) {
+.astryx-app-shell:has(.titlebar-toggle[data-collapsed='true']) {
   :is(.page-toolbar, .page-without-toolbar) {
     padding-inline-start: calc(var(--window-controls-width) + var(--titlebar-height));
   }

@@ -13,14 +13,7 @@ import { useSaveSetting } from '../../shared/use-save-setting';
 
 const styles = stylex.create({
   modelSelector: {
-    minWidth: {
-      'default': null,
-      '@media (max-width: 640px)': 'min(280px, 100cqi - 2 * var(--spacing-4))',
-    },
-    maxWidth: {
-      'default': 'calc(100cqi - 240px)',
-      '@container settings-panel (max-width: 480px)': 'calc(100cqi - 2 * var(--spacing-4))',
-    },
+    maxWidth: 'calc(100cqi - 240px)',
   },
 });
 

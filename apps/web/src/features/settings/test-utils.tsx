@@ -7,6 +7,8 @@ import { definitions, settingKey } from '@foundry/contracts';
 import { App } from '../../app/app';
 import { client, queryClient } from '../../app/client';
 
+export { minimumWindowWidth } from '../../../../window-size';
+
 export async function mount(path: string) {
   const router = createMemoryRouter([{ path: '*', element: <App /> }], { initialEntries: [path] });
   vi.spyOn(client, 'subscribe').mockReturnValue(vi.fn());

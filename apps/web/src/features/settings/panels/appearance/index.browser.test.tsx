@@ -3,7 +3,7 @@ import { page } from 'vitest/browser';
 import type { Setting } from '@foundry/contracts';
 import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
 import { client } from '../../../../app/client';
-import { mockSettings, mount } from '../../test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../../test-utils';
 
 const appearance = '/settings/workspace/appearance';
 
@@ -94,7 +94,7 @@ it('keeps System available when font discovery fails or returns no fonts', async
   expect(page.getByRole('option').all()).toHaveLength(1);
 });
 
-it.each([320, 390])('fits the three theme cards in one row at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('fits the three theme cards in one row at %ipx', async (width) => {
   await page.viewport(width, 720);
   mockSettings();
   await mount(appearance);

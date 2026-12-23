@@ -42,7 +42,7 @@ export function LanguagePanel() {
   function selectorProps(key: typeof language | typeof timeZone | typeof timeFormat) {
     return {
       isLabelHidden: true,
-      width: 'min(256px, 100cqi - 2 * var(--spacing-4))',
+      width: 256,
       value: settings[key],
       isDisabled: save.isPending,
       renderValue({ label, value }: SelectorOptionData) {

@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { client } from '../../../../app/client';
 import { resources } from '../../../../app/i18n/locales';
-import { mockSettings, mount } from '../../test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../../test-utils';
 
 const path = '/settings/features/library';
 const provider = {
@@ -24,16 +24,8 @@ const providers = page.getByRole('list', { name: 'Providers' });
 const modelsList = page.getByRole('list', { name: 'Models' });
 const reload = page.getByRole('button', { name: 'Refresh models' });
 const loading = page.getByRole('button', { name: 'Loading models…' });
-const back = page.getByRole('button', { name: 'Back to providers' });
 const clear = page.getByRole('button', { name: 'Clear selection' });
 const picker = page.getByRole('dialog', { name: 'Use model' });
-
-function expectAlignedPicker() {
-  const trigger = selector.element().getBoundingClientRect();
-  const popup = picker.element().getBoundingClientRect();
-  expect(popup.left).toBeCloseTo(trigger.left, 0);
-  expect(popup.right).toBeCloseTo(trigger.right, 0);
-}
 
 async function waitForLayout() {
   await Promise.allSettled(document.getAnimations()
@@ -61,7 +53,7 @@ it.each(['zh-Hans', 'zh-Hant', 'ja', 'ko'] as const)('localizes model search and
   await expect.element(page.getByText(modelSelector.noProviders)).toBeVisible();
 });
 
-it.each([1280, 375])('navigates providers and models at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('navigates providers and models at %ipx', async (width) => {
   await page.viewport(width, 800);
   const save = mockSettings();
   vi.spyOn(client.providers, 'list').mockResolvedValue([
@@ -73,15 +65,9 @@ it.each([1280, 375])('navigates providers and models at %ipx', async (width) => 
     remoteAvailable: true,
   });
   const router = await mount('/settings/workspace/appearance');
-  if (width > 640) {
-    await expect.element(page.getByText('Features', { exact: true })).toBeVisible();
-    const nav = page.getByRole('navigation', { name: 'Settings sections' });
-    await nav.getByRole('button', { name: 'Library', exact: true }).click();
-  } else {
-    await page.getByRole('combobox', { name: 'Search settings' }).fill('sites');
-    await expect.element(page.getByRole('option').getByText('Use model', { exact: true })).toBeVisible();
-    await userEvent.keyboard('{Enter}');
-  }
+  await expect.element(page.getByText('Features', { exact: true })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Settings sections' });
+  await nav.getByRole('button', { name: 'Library', exact: true }).click();
   await expect.element(selector).toHaveTextContent('Select model');
   expect(router.state.location.pathname).toBe(path);
   await selector.click();
@@ -92,7 +78,6 @@ it.each([1280, 375])('navigates providers and models at %ipx', async (width) => 
   await expect.element(clear).not.toBeInTheDocument();
   await row.hover();
   await waitForLayout();
-  const initial = providers.element().getBoundingClientRect();
   await row.click();
   await expect.element(modelsList).toBeVisible();
   expect(models).toHaveBeenCalledWith(provider.id);
@@ -100,29 +85,9 @@ it.each([1280, 375])('navigates providers and models at %ipx', async (width) => 
   await expect.element(page.getByPlaceholder('Search models')).not.toBeInTheDocument();
   await waitForLayout();
   const right = modelsList.element().getBoundingClientRect();
-  if (width > 640) {
-    const left = providers.element().getBoundingClientRect();
-    expect(right.left).toBeGreaterThan(left.right);
-    expect(right.top).toBe(left.top);
-    await expect.element(back).not.toBeInTheDocument();
-  } else {
-    await expect.element(providers).not.toBeInTheDocument();
-    await expect.element(page.getByText('Models · Gateway')).toBeVisible();
-    expectAlignedPicker();
-    const popup = picker.element().getBoundingClientRect();
-    const settings = page.getByRole('dialog', { name: 'Settings', exact: true }).element().getBoundingClientRect();
-    expect(popup.left).toBeGreaterThan(settings.left);
-    expect(popup.right).toBeLessThan(settings.right);
-    expect(popup.bottom - right.bottom).toBeLessThan(10);
-    expect(right.left).toBe(initial.left);
-    expect(right.top).toBe(initial.top);
-    expect(right.width).toBe(initial.width);
-    await back.click();
-    await expect.element(row).toHaveFocus();
-    await expect.element(modelsList).not.toBeInTheDocument();
-    await row.click();
-    await expect.element(back).toHaveFocus();
-  }
+  const left = providers.element().getBoundingClientRect();
+  expect(right.left).toBeGreaterThan(left.right);
+  expect(right.top).toBe(left.top);
   expect(right.right).toBeLessThanOrEqual(width);
   const option = modelsList.getByRole('button', { name: model.name, exact: true });
   await userEvent.keyboard('{Tab}');
@@ -134,29 +99,10 @@ it.each([1280, 375])('navigates providers and models at %ipx', async (width) => 
   expect(save).toHaveBeenCalledExactlyOnceWith({ key: sitesModel, value: selection.value });
   await selector.click();
   await expect.element(modelsList).toBeVisible();
-  await expect.element(width > 640 ? row : back).toHaveFocus();
+  await expect.element(row).toHaveFocus();
   await userEvent.keyboard('{Escape}');
   await expect.element(selector).toHaveAttribute('aria-expanded', 'false');
   expect(save).toHaveBeenCalledOnce();
-});
-
-it('matches the mobile picker to the selected model across both lists and viewport changes', async () => {
-  await page.viewport(430, 800);
-  vi.spyOn(client.settings, 'list').mockResolvedValue([selection]);
-  vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
-  vi.spyOn(client.providers, 'models').mockResolvedValue({ models: [model], remoteAvailable: true });
-  await mount(path);
-  await expect.element(selector).toHaveTextContent('Gateway / Example');
-  await selector.click();
-  await expect.element(modelsList).toBeVisible();
-  await waitForLayout();
-  expectAlignedPicker();
-  await back.click();
-  await expect.element(providers).toBeVisible();
-  expectAlignedPicker();
-  await page.viewport(320, 800);
-  await expect.poll(() => selector.element().getBoundingClientRect().right).toBeLessThan(320);
-  expectAlignedPicker();
 });
 
 it('loads enabled providers in parallel and refreshes cached names when switching back', async () => {
@@ -255,8 +201,8 @@ it('clears from the closed control without opening the picker or fetching again'
   expect(models).toHaveBeenCalledExactlyOnceWith(provider.id);
 });
 
-it('can return to providers while the mobile model list is loading', async () => {
-  await page.viewport(375, 800);
+it('keeps the provider focused while the model list loads', async () => {
+  await page.viewport(minimumWindowWidth, 800);
   const save = mockSettings();
   vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
   const pending = Promise.withResolvers<{ models: Array<typeof model>; remoteAvailable: boolean }>();
@@ -265,11 +211,10 @@ it('can return to providers while the mobile model list is loading', async () =>
   await selector.click();
   await providers.getByRole('button').click();
   await expect.element(loading).toHaveAttribute('aria-busy', 'true');
-  await expect.element(providers).not.toBeInTheDocument();
-  await back.click();
-  pending.resolve({ models: [model], remoteAvailable: true });
   await expect.element(providers.getByRole('button')).toHaveFocus();
-  await expect.element(modelsList).not.toBeInTheDocument();
+  pending.resolve({ models: [model], remoteAvailable: true });
+  await expect.element(modelsList).toBeVisible();
+  await expect.element(providers.getByRole('button')).toHaveFocus();
   expect(save).not.toHaveBeenCalled();
 });
 
@@ -317,7 +262,7 @@ it('retries model discovery and keeps custom models selectable offline', async (
   expect(save).toHaveBeenCalledOnce();
 });
 
-it.each([1280, 375])('refreshes only the open provider without exposing remote status at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('refreshes only the open provider without exposing remote status at %ipx', async (width) => {
   await page.viewport(width, 800);
   const save = mockSettings();
   vi.spyOn(client.providers, 'list').mockResolvedValue([provider, other]);
@@ -329,7 +274,7 @@ it.each([1280, 375])('refreshes only the open provider without exposing remote s
   await expect.element(picker.getByRole('alert')).not.toBeInTheDocument();
   await expect.element(reload).toBeVisible();
   await waitForLayout();
-  const title = picker.getByText(width > 640 ? 'Models' : 'Models · Gateway', { exact: true });
+  const title = picker.getByText('Models', { exact: true });
   const heading = title.element().getBoundingClientRect();
   const icon = reload.element().getBoundingClientRect();
   expect(icon.left).toBeGreaterThan(heading.right);
@@ -391,7 +336,7 @@ it('discards an unfinished switch and keeps the saved model when a write fails',
   expect(save).toHaveBeenCalledExactlyOnceWith({ key: sitesModel, value: `${other.id}:second` });
 });
 
-it.each([1280, 320])('truncates long model options with an ellipsis at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('truncates long model options with an ellipsis at %ipx', async (width) => {
   await page.viewport(width, 800);
   mockSettings();
   const name = 'Gateway'.repeat(9);
@@ -407,7 +352,7 @@ it.each([1280, 320])('truncates long model options with an ellipsis at %ipx', as
   await selector.click();
   const providerLabel = providers.getByText(name, { exact: true });
   await expect.element(providerLabel).toBeVisible();
-  expect(getComputedStyle(providerLabel.element()).textOverflow).toBe(width <= 640 ? 'ellipsis' : 'clip');
+  expect(getComputedStyle(providerLabel.element()).textOverflow).toBe('clip');
   await providers.getByRole('button').click();
   await expect.element(modelsList).toBeVisible();
   await waitForLayout();
@@ -427,11 +372,6 @@ it.each([1280, 320])('truncates long model options with an ellipsis at %ipx', as
   await waitForLayout();
   const bounds = selector.element().getBoundingClientRect();
   expect(bounds.right).toBeLessThanOrEqual(width);
-  if (width <= 640) {
-    expect(bounds.width).toBeGreaterThanOrEqual(initial);
-    expect(bounds.height).toBeLessThanOrEqual(32);
-  } else {
-    expect(bounds.width).toBeGreaterThan(initial);
-    expect(bounds.height).toBeGreaterThan(32);
-  }
+  expect(bounds.width).toBeGreaterThan(initial);
+  expect(bounds.height).toBeGreaterThan(32);
 });

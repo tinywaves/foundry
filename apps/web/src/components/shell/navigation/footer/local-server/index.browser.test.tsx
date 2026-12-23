@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { inAppEnabled, inAppPosition } from '@foundry/contracts';
 import { client } from '../../../../../app/client';
 import { getSetting } from '../../../../../app/settings';
-import { mockSettings, mount } from '../../../../../features/settings/test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../../../../../features/settings/test-utils';
 
 const details = { url: 'http://127.0.0.1:12456', dataDirectory: '/tmp/foundry-test' };
 
@@ -122,18 +122,16 @@ it('copies the new directory after replacing a disconnected server', async () =>
   expect(stream).toHaveBeenCalledTimes(2);
 });
 
-it('keeps the narrow dialog usable after failures to fetch details or open files', async () => {
-  await page.viewport(320, 700);
+it('keeps the server popover usable after failures to fetch details or open files', async () => {
+  await page.viewport(minimumWindowWidth, 700);
   mockSettings();
   vi.spyOn(client.server, 'info').mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(details);
   const open = vi.spyOn(client, 'open').mockRejectedValue(new Error('No handler'));
   await mount('/');
-  await page.getByRole('button', { name: 'Open navigation' }).click();
-  await expect.element(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /Local Server/ }).click();
+  const trigger = page.getByRole('button', { name: /Local Server/ });
+  await expect.element(trigger.getByRole('img', { name: 'Connected' })).toBeVisible();
+  await trigger.click();
   const panel = page.getByRole('dialog', { name: 'Local Server' });
-  await expect.element(panel.getByRole('heading', { name: 'Local Server' })).toBeVisible();
-  await expect.element(panel.getByRole('img', { name: 'Connected' })).toBeVisible();
   await expect.element(panel.getByText('Could not load server details.')).toBeVisible();
   await panel.getByRole('button', { name: 'Test connection' }).click();
   await expect.element(panel.getByText(details.url)).toBeVisible();
@@ -142,7 +140,7 @@ it('keeps the narrow dialog usable after failures to fetch details or open files
   await panel.getByRole('button', { name: 'Open data directory' }).click();
   await expect.element(page.getByText('Could not open the data directory.').first()).toBeVisible();
   expect(open.mock.calls).toEqual([['server-log'], ['data-directory']]);
-  await panel.getByRole('button', { name: 'Close', exact: true }).click();
+  await userEvent.keyboard('{Escape}');
   await expect.element(panel).not.toBeInTheDocument();
-  await expect.element(page.getByRole('button', { name: 'Open navigation' })).toBeVisible();
+  await expect.element(trigger).toHaveFocus();
 });

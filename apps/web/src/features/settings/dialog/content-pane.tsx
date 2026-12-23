@@ -9,37 +9,19 @@ import { StackItem } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useTranslation } from 'react-i18next';
-import { panelConfig } from '../panels';
-import type { PanelId } from '../panels';
+import type { PanelConfig } from '../panels';
 import { row } from '../shared/row.stylex';
 import { styles } from './index.stylex';
-
-export function SettingsPanelBody({ panel }: { panel: PanelId }) {
-  const Panel = panelConfig(panel).component;
-  return <Panel />;
-}
-
-export function SettingsPanelHeading({ panel }: { panel: PanelId }) {
-  const { t } = useTranslation();
-  const config = panelConfig(panel);
-  return (
-    <VStack gap={0.5}>
-      <Heading level={2}>{t(config.label)}</Heading>
-      <Text type="supporting" color="secondary">
-        {t(config.description)}
-      </Text>
-    </VStack>
-  );
-}
 
 export function SettingsContentPane({
   panel,
   onClose,
 }: {
-  panel: PanelId;
+  panel: PanelConfig;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const { component: Panel, label, description } = panel;
   return (
     <LayoutContent isScrollable padding={4}>
       <HStack width="100%" justify="end" xstyle={styles.closeAnchor}>
@@ -56,11 +38,16 @@ export function SettingsContentPane({
       <VStack gap={4} xstyle={row.panel}>
         <HStack gap={2} align="start">
           <StackItem size="fill">
-            <SettingsPanelHeading panel={panel} />
+            <VStack gap={0.5}>
+              <Heading level={2}>{t(label)}</Heading>
+              <Text type="supporting" color="secondary">
+                {t(description)}
+              </Text>
+            </VStack>
           </StackItem>
           <VStack aria-hidden="true" width={32} />
         </HStack>
-        <SettingsPanelBody key={panel} panel={panel} />
+        <Panel key={panel.id} />
       </VStack>
     </LayoutContent>
   );

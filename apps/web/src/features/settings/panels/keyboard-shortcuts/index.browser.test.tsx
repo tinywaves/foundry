@@ -4,7 +4,7 @@ import type { Setting } from '@foundry/contracts';
 import { toggleSidebarShortcut } from '@foundry/contracts';
 import { detectPlatform } from '@tanstack/react-hotkeys';
 import { client } from '../../../../app/client';
-import { mockSettings, mount } from '../../test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../../test-utils';
 
 const shortcutsPath = '/settings/workspace/shortcuts';
 const mod = detectPlatform() === 'mac' ? 'Meta' : 'Control';
@@ -136,14 +136,13 @@ it('keeps shortcut edits retryable when loading or saving fails', async () => {
   await expect.element(field).toHaveValue(defaultLabel);
 });
 
-it('opens and closes the navigation drawer with the same shortcut on narrow screens', async () => {
-  await page.viewport(375, 750);
+it('ignores the sidebar shortcut while the window is too small', async () => {
+  await page.viewport(minimumWindowWidth - 1, 750);
   mockSettings();
   await mount('/');
-  await expect.element(page.getByRole('button', { name: 'Open navigation' })).toBeVisible();
+  await expect.element(page.getByRole('heading', { name: 'Window too narrow' })).toBeVisible();
   await userEvent.keyboard(toggle);
-  const drawer = page.getByRole('dialog', { name: 'Navigation' });
-  await expect.element(drawer).toBeVisible();
-  await userEvent.keyboard(toggle);
-  await expect.element(drawer).not.toBeInTheDocument();
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+  await page.viewport(minimumWindowWidth, 750);
+  await expect.element(page.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible();
 });

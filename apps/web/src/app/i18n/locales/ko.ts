@@ -162,7 +162,6 @@ export const ko: Messages = {
   modelSelector: {
     select: '모델 선택',
     clear: '선택 해제',
-    back: '제공업체 목록으로 돌아가기',
     unavailable: '사용 불가',
     noProviders: '모델을 선택하려면 먼저 에이전트에서 제공업체를 추가하거나 사용 설정하세요.',
     noModels: '이 제공업체에는 사용 가능한 모델이 없습니다.',
@@ -217,6 +216,7 @@ export const ko: Messages = {
     reenter: '서버 주소가 변경되었습니다. 저장된 API 키를 다시 입력하거나 삭제하세요.',
   },
   shell: {
+    windowTooSmall: '창 너비가 너무 좁습니다',
     navigation: {
       menu: '메뉴',
       newChat: '새 채팅',

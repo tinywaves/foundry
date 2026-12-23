@@ -36,7 +36,7 @@ export function Trigger({ triggerProps, xstyle, provider, hasSelection, isLoadin
               <>
                 <Avatar src={provider.icon ?? undefined} name={provider.name} size={16} shape="rounded" tooltip={false} aria-hidden />
                 <HStack as="span" gap={1} align="center" xstyle={styles.value}>
-                  <Text as="span" color="secondary" xstyle={[styles.text, styles.provider]}>{provider.name}</Text>
+                  <Text as="span" color="secondary" xstyle={styles.text}>{provider.name}</Text>
                   <Text as="span" color="secondary"> / </Text>
                   <Text as="span" xstyle={styles.text}>{modelName}</Text>
                 </HStack>

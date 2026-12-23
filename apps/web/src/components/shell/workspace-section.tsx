@@ -10,18 +10,18 @@ import { ConversationItem } from './conversation-item';
 import { WORKSPACES } from './mock-data';
 
 const styles = stylex.create({
-  desktopWorkspaces: {
+  workspaces: {
     paddingBlock: 0,
   },
 });
 
-export function WorkspaceSection({ isDrawer }: { isDrawer: boolean }) {
+export function WorkspaceSection() {
   const { t } = useTranslation();
   return (
     <SideNavSection
       title={t('shell.navigation.workspaces')}
       isHeaderHidden
-      xstyle={!isDrawer && styles.desktopWorkspaces}
+      xstyle={styles.workspaces}
     >
       {WORKSPACES.map((workspace) => (
         <SideNavItem

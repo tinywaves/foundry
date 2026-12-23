@@ -160,7 +160,6 @@ export const en = {
   modelSelector: {
     select: 'Select model',
     clear: 'Clear selection',
-    back: 'Back to providers',
     unavailable: 'Unavailable',
     noProviders: 'Add or enable a provider in Agents to choose a model.',
     noModels: 'This provider has no models.',
@@ -215,6 +214,7 @@ export const en = {
     reenter: 'The server address changed. Replace or remove the saved API key.',
   },
   shell: {
+    windowTooSmall: 'Window too narrow',
     navigation: {
       menu: 'Menu',
       newChat: 'New chat',

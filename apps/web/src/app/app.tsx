@@ -1,8 +1,10 @@
-import { useLayoutEffect } from 'react';
+import { Activity, useLayoutEffect, useState } from 'react';
 import { Route, Routes, Navigate, useLocation, useMatch } from 'react-router';
 import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
+import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Theme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
+import { minimumWindowWidth } from '../../../window-size';
 import { useSetting } from './settings';
 import { useLiveUpdates } from './server';
 import { LanguageProvider } from './i18n';
@@ -14,6 +16,7 @@ import { panelPath } from '../features/settings/panels';
 import { ProvidersPage } from '../features/agents/providers';
 import { SitesPage } from '../features/library/sites';
 import Shell from '../components/shell';
+import { WindowTooSmall } from '../components/shell/window-too-small';
 
 function AppRoutes() {
   const settingsOpen = useMatch('/settings/*');
@@ -38,6 +41,27 @@ function AppRoutes() {
   );
 }
 
+function WindowContent() {
+  const hasEnoughWidth = useMediaQuery(`(min-width: ${minimumWindowWidth}px)`);
+  // Skip the desktop tree on small initial loads, then preserve drafts across resizes.
+  const [hasOpened, setHasOpened] = useState(hasEnoughWidth);
+  if (hasEnoughWidth && !hasOpened) {
+    setHasOpened(true);
+  }
+  return (
+    <>
+      {!hasEnoughWidth && <WindowTooSmall />}
+      {hasOpened && (
+        <Activity mode={hasEnoughWidth ? 'visible' : 'hidden'}>
+          <NotificationsProvider>
+            <AppRoutes />
+          </NotificationsProvider>
+        </Activity>
+      )}
+    </>
+  );
+}
+
 export function App() {
   const color = useSetting(colorTheme);
   const face = useSetting(interfaceFont);
@@ -55,9 +79,7 @@ export function App() {
   return (
     <Theme theme={neutralTheme} mode={color}>
       <LanguageProvider>
-        <NotificationsProvider>
-          <AppRoutes />
-        </NotificationsProvider>
+        <WindowContent />
       </LanguageProvider>
     </Theme>
   );

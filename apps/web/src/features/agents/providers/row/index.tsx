@@ -1,4 +1,3 @@
-import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { ListItem } from '@astryxdesign/core/List';
 import { HStack } from '@astryxdesign/core/Stack';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -25,7 +24,6 @@ export function ProviderRow({
   onEdit: () => void;
 }) {
   const { t } = useTranslation();
-  const { isMobile } = useAppShellMobile();
   const notifications = useNotifications();
   const { id, name, icon, baseUrl, protocol, enabled, customModelCount, inUse } = provider;
   const isSwitchLocked = inUse && enabled;
@@ -63,8 +61,8 @@ export function ProviderRow({
 
   return (
     <ListItem
-      xstyle={[styles.row, isMobile && styles.mobileRow]}
-      align={isMobile ? 'start' : 'center'}
+      xstyle={styles.row}
+      align="center"
       startContent={<ProviderIcon icon={icon} name={name} />}
       label={(
         <span {...stylex.props(styles.content)}>
@@ -79,7 +77,7 @@ export function ProviderRow({
         </span>
       )}
       endContent={(
-        <HStack align="center" gap={3} width={isMobile ? '100cqw' : undefined} justify="end">
+        <HStack align="center" gap={3} justify="end">
           <Tooltip
             content={switchTip}
             focusTrigger="always"

@@ -6,6 +6,10 @@ Electron owns the desktop window and native behavior. The window loads
 the same [React app](../web/src/app/app.tsx) as the browser. Change shared
 layouts, routes, and controls in [Web](../web/README.md).
 
+The window opens at 1200 × 800. The minimum content area is 960 × 600.
+Electron uses the [same minimum width as Web](../window-size.ts) and adds
+the native frame size when setting the window limits.
+
 ## Run Desktop
 
 Run `pnpm dev:desktop` from the repository root. The launcher starts or

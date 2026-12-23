@@ -162,7 +162,6 @@ export const zhHant: Messages = {
   modelSelector: {
     select: '選擇模型',
     clear: '清除選取項目',
-    back: '返回供應商清單',
     unavailable: '無法使用',
     noProviders: '請先在「智慧體」中新增或啟用供應商，再選擇模型。',
     noModels: '此供應商目前沒有可用的模型。',
@@ -217,6 +216,7 @@ export const zhHant: Messages = {
     reenter: '服務位址已變更，請重新填寫或移除已儲存的 API 金鑰。',
   },
   shell: {
+    windowTooSmall: '暫不支援更小的尺寸',
     navigation: {
       menu: '選單',
       newChat: '新增對話',

@@ -3,21 +3,19 @@ import { CheckIndicator } from '@astryxdesign/core/Indicator';
 import { ListItem } from '@astryxdesign/core/List';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import type { ProviderSummary } from '@foundry/contracts';
 import { RefreshCwIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Column } from './column';
 import { styles } from './index.stylex';
 import { useActiveProviderModels } from './use-provider-models';
 
-export function Models({ provider, selected, onSelect, onBack }: {
-  provider: ProviderSummary;
-  onBack?: () => void;
+export function Models({ providerId, selected, onSelect }: {
+  providerId: string;
   selected?: string;
   onSelect: (modelId: string) => void;
 }) {
   const { t } = useTranslation();
-  const query = useActiveProviderModels(provider.id);
+  const query = useActiveProviderModels(providerId);
   const models = query.data?.models ?? [];
   return (
     <Column
@@ -29,8 +27,6 @@ export function Models({ provider, selected, onSelect, onBack }: {
           </Text>
         </VStack>
       )}
-      onBack={onBack}
-      subtitle={onBack ? provider.name : undefined}
       shouldAnimate
       action={(
         <IconButton

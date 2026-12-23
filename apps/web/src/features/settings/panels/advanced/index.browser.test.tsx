@@ -3,22 +3,17 @@ import type { Setting } from '@foundry/contracts';
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { client } from '../../../../app/client';
-import { mockSettings, mount } from '../../test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../../test-utils';
 
 const path = '/settings/workspace/advanced';
 const toggle = page.getByRole('switch', { name: 'Use system proxy' });
 
-it.each([1280, 375])('opens Network and toggles the system proxy at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('opens Network and toggles the system proxy at %ipx', async (width) => {
   await page.viewport(width, 800);
   const save = mockSettings();
   const router = await mount('/settings/workspace/appearance');
-  if (width > 640) {
-    const nav = page.getByRole('navigation', { name: 'Settings sections' });
-    await nav.getByRole('button', { name: 'Advanced' }).click();
-  } else {
-    await page.getByRole('combobox', { name: 'Search settings' }).fill('proxy');
-    await userEvent.keyboard('{Enter}');
-  }
+  const nav = page.getByRole('navigation', { name: 'Settings sections' });
+  await nav.getByRole('button', { name: 'Advanced' }).click();
   await expect.element(page.getByText('Network', { exact: true })).toBeVisible();
   expect(router.state.location.pathname).toBe(path);
   await expect.element(toggle).not.toBeChecked();

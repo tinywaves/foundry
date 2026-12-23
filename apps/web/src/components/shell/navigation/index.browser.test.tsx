@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { mockSettings, mount } from '../../../features/settings/test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../../../features/settings/test-utils';
 import { client } from '../../../app/client';
 
 beforeEach(() => {
@@ -53,17 +53,6 @@ it.each(pages)('returns to a bookmarked $name page after changing settings panel
   expect(router.state.location.pathname).toBe(path);
 });
 
-it.each(pages)('closes the narrow navigation drawer when opening $name', async ({ name, text }) => {
-  await page.viewport(375, 750);
-  mockSettings();
-  await mount('/');
-  const open = page.getByRole('button', { name: 'Open navigation' });
-  await open.click();
-  await page.getByRole('link', { name }).click();
-  await expect.element(open).toBeVisible();
-  await expect.element(page.getByRole('main').getByText(text, { exact: true })).toBeVisible();
-});
-
 it('highlights an inactive sidebar link only while hovered', async () => {
   await page.viewport(1280, 800);
   mockSettings();
@@ -79,7 +68,7 @@ it('highlights an inactive sidebar link only while hovered', async () => {
   await expect.poll(background).toBe(resting);
 });
 
-it.each([1280, 375])('reserves one toolbar row only on Providers at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('reserves one toolbar row only on Providers at %ipx', async (width) => {
   await page.viewport(width, 750);
   mockSettings();
   vi.spyOn(client.providers, 'list').mockReturnValue(Promise.withResolvers<never>().promise);
@@ -95,11 +84,6 @@ it.each([1280, 375])('reserves one toolbar row only on Providers at %ipx', async
   expect(button.right).toBe(bounds.right - 16);
   expect(button.top + button.height / 2).toBe(bounds.top + 24);
   expect(providers.left).toBe(bounds.left + 16);
-  if (width === 375) {
-    const toggle = page.getByRole('button', { name: 'Open navigation' }).element().getBoundingClientRect();
-    expect(toggle.top + toggle.height / 2).toBe(button.top + button.height / 2);
-    expect(toggle.right).toBeLessThan(button.left);
-  }
 
   await router.navigate('/library/sites');
   await expect.element(add).not.toBeInTheDocument();

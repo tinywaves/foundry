@@ -2,7 +2,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Divider } from '@astryxdesign/core/Divider';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Icon } from '@astryxdesign/core/Icon';
-import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
+import { VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import type { OpenTarget } from '@foundry/contracts';
 import { useQuery } from '@tanstack/react-query';
@@ -11,11 +11,10 @@ import { useTranslation } from 'react-i18next';
 import { client } from '../../../../../app/client';
 import { connectionQuery, serverInfoQuery } from '../../../../../app/server';
 import { useNotifications } from '../../../../../features/notifications/use-notifications';
-import { ServerStatus } from './server-status';
 import { ServerValue } from './server-value';
 import { styles } from './index.stylex';
 
-export function ServerPanel({ onClose }: { onClose?: () => void }) {
+export function ServerPanel() {
   const { t } = useTranslation();
   const notifications = useNotifications();
   const connection = useQuery(connectionQuery);
@@ -44,21 +43,6 @@ export function ServerPanel({ onClose }: { onClose?: () => void }) {
 
   return (
     <VStack gap={1.5}>
-      {onClose && (
-        <HStack gap={2} align="center" paddingInlineStart={2}>
-          <StackItem size="fill">
-            <Text type="label" as="h2">{t('shell.connection.title')}</Text>
-          </StackItem>
-          <ServerStatus status={connection.status} />
-          <Button
-            label={t('common.close')}
-            icon={<Icon icon="close" size="sm" />}
-            isIconOnly
-            variant="ghost"
-            onClick={onClose}
-          />
-        </HStack>
-      )}
       <VStack paddingBlockStart={0.5} gap={0.5}>
         {!connection.isError && info.isPending && <Text role="status">{t('shell.connection.loading')}</Text>}
         {(connection.isError || info.isError) && (

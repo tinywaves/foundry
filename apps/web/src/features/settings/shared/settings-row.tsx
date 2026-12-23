@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { Icon } from '@astryxdesign/core/Icon';
 import type { IconType } from '@astryxdesign/core/Icon';
-import { Stack, StackItem } from '@astryxdesign/core/Stack';
+import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -28,7 +28,7 @@ export function SettingsRow({
   const { t } = useTranslation();
   return (
     <VStack padding={4} gap={2}>
-      <Stack xstyle={row.line} data-settings-line>
+      <HStack gap={3} align="center" data-settings-line>
         <StackItem size="fill">
           <HStack gap={2} align="start">
             {icon && (
@@ -51,7 +51,7 @@ export function SettingsRow({
             {control}
           </VStack>
         )}
-      </Stack>
+      </HStack>
       {detail}
     </VStack>
   );

@@ -1,26 +1,34 @@
-import { Avatar } from '@astryxdesign/core/Avatar';
 import type { ProviderSummary } from '@foundry/contracts';
-import * as stylex from '@stylexjs/stylex';
-import { useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from '#components/ui/avatar';
 
-const styles = stylex.create({
-  icon: {
-    width: 36,
-    height: 36,
-    boxSizing: 'border-box',
-    padding: 'var(--spacing-1)',
-    borderRadius: 'var(--radius-element)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border)',
-    backgroundColor: 'light-dark(var(--color-background-card), var(--color-background-inverted))',
-    objectFit: 'contain',
-  },
-});
+const graphemes = new Intl.Segmenter();
+
+function initials(name: string) {
+  const words = name.match(/[\p{L}\p{N}\p{Extended_Pictographic}\p{Regional_Indicator}]\S*/gu) ?? [name];
+  const parts = words.length > 1 ? [words[0], words.at(-1)!] : words;
+  return parts.map((part) => graphemes.segment(part).containing(0)?.segment).join('').toUpperCase();
+}
 
 export function ProviderIcon({ icon, name }: Pick<ProviderSummary, 'icon' | 'name'>) {
-  const [failedIcon, setFailedIcon] = useState<string>();
-  return icon && icon !== failedIcon
-    ? <img {...stylex.props(styles.icon)} src={icon} alt="" onError={() => setFailedIcon(icon)} />
-    : <Avatar name={name} shape="rounded" tooltip={false} aria-hidden />;
+  return (
+    <Avatar
+      aria-hidden="true"
+      className="
+        size-9 rounded-lg
+        after:rounded-lg
+      "
+    >
+      {icon && (
+        <AvatarImage
+          src={icon}
+          alt=""
+          className="
+            rounded-lg bg-background object-contain p-1
+            dark:bg-foreground
+          "
+        />
+      )}
+      <AvatarFallback className="rounded-lg text-xs font-medium">{initials(name)}</AvatarFallback>
+    </Avatar>
+  );
 }

@@ -134,12 +134,17 @@ it.each([1280, minimumWindowWidth])('aligns the sidebar controls with the compac
   expect(button.right).toBe(bounds.right - 12);
   expect(button.top + button.height / 2).toBe(centerY);
   expect(providers.left).toBe(bounds.left + 12);
-  expect(getComputedStyle(content.element().parentElement!).padding).toBe('8px 12px');
+  expect(providers.top).toBe(header.bottom + 8);
+  const providersContent = content.element().parentElement!;
+  expect(providersContent.getBoundingClientRect().top).toBe(header.bottom);
+  expect(getComputedStyle(providersContent).padding).toBe('8px 12px');
 
   await router.navigate('/library/sites');
   await expect.element(add).not.toBeInTheDocument();
   await expect.element(trigger).toBeVisible();
-  expect(main.getByText('hello world').element().getBoundingClientRect().top).toBe(providers.top);
+  const sitesContent = main.getByText('hello world').element().parentElement!;
+  expect(sitesContent.getBoundingClientRect().top).toBe(header.bottom);
+  expect(getComputedStyle(sitesContent).padding).toBe('8px 12px');
 });
 
 it('displays the Foundry logo without a link or a keyboard stop', async () => {

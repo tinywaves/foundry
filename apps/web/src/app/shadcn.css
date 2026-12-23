@@ -1,6 +1,7 @@
-/* Keep shared token names below Astryx and let its reset replace Tailwind Preflight. */
+/* Keep Tailwind defaults below Astryx component and theme styles. */
 @layer base, utilities;
 @import 'tailwindcss/theme.css' layer(reset) theme(inline);
+@import 'tailwindcss/preflight.css' layer(reset);
 @import 'tailwindcss/utilities.css' layer(utilities) source('../');
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
@@ -9,6 +10,10 @@
 @source not "../**/*.test.{ts,tsx}";
 
 /* Astryx sets data-theme on the root only for an explicit color choice. */
+:root:not([data-theme]) {
+  color-scheme: light dark;
+}
+
 @custom-variant dark {
   &:where(:root[data-theme='dark'], :root[data-theme='dark'] *) {
     @slot;

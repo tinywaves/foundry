@@ -62,12 +62,14 @@ it.each([1280, minimumWindowWidth])('shows one row per provider without loading 
   await mount('/agents/providers');
   const list = page.getByRole('list', { name: 'Providers' });
   await expect.element(list).toBeVisible();
-  const rows = list.getByRole('listitem').all();
-  expect(rows).toHaveLength(2);
-  const [first, last] = rows;
+  const rows = list.getByRole('listitem');
+  expect(rows.elements()).toHaveLength(2);
+  const first = rows.first();
+  const last = rows.last();
   await expect.poll(() => first.element().querySelector('img')?.naturalWidth).toBeGreaterThan(0);
   expect(first.element().querySelector('img')?.src).toBe(icon);
   expect(last.element().querySelector('img')).toBeNull();
+  await expect.element(last.getByText('LG', { exact: true })).toBeVisible();
   const name = first.getByText(summary.name, { exact: true });
   await expect.element(name).toBeVisible();
   const toggle = first.getByRole('switch', { name: 'Enable Example' });
@@ -108,6 +110,20 @@ it.each([1280, minimumWindowWidth])('shows one row per provider without loading 
   await userEvent.keyboard('{Enter}');
   await expect.element(page.getByRole('dialog', { name: 'Edit provider' })).toBeVisible();
   expect(get).toHaveBeenCalledExactlyOnceWith(second.id);
+});
+
+it('opens the editor from the row when a provider icon falls back to initials', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  mockSettings();
+  const icon = svgIcon('<path>');
+  vi.spyOn(client.providers, 'list').mockResolvedValue([{ ...summary, icon }]);
+  vi.spyOn(client.providers, 'get').mockResolvedValue(detail);
+  vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
+  await mount('/agents/providers');
+  const row = page.getByRole('list', { name: 'Providers' }).getByRole('listitem');
+  await expect.element(row.getByText('E', { exact: true })).toBeVisible();
+  await row.click();
+  await expect.element(page.getByRole('dialog', { name: 'Edit provider' })).toBeVisible();
 });
 
 it.each([1280, minimumWindowWidth])('explains protected actions and keeps the provider editable at %ipx', async (width) => {
@@ -248,6 +264,8 @@ it('switches a provider independently and restores its saved state on failure', 
   await toggle.click();
   expect(change).toHaveBeenCalledExactlyOnceWith(summary.id, false);
   await expect.element(toggle).not.toBeChecked();
+  await expect.element(toggle).toBeDisabled();
+  await expect.element(toggle).toHaveAttribute('aria-busy', 'true');
   const remove = page.getByRole('button', { name: 'Delete Example' });
   await expect.element(remove).toBeDisabled();
   await expect.element(tooltip).not.toBeInTheDocument();
@@ -806,6 +824,9 @@ it.each([1280, minimumWindowWidth])('centers the empty state after retrying a fa
   await page.getByRole('button', { name: 'Retry' }).click();
   const heading = page.getByRole('heading', { name: 'No providers yet' });
   await expect.element(heading).toBeVisible();
+  const empty = heading.element().closest('[data-slot="empty"]')!;
+  expect(empty.querySelector('svg[aria-hidden="true"]')).toBeVisible();
+  expect(empty.textContent).toBe('No providers yet');
   const main = page.getByRole('main').element().getBoundingClientRect();
   const title = heading.element().getBoundingClientRect();
   expect(title.left + title.width / 2).toBeCloseTo(main.left + main.width / 2, 0);

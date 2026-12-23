@@ -332,16 +332,18 @@ The [shell](src/components/shell/) adapts [sidebar-07](https://ui.shadcn.com/blo
 to Foundry's navigation and local server controls.
 The [sidebar components](src/components/ui/sidebar.tsx) use a desktop-only
 provider with per-window state. The shortcut comes from Foundry settings.
-The [Providers toolbar](src/features/agents/providers/index.tsx) and
-[provider editor](src/features/agents/providers/dialog/) use shadcn/ui.
+The [Providers page](src/features/agents/providers/index.tsx) uses shadcn/ui
+for the toolbar, [provider rows](src/features/agents/providers/row/) and
+[editor](src/features/agents/providers/dialog/). When the list is empty,
+the page shows an icon and the **No providers yet** heading.
 The editor uses the same dialog and fields for adding and editing a provider.
 
 Import [Button](src/components/ui/button.tsx) from `#components/ui/button`
 and [cn](src/lib/utils.ts) from `#lib/utils`. Apply `className="shadcn"`
 to a new surface to opt into Figtree, foreground, background and border
-defaults. A custom interface font overrides Figtree. Astryx still supplies
-the document reset and styles for settings and feature content.
-Tailwind Preflight stays off. Both the preset colors and `dark:` utilities
+defaults. A custom interface font overrides Figtree. Tailwind Preflight
+provides the document reset. Astryx supplies component and theme styles
+for settings and notifications. Both the preset colors and `dark:` utilities
 follow the existing Light, Dark and System choices in [Appearance](#appearance).
 
 The Web bundle includes the [shadcn license](public/licenses/shadcn.txt)

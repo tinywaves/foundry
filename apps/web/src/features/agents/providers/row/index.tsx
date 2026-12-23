@@ -1,19 +1,15 @@
-import { ListItem } from '@astryxdesign/core/List';
-import { HStack } from '@astryxdesign/core/Stack';
-import { Switch } from '@astryxdesign/core/Switch';
-import { Text } from '@astryxdesign/core/Text';
-import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { ApiError } from '@foundry/client';
 import type { ProviderSummary } from '@foundry/contracts';
-import * as stylex from '@stylexjs/stylex';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '#components/ui/item';
+import { Switch } from '#components/ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '#components/ui/tooltip';
 import { client, queryClient } from '../../../../app/client';
 import { providerList } from '../../../../app/provider-list';
 import { useNotifications } from '../../../notifications/use-notifications';
 import { protocols } from '../protocols';
 import { DeleteProvider } from './delete-provider';
-import { styles } from './index.stylex';
 import { ProviderIcon } from './provider-icon';
 
 export function ProviderRow({
@@ -57,60 +53,75 @@ export function ProviderRow({
       notifications.inApp({ body: t('providers.deleted', { name }) });
     },
   });
-  const switchTip = t(enabled ? 'providers.disable' : 'providers.enable', { name });
+  const isBusy = toggle.isPending || remove.isPending;
+  const switchTip = isSwitchLocked ? t('providers.inUse') : t(enabled ? 'providers.disable' : 'providers.enable', { name });
 
   return (
-    <ListItem
-      xstyle={styles.row}
-      align="center"
-      startContent={<ProviderIcon icon={icon} name={name} />}
-      label={(
-        <span {...stylex.props(styles.content)}>
-          <Text weight="semibold" maxLines={1}>{name}</Text>
-          <span {...stylex.props(styles.metadata)}>
-            <Text type="supporting" maxLines={1} xstyle={styles.url} dir="ltr">{baseUrl}</Text>
-            <Text type="supporting" xstyle={styles.metadataItem}>{protocols[protocol].label}</Text>
-            <Text type="supporting" hasTabularNumbers xstyle={styles.metadataItem}>
-              {t('providers.customModels', { count: customModelCount })}
-            </Text>
-          </span>
-        </span>
-      )}
-      endContent={(
-        <HStack align="center" gap={3} justify="end">
-          <Tooltip
-            content={switchTip}
-            focusTrigger="always"
-            isEnabled={!isSwitchLocked && !toggle.isPending && !remove.isPending}
+    <Item
+      role="listitem"
+      variant="outline"
+      className="
+        relative flex-nowrap gap-3 rounded-none border-0
+        not-first:border-t
+        hover:bg-muted/50
+      "
+    >
+      <ItemMedia>
+        <ProviderIcon icon={icon} name={name} />
+      </ItemMedia>
+      <ItemContent className="min-w-0 gap-0.5">
+        <ItemTitle className="max-w-full text-sm">
+          <button
+            type="button"
+            className="
+              truncate text-left outline-none
+              after:absolute after:inset-0
+              focus-visible:after:inset-ring-2
+              focus-visible:after:inset-ring-ring
+            "
+            aria-haspopup="dialog"
+            disabled={isBusy}
+            onClick={onEdit}
           >
-            <Switch
-              label={t('providers.enable', { name })}
-              isLabelHidden
-              size="sm"
-              value={toggle.isPending ? toggle.variables : enabled}
-              isLoading={toggle.isPending}
-              isDisabled={isSwitchLocked || remove.isPending}
-              disabledMessage={isSwitchLocked ? t('providers.inUse') : undefined}
-              onChange={(next) => toggle.mutate(next)}
-            />
-          </Tooltip>
-          <DeleteProvider
-            key={inUse ? 'in-use' : 'available'}
-            name={name}
-            isDisabled={inUse || toggle.isPending}
-            disabledMessage={inUse ? t('providers.inUse') : undefined}
-            isDeleting={remove.isPending}
-            hasError={remove.isError}
-            onDelete={() => remove.mutate()}
-            onReset={remove.reset}
+            {name}
+          </button>
+        </ItemTitle>
+        <ItemDescription className="flex items-center gap-2 whitespace-nowrap">
+          <span className="truncate" dir="ltr">{baseUrl}</span>
+          <span aria-hidden="true">·</span>
+          <span>{protocols[protocol].label}</span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">{t('providers.customModels', { count: customModelCount })}</span>
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions className="relative gap-3">
+        <Tooltip disabled={isBusy}>
+          <TooltipTrigger
+            render={(
+              <Switch
+                aria-label={t('providers.enable', { name })}
+                aria-busy={toggle.isPending}
+                className="motion-safe:aria-busy:animate-pulse"
+                tabIndex={isBusy ? -1 : 0}
+                checked={toggle.isPending ? toggle.variables : enabled}
+                disabled={isSwitchLocked || isBusy}
+                onCheckedChange={(next) => toggle.mutate(next)}
+              />
+            )}
           />
-        </HStack>
-      )}
-      onClick={() => {
-        if (!toggle.isPending && !remove.isPending) {
-          onEdit();
-        }
-      }}
-    />
+          <TooltipContent role="tooltip" className="wrap-anywhere">{switchTip}</TooltipContent>
+        </Tooltip>
+        <DeleteProvider
+          key={inUse ? 'in-use' : 'available'}
+          name={name}
+          isDisabled={inUse || toggle.isPending}
+          disabledMessage={inUse ? t('providers.inUse') : undefined}
+          isDeleting={remove.isPending}
+          hasError={remove.isError}
+          onDelete={() => remove.mutate()}
+          onReset={remove.reset}
+        />
+      </ItemActions>
+    </Item>
   );
 }

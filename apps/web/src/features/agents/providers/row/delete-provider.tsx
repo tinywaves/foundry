@@ -1,11 +1,11 @@
-import { Button } from '@astryxdesign/core/Button';
-import { IconButton } from '@astryxdesign/core/IconButton';
-import { Popover } from '@astryxdesign/core/Popover';
-import { HStack, VStack } from '@astryxdesign/core/Stack';
-import { Text } from '@astryxdesign/core/Text';
-import { Trash2Icon } from 'lucide-react';
+import Delete02Icon from '@hugeicons/core-free-icons/Delete02Icon';
+import Loading02Icon from '@hugeicons/core-free-icons/Loading02Icon';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '#components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '#components/ui/popover';
+import { Tooltip, TooltipContent, TooltipTrigger } from '#components/ui/tooltip';
 
 interface DeleteProviderProps {
   name: string;
@@ -28,6 +28,7 @@ export function DeleteProvider({
 }: DeleteProviderProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const label = t('providers.deleteLabel', { name });
   const title = t('providers.deleteTitle', { name });
   function change(shouldOpen: boolean) {
     if (isDeleting) {
@@ -37,37 +38,52 @@ export function DeleteProvider({
     onReset();
   }
   return (
-    <Popover
-      label={title}
-      alignment="end"
-      isModal={false}
-      isOpen={isOpen}
-      onOpenChange={change}
-      width={280}
-      content={(
-        <VStack gap={3}>
-          <Text weight="semibold">{title}</Text>
-          {hasError && <Text role="alert">{t('providers.deleteError')}</Text>}
-          <HStack justify="end" gap={2}>
-            <Button label={t('providers.cancel')} isDisabled={isDeleting} onClick={() => change(false)} />
-            <Button
-              label={t('providers.delete')}
-              variant="destructive"
-              isDisabled={isDisabled}
-              isLoading={isDeleting}
-              onClick={onDelete}
+    <Popover open={isOpen} onOpenChange={change}>
+      <Tooltip disabled={isOpen || (isDisabled && !disabledMessage)}>
+        <TooltipTrigger
+          render={(
+            <PopoverTrigger
+              disabled={isDisabled}
+              render={(
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-lg"
+                  aria-label={label}
+                  focusableWhenDisabled={!!disabledMessage}
+                  className="
+                    text-muted-foreground
+                    not-aria-disabled:hover:text-destructive
+                    aria-disabled:cursor-not-allowed aria-disabled:opacity-50
+                  "
+                />
+              )}
             />
-          </HStack>
-        </VStack>
-      )}
-    >
-      <IconButton
-        label={t('providers.deleteLabel', { name })}
-        tooltip={disabledMessage}
-        variant="ghost"
-        icon={<Trash2Icon size={16} />}
-        isDisabled={isDisabled}
-      />
+          )}
+        >
+          <HugeiconsIcon icon={Delete02Icon} aria-hidden="true" />
+        </TooltipTrigger>
+        <TooltipContent role="tooltip" className="wrap-anywhere">{disabledMessage ?? label}</TooltipContent>
+      </Tooltip>
+      <PopoverContent align="end" aria-label={title} className="gap-3 p-3">
+        <p className="font-medium wrap-anywhere">{title}</p>
+        {hasError && <p role="alert" className="text-destructive">{t('providers.deleteError')}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" disabled={isDeleting} onClick={() => change(false)}>
+            {t('providers.cancel')}
+          </Button>
+          <Button variant="destructive" disabled={isDisabled || isDeleting} aria-busy={isDeleting} onClick={onDelete}>
+            {isDeleting && (
+              <HugeiconsIcon
+                icon={Loading02Icon}
+                className="animate-spin"
+                aria-hidden="true"
+              />
+            )}
+            <span>{t('providers.delete')}</span>
+          </Button>
+        </div>
+      </PopoverContent>
     </Popover>
   );
 }

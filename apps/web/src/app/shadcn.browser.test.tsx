@@ -6,6 +6,8 @@ import { expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button } from '#components/ui/button';
+import { Input } from '#components/ui/input';
+import { Switch } from '#components/ui/switch';
 
 it.each(['light', 'dark', 'system'] as const)('applies the shadcn preset alongside Astryx in %s mode', async (mode) => {
   const view = await render(
@@ -25,6 +27,7 @@ it.each(['light', 'dark', 'system'] as const)('applies the shadcn preset alongsi
   const cancel = view.getByRole('button', { name: 'Cancel' }).element();
   const isDark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
 
+  expect(getComputedStyle(document.documentElement).colorScheme).toBe(mode === 'system' ? 'light dark' : mode);
   expect(getComputedStyle(existing).fontFamily).toContain('system-ui');
   expect(getComputedStyle(save).fontFamily).toContain('Figtree Variable');
   expect(getComputedStyle(save).height).toBe('28px');
@@ -36,6 +39,30 @@ it.each(['light', 'dark', 'system'] as const)('applies the shadcn preset alongsi
   } else {
     expect(outlineBackground).toBe('rgba(0, 0, 0, 0)');
   }
+});
+
+it('leaves shadcn actions on their native cursors and keeps specialized cursors', async () => {
+  const view = await render(
+    <>
+      <Button className="shadcn">Add provider</Button>
+      <div className="shadcn">
+        <button type="button">Edit</button>
+        <Switch aria-label="Enable provider" />
+        <Switch aria-label="In use" disabled />
+        <Input aria-label="Name" />
+      </div>
+    </>,
+  );
+  for (const control of [
+    view.getByRole('button', { name: 'Add provider' }),
+    view.getByRole('button', { name: 'Edit' }),
+    view.getByRole('switch', { name: 'Enable provider' }),
+  ]) {
+    await control.hover();
+    expect(getComputedStyle(control.element()).cursor).not.toBe('pointer');
+  }
+  await expect.element(view.getByRole('switch', { name: 'In use' })).toHaveStyle({ cursor: 'not-allowed' });
+  await expect.element(view.getByRole('textbox')).toHaveStyle({ cursor: 'text' });
 });
 
 it('merges Base UI state classes and supports keyboard activation', async () => {

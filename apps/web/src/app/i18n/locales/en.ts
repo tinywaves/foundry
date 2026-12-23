@@ -221,8 +221,6 @@ export const en = {
       collapseSidebar: 'Collapse sidebar',
       expandSidebar: 'Expand sidebar',
       resizeSidebar: 'Resize sidebar',
-      menu: 'Menu',
-      search: 'Search',
       agents: 'Agents',
       providers: 'Providers',
       library: 'Library',

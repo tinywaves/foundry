@@ -223,8 +223,6 @@ export const ja: Messages = {
       collapseSidebar: 'サイドバーを折りたたむ',
       expandSidebar: 'サイドバーを展開',
       resizeSidebar: 'サイドバーの幅を変更',
-      menu: 'メニュー',
-      search: '検索',
       agents: 'エージェント',
       providers: 'プロバイダー',
       library: 'ライブラリ',

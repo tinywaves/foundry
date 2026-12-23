@@ -223,8 +223,6 @@ export const zhHans: Messages = {
       collapseSidebar: '收起侧边栏',
       expandSidebar: '展开侧边栏',
       resizeSidebar: '调整侧边栏宽度',
-      menu: '菜单',
-      search: '搜索',
       agents: '智能体',
       providers: '提供商',
       library: '资料库',

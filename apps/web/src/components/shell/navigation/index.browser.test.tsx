@@ -151,6 +151,17 @@ it('displays the Foundry logo without a link or a keyboard stop', async () => {
   await expect.element(sidebar.getByRole('button', { name: 'Collapse sidebar' })).toHaveFocus();
 });
 
+it('starts sidebar navigation with Agents directly after the toggle', async () => {
+  mockSettings();
+  await mount('/');
+  const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
+  await expect.element(sidebar.getByText('Menu', { exact: true })).not.toBeInTheDocument();
+  await expect.element(sidebar.getByText('Search', { exact: true })).not.toBeInTheDocument();
+  sidebar.getByRole('button', { name: 'Collapse sidebar' }).element().focus();
+  await userEvent.keyboard('{Tab}');
+  await expect.element(sidebar.getByRole('button', { name: 'Agents' })).toHaveFocus();
+});
+
 it('starts at the minimum sidebar width and keeps both footer actions visible', async () => {
   await page.viewport(1280, 800);
   mockSettings();

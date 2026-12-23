@@ -223,8 +223,6 @@ export const ko: Messages = {
       collapseSidebar: '사이드바 접기',
       expandSidebar: '사이드바 펼치기',
       resizeSidebar: '사이드바 너비 조절',
-      menu: '메뉴',
-      search: '검색',
       agents: '에이전트',
       providers: '제공업체',
       library: '라이브러리',

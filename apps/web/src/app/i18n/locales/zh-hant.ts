@@ -223,8 +223,6 @@ export const zhHant: Messages = {
       collapseSidebar: '收合側邊欄',
       expandSidebar: '展開側邊欄',
       resizeSidebar: '調整側邊欄寬度',
-      menu: '選單',
-      search: '搜尋',
       agents: '智慧體',
       providers: '供應商',
       library: '資料庫',

@@ -133,18 +133,6 @@ export function SidebarGroup({ className, ...props }: ComponentProps<'div'>) {
   );
 }
 
-export function SidebarGroupLabel({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="sidebar-group-label"
-      className={cn(`
-        flex h-7 items-center px-2 text-xs font-medium text-muted-foreground
-      `, className)}
-      {...props}
-    />
-  );
-}
-
 export function SidebarMenu({ className, ...props }: ComponentProps<'ul'>) {
   return (
     <ul
@@ -153,10 +141,6 @@ export function SidebarMenu({ className, ...props }: ComponentProps<'ul'>) {
       {...props}
     />
   );
-}
-
-export function SidebarMenuItem(props: ComponentProps<'li'>) {
-  return <li data-slot="sidebar-menu-item" {...props} />;
 }
 
 const menuButton = `

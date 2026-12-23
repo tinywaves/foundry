@@ -21,5 +21,17 @@ export default defineConfig({
     react: {
       language: 'typescript',
     },
+    tailwindcss: {
+      settings: {
+        cwd: './apps/web',
+        entryPoint: 'src/app/shadcn.css',
+      },
+      overrides: {
+        // These selectors live in the shell stylesheets and the shadcn base layer.
+        'better-tailwindcss/no-unknown-classes': ['error', {
+          ignore: ['^(?:page-toolbar|page-without-toolbar|shell-footer|sidebar-preview|titlebar-toggle|shadcn)$'],
+        }],
+      },
+    },
   },
 });

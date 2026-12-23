@@ -1,4 +1,5 @@
 import stylex from '@stylexjs/unplugin';
+import tailwindcss from '@tailwindcss/vite';
 import process from 'node:process';
 import { defineConfig } from 'vite';
 import { developmentPort } from '../../packages/runtime/src/development.ts';
@@ -8,12 +9,15 @@ function apiProxy(defaultPort: string) {
 }
 
 export default defineConfig({
-  plugins: [stylex.vite({
-    classNamePrefix: 'foundry-',
-    runtimeInjection: false,
-    // Vite injects the dev stylesheet before Astryx and appends it in production.
-    useCSSLayers: { before: ['reset', 'astryx-base', 'astryx-theme'] },
-  })],
+  plugins: [
+    tailwindcss(),
+    stylex.vite({
+      classNamePrefix: 'foundry-',
+      runtimeInjection: false,
+      // Vite injects the dev stylesheet before Astryx and appends it in production.
+      useCSSLayers: { before: ['reset', 'astryx-base', 'astryx-theme'] },
+    }),
+  ],
   // The whole app runs in the browser. Astryx client directives need no server boundary.
   build: { rolldownOptions: { checks: { moduleLevelDirective: false } } },
   // Let the browser warmup load optimized dependencies while Vite crawls static imports.

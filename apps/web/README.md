@@ -299,6 +299,30 @@ navigation and search. Each panel tests its own controls, loading, retries
 and failed saves with the [shared test setup](src/features/settings/test-utils.tsx).
 For a live server check, follow the [CLI walkthrough](../../README.md#try-the-cli-with-the-app-open).
 
+## shadcn/ui
+
+Web uses [preset `b1D0eCxc`](https://ui.shadcn.com/create?preset=b1D0eCxc)
+with Base UI, Mira, Neutral, Hugeicons and Figtree. The
+[configuration](components.json) and [stylesheet](src/app/shadcn.css) come
+from `shadcn init --template vite --preset b1D0eCxc`. To inspect the preset
+or add a component, run these commands from the repository root.
+
+```sh
+pnpm --filter @foundry/web exec shadcn info
+pnpm --filter @foundry/web exec shadcn add card --dry-run
+pnpm --filter @foundry/web exec shadcn add card
+```
+
+Import [Button](src/components/ui/button.tsx) from `#components/ui/button`
+and [cn](src/lib/utils.ts) from `#lib/utils`. Apply `className="shadcn"`
+to a new surface to opt into Figtree, foreground, background and border
+defaults. Astryx still supplies the document reset and interface font.
+Tailwind Preflight stays off. Both the preset colors and `dark:` utilities
+follow the existing Light, Dark and System choices in [Appearance](#appearance).
+
+The Web bundle includes the [shadcn license](public/licenses/shadcn.txt)
+and [Figtree license](public/licenses/figtree.txt).
+
 ## Astryx templates
 
 Foundry uses the Astryx Neutral theme and adapts the

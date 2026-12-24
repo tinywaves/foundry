@@ -14,8 +14,8 @@ export default defineConfig({
     stylex.vite({
       classNamePrefix: 'foundry-',
       runtimeInjection: false,
-      // Vite injects the dev stylesheet before Astryx and appends it in production.
-      useCSSLayers: { before: ['reset', 'astryx-base', 'astryx-theme'] },
+      // Keep the same layer order regardless of when Vite inserts the StyleX sheet.
+      useCSSLayers: { before: ['reset', 'base', 'utilities'] },
     }),
   ],
   // The whole app runs in the browser. Astryx client directives need no server boundary.

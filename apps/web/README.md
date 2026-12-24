@@ -342,15 +342,18 @@ Import [Button](src/components/ui/button.tsx) from `#components/ui/button`
 and [cn](src/lib/utils.ts) from `#lib/utils`. Apply `className="shadcn"`
 to a new surface to opt into Figtree, foreground, background and border
 defaults. A custom interface font overrides Figtree. Tailwind Preflight
-provides the document reset. Astryx supplies component and theme styles
-for settings and notifications. Both the preset colors and `dark:` utilities
-follow the existing Light, Dark and System choices in [Appearance](#appearance).
+provides the document reset. Paragraphs inherit typography from their
+parent. Both the preset colors and `dark:` utilities follow the Light, Dark
+and System choices in [Appearance](#appearance).
 
 The Web bundle includes the [shadcn license](public/licenses/shadcn.txt)
 and [Figtree license](public/licenses/figtree.txt).
 
 ## Astryx templates
 
-Foundry uses the Astryx Neutral theme and adapts the
-[settings dialog](https://astryx.atmeta.com/templates?preview=settings-dialog)
-template. See the [template license](ASTRYX-LICENSE).
+Foundry retains Astryx components and the Neutral theme provider while
+the UI moves to shadcn. The app loads neither the Astryx component
+stylesheet nor the Neutral stylesheet. Settings and notifications temporarily
+lack their Astryx layout and styling. The settings dialog adapts the
+[Astryx template](https://astryx.atmeta.com/templates?preview=settings-dialog).
+See the [template license](ASTRYX-LICENSE).

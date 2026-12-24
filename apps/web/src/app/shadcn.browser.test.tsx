@@ -9,11 +9,12 @@ import { Button } from '#components/ui/button';
 import { Input } from '#components/ui/input';
 import { Switch } from '#components/ui/switch';
 
-it.each(['light', 'dark', 'system'] as const)('applies the shadcn preset alongside Astryx in %s mode', async (mode) => {
+it.each(['light', 'dark', 'system'] as const)('keeps shadcn typography and colors in %s mode', async (mode) => {
   const view = await render(
     <Theme theme={neutralTheme} mode={mode}>
       <AstryxButton label="Existing" />
-      <div className="shadcn">
+      <div className="shadcn text-sm font-medium text-muted-foreground">
+        <p>Provider address</p>
         <Button>
           <svg aria-hidden="true" />
           Save
@@ -23,12 +24,19 @@ it.each(['light', 'dark', 'system'] as const)('applies the shadcn preset alongsi
     </Theme>,
   );
   const existing = view.getByRole('button', { name: 'Existing' }).element();
+  const paragraph = view.getByText('Provider address').element();
   const save = view.getByRole('button', { name: 'Save' }).element();
   const cancel = view.getByRole('button', { name: 'Cancel' }).element();
   const isDark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
 
   expect(getComputedStyle(document.documentElement).colorScheme).toBe(mode === 'system' ? 'light dark' : mode);
   expect(getComputedStyle(existing).fontFamily).toContain('system-ui');
+  const parentStyle = getComputedStyle(paragraph.parentElement!);
+  const paragraphStyle = getComputedStyle(paragraph);
+  expect(parentStyle.fontFamily).toContain('Figtree Variable');
+  for (const property of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'color'] as const) {
+    expect(paragraphStyle[property]).toBe(parentStyle[property]);
+  }
   expect(getComputedStyle(save).fontFamily).toContain('Figtree Variable');
   expect(getComputedStyle(save).height).toBe('28px');
   expect(save.querySelector('svg')?.getBoundingClientRect().width).toBe(14);

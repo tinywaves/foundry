@@ -1,17 +1,23 @@
-/* Keep Tailwind defaults below Astryx component and theme styles. */
-@layer base, utilities;
+@layer reset, base, utilities;
 @import 'tailwindcss/theme.css' layer(reset) theme(inline);
 @import 'tailwindcss/preflight.css' layer(reset);
 @import 'tailwindcss/utilities.css' layer(utilities) source('../');
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/figtree';
+@import './fonts.css';
 
 @source not "../**/*.test.{ts,tsx}";
 
-/* Astryx sets data-theme on the root only for an explicit color choice. */
-:root:not([data-theme]) {
+:root {
   color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 @custom-variant dark {
@@ -27,8 +33,6 @@
 }
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--interface-font, 'Figtree Variable', sans-serif);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

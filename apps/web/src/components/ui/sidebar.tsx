@@ -103,16 +103,6 @@ export function SidebarHeader({ className, ...props }: ComponentProps<'div'>) {
   );
 }
 
-export function SidebarFooter({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="sidebar-footer"
-      className={cn('flex shrink-0 flex-col gap-2 p-2', className)}
-      {...props}
-    />
-  );
-}
-
 export function SidebarContent({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div

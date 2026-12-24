@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import {
-  pickerTitle,
   providerEnabledInput,
   providerId,
   providerInput,
@@ -49,13 +48,6 @@ export function providersRoutes(service: Core['providers']) {
       throw new ServiceError('INVALID_PROVIDER', 'Invalid provider connection', 400);
     }
     return c.json(await service.previewModels(input.data, c.req.raw.signal));
-  });
-  routes.post('/icon', async (c) => {
-    const options = pickerTitle.safeParse(await readJson(c));
-    if (!options.success) {
-      throw new ServiceError('INVALID_PICKER', 'Invalid icon selection options', 400);
-    }
-    return c.json(await service.pickIcon(options.data.title));
   });
   return routes;
 }

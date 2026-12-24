@@ -5,7 +5,7 @@ import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { openTestApp } from './fixture';
 import { createClient } from '../packages/client/src';
-import { configureDevelopment, getPaths, serverURL } from '../packages/runtime/src';
+import { configureDevelopment, ensureServer, getPaths, serverURL } from '../packages/runtime/src';
 
 it(
   'isolates development from the built server and data directory by default',
@@ -39,13 +39,15 @@ it(
   },
 );
 
-it('checks the actual HTTP response through the shared client', async ({ onTestFinished }) => {
+it('reuses an API-only server without requesting an application endpoint', async ({ onTestFinished }) => {
   const { app, close } = await openTestApp();
   onTestFinished(close);
+  const requests: string[] = [];
   const server = createServer(async (req, res) => {
-    const response = await app.request(req.url ?? '/');
+    requests.push(`${req.method} ${req.url}`);
+    const response = await app.request(req.url ?? '/', { method: req.method });
     res.writeHead(response.status, Object.fromEntries(response.headers));
-    res.end(await response.text());
+    res.end();
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -55,23 +57,20 @@ it('checks the actual HTTP response through the shared client', async ({ onTestF
       throw new Error('Missing port');
     }
     const url = serverURL(String(address.port));
-    expect(await createClient(url).ping()).toEqual({
-      service: 'foundry',
-      status: 'ok',
-      apiVersion: 1,
-    });
-    const response = await fetch(`${url}/api/v1/ping`);
-    expect(response.headers.get('cache-control')).toBe('no-store');
+    await expect(ensureServer(url)).resolves.toBeUndefined();
+    expect(requests).toEqual(['HEAD /']);
   } finally {
     server.close();
   }
 });
 
 it.each([
-  [503, 'Server returned HTTP 503'],
-  [200, 'Incompatible Foundry server'],
-] as const)('rejects unexpected servers returning HTTP %i', async (status, message) => {
-  const server = createServer((_req, res) => res.writeHead(status).end('{"status":"ok"}'));
+  [503, 'Foundry/1', 'Server returned HTTP 503'],
+  [200, 'Foundry/2', 'Incompatible Foundry server'],
+  [200, 'Other', 'Incompatible Foundry server'],
+  [404, 'Other', 'Incompatible Foundry server'],
+] as const)('rejects HTTP %i from %s', async (status, identity, message) => {
+  const server = createServer((_req, res) => res.writeHead(status, { Server: identity }).end());
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   try {
@@ -80,8 +79,47 @@ it.each([
       throw new Error('Missing port');
     }
     const url = serverURL(String(address.port));
-    await expect(createClient(url).ping()).rejects.toThrow(message);
+    await expect(ensureServer(url)).rejects.toThrow(message);
   } finally {
     server.close();
   }
+});
+
+it('lets an event stream reconnect and only replaces it after a terminal error', ({ onTestFinished }) => {
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const streams: Stream[] = [];
+  class Stream extends EventTarget {
+    readonly CLOSED = 2;
+    readyState = 0;
+    constructor() {
+      super();
+      streams.push(this);
+    }
+
+    close() {
+      this.readyState = this.CLOSED;
+    }
+  }
+  vi.stubGlobal('EventSource', Stream);
+  const refresh = vi.fn();
+  const unsubscribe = createClient(serverURL('12345')).subscribe(refresh);
+  streams[0].dispatchEvent(new Event('open'));
+  streams[0].dispatchEvent(new Event('error'));
+  vi.runOnlyPendingTimers();
+  expect(streams).toHaveLength(1);
+  streams[0].close();
+  streams[0].dispatchEvent(new Event('error'));
+  vi.runOnlyPendingTimers();
+  expect(streams).toHaveLength(2);
+  streams[1].dispatchEvent(new Event('open'));
+  expect(refresh).toHaveBeenCalledTimes(2);
+  streams[1].close();
+  streams[1].dispatchEvent(new Event('error'));
+  unsubscribe();
+  vi.runOnlyPendingTimers();
+  expect(streams).toHaveLength(2);
 });

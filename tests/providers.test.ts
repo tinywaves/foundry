@@ -1,11 +1,9 @@
 import { Buffer } from 'node:buffer';
-import { readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { createClient } from '../packages/client/src';
 import { iconLimit, providerInput, providersPath, sitesModel } from '../packages/contracts/src';
 import { createCore } from '../packages/core/src';
-import * as native from '../packages/core/src/infra/pick-path';
 import { openTestApp, temporaryDatabase } from './fixture';
 
 const base = { name: 'Gateway', protocol: 'openai-chat', baseUrl: 'https://example.com/v1' } as const;
@@ -21,55 +19,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('shares one picker, handles cancellation and stores only the selected image data', async () => {
-  const { app, options, close } = await openTestApp();
-  onTestFinished(close);
-  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => app.request(url.href, init));
-  const client = createClient(options.url);
-  const pending = Promise.withResolvers<string | null>();
-  const pick = vi.spyOn(native, 'pickPath').mockReturnValueOnce(pending.promise);
-  const first = client.pick({ kind: 'directory' });
-  await vi.waitFor(() => expect(pick).toHaveBeenCalledOnce());
-  await expect(client.providers.pickIcon()).rejects.toMatchObject({ code: 'FILE_PICKER_BUSY' });
-  pending.resolve(null);
-  expect(await first).toEqual({ path: null });
-  const source = path.join(options.root, 'icon image.png');
-  writeFileSync(source, Buffer.from(png, 'base64'));
-  pick.mockResolvedValue(source);
-  const { icon } = await client.providers.pickIcon('Choose icon');
-  expect(icon).toBe(`data:image/png;base64,${png}`);
-  const created = await client.providers.create({ ...base, icon });
-  writeFileSync(source, 'invalid');
-  expect(await client.providers.get(created.id)).toMatchObject({ icon });
-  await expect(client.providers.pickIcon()).rejects.toMatchObject({ code: 'INVALID_ICON' });
-  pick.mockRejectedValueOnce(new Error('Private path'));
-  await expect(client.pick({ kind: 'file' })).rejects.toMatchObject({ code: 'FILE_PICKER_FAILED' });
-  pick.mockResolvedValueOnce(null);
-  expect(await client.providers.pickIcon()).toEqual({ icon: null });
-  const response = await app.request(`${providersPath}/icon`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path: source }),
-  });
-  expect(response.status).toBe(400);
-});
-
-it('picks and saves a full-size SVG without changing its bytes', async () => {
+it('stores uploaded PNG data without reading a server path', async () => {
   const { app, options, close } = await openTestApp();
   onTestFinished(close);
   vi.stubGlobal('fetch', (url: URL, init: RequestInit) => app.request(url.href, init));
   const client = createClient(options.url).providers;
-  const file = path.join(options.root, 'logo.svg');
+  const icon = `data:image/png;base64,${png}`;
+  const created = await client.create({ ...base, icon });
+  expect(await client.get(created.id)).toMatchObject({ icon });
+});
+
+it('saves a full-size SVG without changing its bytes', async () => {
+  const { app, options, close } = await openTestApp();
+  onTestFinished(close);
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => app.request(url.href, init));
+  const client = createClient(options.url).providers;
   const source = `\u{FEFF}<?xml version="1.0" encoding="UTF-8"?>\n<!-- Logo -->\n<!DOCTYPE svg>\n${svg}`;
   const full = source + ' '.repeat(iconLimit - Buffer.byteLength(source));
-  writeFileSync(file, full);
-  const pick = vi.spyOn(native, 'pickPath').mockResolvedValue(file);
-  const { icon } = await client.pickIcon();
-  expect(pick).toHaveBeenCalledWith(expect.objectContaining({ extensions: expect.arrayContaining(['svg']) }));
-  expect(icon).toBe(svgIcon(full));
+  const icon = svgIcon(full);
   const { id } = await client.create({ ...base, icon });
-  writeFileSync(file, `${full} `);
-  await expect(client.pickIcon()).rejects.toMatchObject({ code: 'INVALID_ICON' });
   await expect(client.update(id, { ...base, icon: svgIcon(`${full} `) })).rejects.toMatchObject({ code: 'INVALID_ICON' });
   expect(await client.get(id)).toMatchObject({ icon });
   expect(await client.update(id, { ...base, icon: null })).toMatchObject({ icon: null });
@@ -82,10 +50,6 @@ it('rejects disguised SVGs and mismatched image types before publishing changes'
   const client = createClient(options.url).providers;
   const changed = vi.fn();
   core.subscribe(changed);
-  const file = path.join(options.root, 'invalid.svg');
-  writeFileSync(file, `<html>${svg}</html>`);
-  vi.spyOn(native, 'pickPath').mockResolvedValue(file);
-  await expect(client.pickIcon()).rejects.toMatchObject({ code: 'INVALID_ICON' });
   for (const icon of [
     svgIcon(`<html>${svg}</html>`),
     svgIcon('<svg viewBox="0 0 16 16"></svg>'),

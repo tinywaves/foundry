@@ -27,7 +27,6 @@ export function mockLanguages(languages: string[]) {
 
 beforeEach(() => {
   mockLanguages(['en-US']);
-  vi.spyOn(client, 'ping').mockResolvedValue({ service: 'foundry', status: 'ok', apiVersion: 1 });
   vi.spyOn(client.settings, 'fonts').mockResolvedValue(['Example Sans', 'Example Mono']);
 });
 

@@ -2,7 +2,7 @@
 
 [Foundry](../../README.md) · [Settings reference](../../packages/contracts/README.md#appearance-settings) · [Server lifecycle](../../packages/runtime/README.md#server-lifecycle)
 
-Use the CLI to launch the Web UI, probe a running server, or manage settings
+Use the CLI to launch the Web UI or manage providers and settings
 from a terminal or an agent. Run the examples from the repository root.
 
 Run `foundry --version` or `foundry -v` to print the installed version offline.
@@ -28,10 +28,6 @@ server on `11112`. The built and installed CLI use `11111`.
 | Command | Behavior |
 | --- | --- |
 | `web [--no-open]` | Start or reuse Web and print the URL. Use `--no-open` to skip opening a browser. |
-| `ping` | Check a running server's identity and API version without starting one. |
-| `open data-directory` | Open the running server's data directory in the system file manager. |
-| `open server-log` | Open the running server's current UTC log in its default application. |
-| `pick <kind> [--extensions png,jpg] [--title <title>]` | Open the server host's file picker for a file, directory or macOS file-or-directory selection. |
 | `providers list` | List provider IDs, names and usage status. |
 | `providers get <id>` | Read one provider including its saved API key. |
 | `providers add --file <path>` | Create from a JSON file. Use `-` to read stdin. |
@@ -40,24 +36,11 @@ server on `11112`. The built and installed CLI use `11111`.
 | `providers disable <id>` | Disable one provider. |
 | `providers delete <id> --confirm` | Soft-delete one provider, retaining its encrypted key. |
 | `providers models <id>` | Discover live models with custom names taking precedence. |
-| `server info` | Show the running API's URL and its resolved data directory. |
 | `settings list` | List all settings with their effective values. |
 | `settings fonts` | List installed font families for both font settings. |
 | `settings get <key>` | Read one setting. |
 | `settings set <key> <value>` | Save a value and notify connected windows if the record changes. |
 | `settings reset <key>` | Clear the saved value and return the default. |
-
-The `open`, `pick` and `server` commands require a running server. They use the
-selected port even when the CLI's own `FOUNDRY_HOME` differs.
-`open` accepts only the two named targets above. It reports `INVALID_TARGET`
-for an unknown target and `OPEN_FAILED` when it cannot launch the application
-or reach the server. For example, `foundry open server-log --json` returns
-`{"data":{"opened":"server-log"}}` on success.
-
-Like **View logs** in Web and Desktop, `open server-log` resolves
-`logs/server-YYYY-MM-DD.log` using the UTC date at the time of the request.
-The server creates an empty file if the day has just started.
-When the server is unreachable, `server info` exits nonzero with `SERVER_INFO_FAILED`.
 
 Settings and provider commands reuse a running server or start one for the duration of
 the command. The saved values persist after that process exits.
@@ -167,18 +150,17 @@ available after a failed remote request.
 
 ## JSON output
 
-Use `--json` with `ping`, `open`, `pick`, `providers`, `server` and `settings`. For scripts that parse stdout, invoke
-the built entry point directly. Run `pnpm build` first and keep a server
-running for this probe.
+Use `--json` with `providers` and `settings`. For scripts that parse stdout, run
+`pnpm build` first and invoke the built entry point directly.
 
 ```sh
-node apps/cli/dist/index.mjs ping --json
+node apps/cli/dist/index.mjs settings get workspace.appearance.default.color-theme --json
 ```
 
 On success, the CLI exits with status `0` and wraps the result in `data`.
 
 ```json
-{"data":{"service":"foundry","status":"ok","apiVersion":1}}
+{"data":{"key":"workspace.appearance.default.color-theme","value":"system","updatedAt":null}}
 ```
 
 On failure, the CLI exits with status `1`. Branch on `error.code` and use
@@ -188,10 +170,6 @@ the following error.
 ```json
 {"error":{"code":"INVALID_SETTING","message":"Expected one of: system, light, dark"}}
 ```
-
-If `ping` reports `PING_FAILED`, check the [API port](../../packages/runtime/README.md#configuration)
-and confirm that the server is running. A successful `settings list` alone
-does not tell you whether a long-lived server exists.
 
 ## Build and extend the CLI
 

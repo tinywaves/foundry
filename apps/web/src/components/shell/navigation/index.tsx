@@ -1,41 +1,31 @@
 import { toggleSidebarShortcut } from '@foundry/contracts';
 import { normalizeHotkey, useHotkey } from '@tanstack/react-hotkeys';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
 import { Sidebar, SidebarContent, SidebarHeader, SidebarTrigger } from '#components/ui/sidebar';
 import { useSidebar } from '#hooks/use-sidebar';
 import { useSettings } from '../../../app/settings';
-import { NavigationFooter } from './footer';
 import { MainMenu } from './main-menu';
+import { SettingsButton } from './settings-button';
 import { minimumSidebarWidth, SidebarRail } from './sidebar-rail';
 
 export function Navigation() {
   const { t } = useTranslation();
   const { state, toggleSidebar, setPreview } = useSidebar();
-  const sidebarRef = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(minimumSidebarWidth);
-  const [serverOpen, setServerOpen] = useState(false);
   const settingsOpen = useMatch('/settings/*');
   const shortcut = useSettings().data?.[toggleSidebarShortcut];
   useHotkey(
     shortcut && shortcut !== 'off' ? normalizeHotkey(shortcut) : null,
     toggleSidebar,
     {
-      enabled: !settingsOpen && !serverOpen,
+      enabled: !settingsOpen,
       ignoreInputs: true,
       ignoreDefaultPrevented: true,
       requireReset: true,
     },
   );
-
-  function handleServerOpenChange(isOpen: boolean) {
-    setServerOpen(isOpen);
-    // Leaving the sidebar for the popover defers dismissal until the popover closes.
-    if (!isOpen && !sidebarRef.current?.matches(':hover')) {
-      setPreview(false);
-    }
-  }
 
   return (
     <>
@@ -61,37 +51,38 @@ export function Navigation() {
         </button>
       )}
       <Sidebar
-        ref={sidebarRef}
         id="app-sidebar"
         aria-label={t('shell.navigation.sidebar')}
         style={{ width }}
         onPointerLeave={(event) => {
-          if (state === 'preview' && !serverOpen && !event.buttons && !event.currentTarget.querySelector(':focus-visible')) {
+          if (state === 'preview' && !event.buttons && !event.currentTarget.querySelector(':focus-visible')) {
             setPreview(false);
           }
         }}
         onBlur={(event) => {
-          if (state === 'preview' && !serverOpen && !event.currentTarget.contains(event.relatedTarget) && !event.currentTarget.matches(':hover')) {
+          if (state === 'preview' && !event.currentTarget.contains(event.relatedTarget) && !event.currentTarget.matches(':hover')) {
             setPreview(false);
           }
         }}
       >
-        <SidebarHeader className="h-(--titlebar-height) justify-between">
-          <img
-            src="/favicon.png"
-            alt="Foundry"
-            draggable={false}
-            className="ml-1 size-6 rounded-md select-none"
-          />
-          <SidebarTrigger
-            aria-controls="app-sidebar"
-            aria-label={t(state === 'expanded' ? 'shell.navigation.collapseSidebar' : 'shell.navigation.expandSidebar')}
-          />
-        </SidebarHeader>
+        {state !== 'collapsed' && (
+          <SidebarHeader className="h-(--titlebar-height)">
+            <img
+              src="/favicon.png"
+              alt="Foundry"
+              draggable={false}
+              className="mr-auto ml-1 size-6 rounded-md select-none"
+            />
+            <SettingsButton />
+            <SidebarTrigger
+              aria-controls="app-sidebar"
+              aria-label={t(state === 'expanded' ? 'shell.navigation.collapseSidebar' : 'shell.navigation.expandSidebar')}
+            />
+          </SidebarHeader>
+        )}
         <SidebarContent>
           <MainMenu />
         </SidebarContent>
-        <NavigationFooter isOpen={serverOpen} onOpenChange={handleServerOpenChange} />
         {state === 'expanded' && <SidebarRail width={width} onResize={setWidth} />}
       </Sidebar>
     </>

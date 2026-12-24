@@ -11,7 +11,7 @@ Foundry is a local-first desktop and browser application with the same operation
 | Desktop | Watched Electron main process and Vite renderer | Sandboxed Electron window on Server |
 | CLI | Citty commands run through tsx | Node executable |
 
-Each application builds into its own dist directory. Build dependencies before launching built clients. The root scripts coordinate processes and shut down only the ones they started. A foreground launcher owns its server. A connectivity probe never starts one. For development, keep the API and Vite ports distinct. Use a separate FOUNDRY_HOME and ports for parallel test runs.
+Each application builds into its own dist directory. Build dependencies before launching built clients. The root scripts coordinate processes and shut down only the ones they started. A foreground launcher owns its server. For development, keep the API and Vite ports distinct. Use a separate FOUNDRY_HOME and ports for parallel test runs.
 
 ## Dependency boundaries
 
@@ -24,23 +24,19 @@ Each application builds into its own dist directory. Build dependencies before l
 - apps/web keeps routes and providers under app and business UI under features. React Router owns the active settings panel. TanStack Query owns server state. SSE invalidates affected queries, including after a reconnect.
 - apps/desktop owns windows and platform capabilities. Add a restricted preload bridge only when a native interaction requires it.
 
-## Server diagnostics
+## Server identity and live updates
 
-The local server passes its listening URL and resolved paths to Core.
-The sidebar and CLI read `/api/v1/server/info` through the same typed client.
+The launcher checks the versioned HTTP `Server` header on `HEAD /` before
+reusing a process. This works with both the API-only development server
+and the built server that also serves Web.
+
+Web subscribes directly to the event stream. Each connection refreshes
+the provider list and settings. EventSource handles transient interruptions.
+The client reopens a permanently closed stream after five seconds.
+
 Server writes [structured logs](../apps/server/README.md#logs) by UTC date.
 Core reports recoverable failures where it handles them. Propagated failures
 preserve their cause for Server to log once at the request boundary.
-Core filters a bounded tail of daily files to known events for
-`/api/v1/server/logs`. The connection probe stays independent of these reads.
-After a failed probe, Web reopens the shared event stream on recovery
-and refreshes any visible details.
-
-Web, Desktop and the CLI share `POST /api/v1/open`. Clients send a
-registered target name. Core resolves the path against the running
-server's configuration and asks the operating system to open the file
-or folder. The `server-log` target uses the current UTC date on each request.
-This action returns no file contents and publishes no changes.
 
 ## Settings and storage
 

@@ -84,9 +84,9 @@ Local agent configurations are unaffected.
 header. The header and scroll area share 12px side padding. The scroll area
 also has 8px of top and bottom padding. Pass `toolbar={{ left, right }}`
 for optional page actions. The sidebar header displays the Foundry logo
-and a button to collapse or expand the sidebar. On macOS both headers
-support window dragging except during a sidebar preview, so the pointer
-can reach the expand button.
+on the left and the **Settings** and sidebar toggle buttons on the right.
+On macOS both headers support window dragging outside the buttons except
+during a sidebar preview.
 
 ## Library settings
 
@@ -105,27 +105,6 @@ field to clear it. If discovery fails, saved custom models remain
 available. If the provider is disabled or the picker cannot find the saved
 provider or model, the field shows only **Unavailable**. You can still
 clear the selection or choose another model.
-
-## Local Server
-
-Choose **Local Server** next to **Settings**. Hover over the status dot
-to check the connection.
-
-Use the copy buttons to copy the full API address or data directory.
-Both lines follow the selected monospace font. In development the
-address shows the API port behind Vite. The folder button opens the
-directory in the system file manager.
-
-**Test connection** runs the same probe as `foundry ping`. The sidebar
-checks the connection every 30 seconds while visible, on event stream
-errors and when the window regains focus. After a failed check it retries
-every five seconds. Recovery restores live updates and refreshes open
-server details.
-
-**View logs** and [`foundry open server-log`](../cli/README.md#commands)
-open the same `logs/server-YYYY-MM-DD.log` in the default application.
-The server resolves the current UTC date on each request, even when the
-panel stays open overnight. The panel never loads log contents.
 
 ## Appearance
 
@@ -276,7 +255,7 @@ Desktop or the CLI refreshes open model lists and draft previews.
 | Change an Agents page | [Agents](src/features/agents/), including [Providers](src/features/agents/providers/) |
 | Change model selection | [Model selector](src/components/model-selector/), [shared provider query](src/app/provider-list.ts) and [Library settings](src/features/settings/panels/library/) |
 | Change a Library page | [Library](src/features/library/), including [Sites](src/features/library/sites.tsx) |
-| Change the sidebar footer or Local Server panel | [Footer](src/components/shell/navigation/footer/index.tsx) and [Local Server](src/components/shell/navigation/footer/local-server/) |
+| Change the sidebar header | [Navigation](src/components/shell/navigation/index.tsx) and [Settings button](src/components/shell/navigation/settings-button.tsx) |
 | Change the settings layout or navigation | [Dialog](src/features/settings/dialog/index.tsx), [side navigation](src/features/settings/dialog/side-nav.tsx) and [content pane](src/features/settings/dialog/content-pane.tsx) |
 | Add a panel or search result | [Panel registry](src/features/settings/panels/index.ts) and [search](src/features/settings/search/use-settings-search.ts) |
 | Change a panel | [Appearance](src/features/settings/panels/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
@@ -331,7 +310,7 @@ pnpm --filter @foundry/web exec shadcn add card
 ```
 
 The [shell](src/components/shell/) adapts [sidebar-07](https://ui.shadcn.com/blocks/sidebar#sidebar-07)
-to Foundry's navigation and local server controls.
+to Foundry's navigation and Settings shortcut.
 The [sidebar components](src/components/ui/sidebar.tsx) use a desktop-only
 provider with per-window state. The shortcut comes from Foundry settings.
 The [Providers page](src/features/agents/providers/index.tsx) uses shadcn/ui

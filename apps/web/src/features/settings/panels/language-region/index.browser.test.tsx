@@ -212,10 +212,10 @@ it('localizes search, panels and the shell on live changes without a reload', as
   await userEvent.keyboard('{Enter}');
   await expect.element(page.getByRole('textbox', { name: zhHans.settings.shortcuts.toggleSidebar.inputLabel })).toBeVisible();
   await page.getByRole('button', { name: zhHans.common.close, exact: true }).click();
-  await expect.element(page.getByText(zhHans.shell.connection.title, { exact: true })).toBeVisible();
+  await expect.element(page.getByRole('button', { name: zhHans.settings.title, exact: true })).toBeVisible();
   list.mockResolvedValue([]);
   refresh();
-  await expect.element(page.getByText('Local Server', { exact: true })).toBeVisible();
+  await expect.element(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
 });
 
 it('opens keyboard shortcuts from the Japanese settings sidebar', async () => {

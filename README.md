@@ -12,7 +12,7 @@ Foundry's desktop app, browser UI, and CLI share one local server. An agent
 can discover commands, change a setting, and read back the result as JSON.
 You see the change in every connected window without a reload.
 
-> **Early development.** You can test the local connection and customize
+> **Early development.** You can configure providers and customize
 > Appearance, Notifications, Keyboard shortcuts, and [Language & region](apps/web/README.md#language--region).
 > Foundry does not yet run agent sessions or sync across devices.
 
@@ -29,22 +29,16 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [Foundry](http://127.0.0.1:5173) and select **Local Server** next to
-**Settings** in the sidebar. Check the server address and data directory,
-then click **Test connection**. You should see **Connected to Foundry**.
-Use the folder button to open the data directory or **View logs** to open
-the current UTC day's `logs/server-YYYY-MM-DD.log` in its default application.
+Open [Foundry](http://127.0.0.1:5173) and select the **Settings** icon next
+to the collapse button at the top of the sidebar.
 To run the desktop app alongside the browser, run `pnpm dev:desktop` in another terminal.
 
 ### Try the CLI with the app open
 
 Open [Settings > Workspace > Appearance](http://127.0.0.1:5173/settings/workspace/appearance).
-In another terminal at the repository root, run these commands.
+In another terminal at the repository root, run this command.
 
 ```sh
-pnpm dev:cli ping --json
-pnpm dev:cli server info --json
-pnpm dev:cli open server-log --json
 pnpm dev:cli settings set workspace.appearance.default.color-theme dark --json
 ```
 
@@ -67,7 +61,7 @@ own startup requirements and usage.
 | --- | --- | --- | --- |
 | [Web UI and settings](apps/web/README.md) | `pnpm dev:web` | `pnpm build:web` | `pnpm start:web` |
 | [Desktop and Electron](apps/desktop/README.md) | `pnpm dev:desktop` | `pnpm build:desktop` | `pnpm start:desktop` |
-| [CLI commands and JSON output](apps/cli/README.md) | `pnpm dev:cli ping` | `pnpm build:cli` | `pnpm start:cli ping` |
+| [CLI commands and JSON output](apps/cli/README.md) | `pnpm dev:cli --llms` | `pnpm build:cli` | `pnpm start:cli --llms` |
 | [Server and HTTP API](apps/server/README.md) | `pnpm dev:server` | `pnpm build:server` | `pnpm start:server` |
 
 `pnpm dev` starts Web and the API directly from source. Use `pnpm dev:all`

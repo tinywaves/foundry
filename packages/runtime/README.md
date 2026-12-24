@@ -42,8 +42,12 @@ at startup.
 ## Server lifecycle
 
 1. [serverURL](src/launcher.ts) builds a loopback URL using the supplied port or `FOUNDRY_PORT`.
-2. `ensureServer` probes that URL through the [client](../client/README.md). A compatible server is reused. An incompatible response stops startup.
-3. If the connection is refused, the launcher starts a child process, waits for readiness, and probes it again.
+2. `ensureServer` checks the HTTP `Server` header with `HEAD /` through the
+   [client](../client/README.md). The expected identity is [versioned](../contracts/src/server.ts).
+   The API-only development server returns 404 for the root page and still
+   supplies this header. A missing or incompatible identity stops startup.
+3. If the connection is refused, the launcher starts a child process, waits
+   for readiness, and checks the server identity again.
 
 The launcher owns only the child it starts. Keep that launcher open while
 other windows use its server. Use distinct API ports for development and

@@ -17,7 +17,7 @@ export async function listen(migrations: string, web?: string) {
   mkdirSync(paths.runtime, { recursive: true, mode: 0o700 });
   let core;
   try {
-    core = await createCore({ ...paths, migrations, url, logger });
+    core = await createCore({ ...paths, migrations, logger });
   } catch (error) {
     logger.fatal({
       errorCode: errorCode(error) ?? 'UNKNOWN_ERROR',

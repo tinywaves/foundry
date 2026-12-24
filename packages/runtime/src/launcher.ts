@@ -1,6 +1,6 @@
 import process from 'node:process';
 import { fork } from 'node:child_process';
-import { createClient } from '@foundry/client';
+import { assertCompatibleServer } from '@foundry/client';
 
 export function serverURL(value = process.env.FOUNDRY_PORT ?? '11111') {
   const port = Number(value);
@@ -11,9 +11,8 @@ export function serverURL(value = process.env.FOUNDRY_PORT ?? '11111') {
 }
 
 export async function ensureServer(url: string, devEntry?: URL, shouldWatch = false) {
-  const client = createClient(url);
   try {
-    await client.ping();
+    await assertCompatibleServer(url);
     return;
   } catch (error) {
     if (!(error instanceof Error && (error.cause as NodeJS.ErrnoException | undefined)?.code === 'ECONNREFUSED')) {
@@ -53,7 +52,7 @@ export async function ensureServer(url: string, devEntry?: URL, shouldWatch = fa
         }
       });
     });
-    await client.ping();
+    await assertCompatibleServer(url);
     return child;
   } catch (error) {
     child.kill();

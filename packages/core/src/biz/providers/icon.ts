@@ -1,11 +1,9 @@
 import { Buffer, isUtf8 } from 'node:buffer';
-import { lstat, open } from 'node:fs/promises';
 import { iconLimit } from '@foundry/contracts';
-import type { FilePicker } from '../file-picker';
 import { ServiceError } from '../../infra/service-error';
 
-function invalid(cause?: unknown) {
-  return new ServiceError('INVALID_ICON', 'Expected a PNG, JPEG, WebP, GIF or SVG icon up to 1 MiB', 400, { cause });
+function invalid() {
+  return new ServiceError('INVALID_ICON', 'Expected a PNG, JPEG, WebP, GIF or SVG icon up to 1 MiB', 400);
 }
 
 function isSvg(bytes: Buffer) {
@@ -51,30 +49,5 @@ export function validateIcon(icon: string) {
   const data = icon.slice(icon.indexOf(',') + 1);
   if (encode(Buffer.from(data, 'base64')) !== icon) {
     throw invalid();
-  }
-}
-
-export async function pickIcon(pick: FilePicker, title?: string) {
-  const { path } = await pick({ kind: 'file', title, extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] });
-  if (!path) {
-    return { icon: null };
-  }
-  let file;
-  try {
-    const stat = await lstat(path);
-    if (!stat.isFile() || stat.size > iconLimit) {
-      throw invalid();
-    }
-    file = await open(path, 'r');
-    const bytes = Buffer.alloc(iconLimit + 1);
-    const { bytesRead } = await file.read(bytes);
-    return { icon: encode(bytes.subarray(0, bytesRead)) };
-  } catch (error) {
-    if (error instanceof ServiceError) {
-      throw error;
-    }
-    throw invalid(error);
-  } finally {
-    await file?.close();
   }
 }

@@ -1,5 +1,4 @@
 import {
-  iconResponse,
   providerDeleteResponse,
   providerDetail,
   providerEnabledResponse,
@@ -50,14 +49,6 @@ export function providersClient(request: Transport) {
     },
     async models(id: string) {
       return providerModels.parse(await request(`${path(id)}/models`, { signal: AbortSignal.timeout(20_000) }));
-    },
-    async pickIcon(title?: string) {
-      return iconResponse.parse(await request(`${providersPath}/icon`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ title }),
-        signal: null,
-      }));
     },
   };
 }

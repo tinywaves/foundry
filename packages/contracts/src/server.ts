@@ -2,14 +2,7 @@ import { z } from 'zod';
 import { providerId, providerProtocol } from './providers';
 import { settingKey } from './settings';
 
-export const serverPath = '/api/v1/server';
-export const serverInfoResponse = z.object({
-  url: z.url({ protocol: /^http$/, hostname: /^127\.0\.0\.1$/ }),
-  dataDirectory: z.string().min(1),
-});
-export type ServerInfo = z.infer<typeof serverInfoResponse>;
-
-export const serverLogLimit = 50;
+export const serverIdentity = 'Foundry/1';
 export const serverLogLevel = z.enum(['debug', 'info', 'warn', 'error', 'fatal']);
 export const serverLogErrorCode = z.enum([
   'EACCES',
@@ -72,25 +65,8 @@ export const serverLogFields = z.object({
   route: z.string().max(100).regex(/^\/api\/[A-Za-z0-9/:*-]+$/).optional(),
   status: z.int().min(100).max(599).optional(),
   durationMs: z.int().nonnegative().optional(),
-  code: z.enum(['OPEN_FAILED', 'FILE_PICKER_FAILED', 'FILE_PICKER_UNAVAILABLE', 'INVALID_ICON', 'INTERNAL_ERROR']).optional(),
+  code: z.enum(['INVALID_ICON', 'INTERNAL_ERROR']).optional(),
   errorType: z.enum(['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'SqliteError', 'ZodError']).catch('Error').optional(),
   errorCode: serverLogErrorCode.optional(),
 });
 export type ServerLogFields = z.infer<typeof serverLogFields>;
-export const serverLogEntry = serverLogFields.extend({
-  time: z.int().min(0).max(8_640_000_000_000_000),
-  level: serverLogLevel,
-  message: z.enum([
-    'Server ready',
-    'Server stopped',
-    'Setting changed',
-    'Provider changed',
-    'Model discovery failed',
-    'Request completed',
-    'Request failed',
-    'Server failed',
-    'Database initialization failed',
-  ]),
-});
-export type ServerLogEntry = z.infer<typeof serverLogEntry>;
-export const serverLogsResponse = z.array(serverLogEntry).max(serverLogLimit);

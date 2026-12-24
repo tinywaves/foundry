@@ -1,11 +1,8 @@
-import { definitions, openTarget, providerProtocol, settingKey } from '@foundry/contracts';
+import { definitions, providerProtocol, settingKey } from '@foundry/contracts';
 
 export const manifest = {
   commands: [
     'web [--no-open]',
-    'ping',
-    ...openTarget.options.map((target) => `open ${target}`),
-    'pick <file|directory|file-or-directory> [--extensions png,jpg] [--title <title>]',
     'providers list',
     'providers get <id>',
     'providers add --file <path|->',
@@ -14,7 +11,6 @@ export const manifest = {
     'providers disable <id>',
     'providers delete <id> --confirm',
     'providers models <id>',
-    'server info',
     'settings list',
     'settings fonts',
     'settings get <key>',
@@ -22,10 +18,9 @@ export const manifest = {
     'settings reset <key>',
   ],
   providerProtocols: providerProtocol.options,
-  logUsage: 'open server-log opens the log for the current UTC date on the running server.',
   providerUsage: 'providers list reports inUse. Providers in use cannot be disabled or deleted.',
   settings: definitions,
-  output: 'Pass --json to ping, open, pick, providers, server and settings commands. Success returns {data}. Failure returns {error: {code, message}} and exits nonzero.',
+  output: 'Pass --json to providers and settings commands. Success returns {data}. Failure returns {error: {code, message}} and exits nonzero.',
 };
 
 function valueSchema(definition: typeof definitions[keyof typeof definitions]) {

@@ -147,7 +147,7 @@ it.each([1280, minimumWindowWidth])('aligns the sidebar controls with the compac
   expect(getComputedStyle(sitesContent).padding).toBe('8px 12px');
 });
 
-it('displays the Foundry logo without a link or a keyboard stop', async () => {
+it('skips the logo and focuses the sidebar buttons without showing tooltips', async () => {
   mockSettings();
   const router = await mount('/library/sites');
   const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
@@ -155,8 +155,13 @@ it('displays the Foundry logo without a link or a keyboard stop', async () => {
   await sidebar.getByRole('img', { name: 'Foundry' }).click();
   expect(router.state.location.pathname).toBe('/library/sites');
   page.getByRole('link', { name: 'Skip to content' }).element().focus();
-  await userEvent.keyboard('{Tab}');
-  await expect.element(sidebar.getByRole('button', { name: 'Collapse sidebar' })).toHaveFocus();
+  for (const name of ['Settings', 'Collapse sidebar']) {
+    const button = sidebar.getByRole('button', { name, exact: true });
+    await userEvent.keyboard('{Tab}');
+    await expect.element(button).toHaveFocus();
+    await expect.element(button).not.toHaveAttribute('title');
+    await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  }
 });
 
 it('starts sidebar navigation with Agents directly after the toggle', async () => {
@@ -170,7 +175,7 @@ it('starts sidebar navigation with Agents directly after the toggle', async () =
   await expect.element(sidebar.getByRole('button', { name: 'Agents' })).toHaveFocus();
 });
 
-it('starts at the minimum sidebar width and keeps both footer actions visible', async () => {
+it('keeps the Settings icon beside the sidebar toggle as the sidebar resizes', async () => {
   await page.viewport(1280, 800);
   mockSettings();
   await mount('/');
@@ -179,22 +184,30 @@ it('starts at the minimum sidebar width and keeps both footer actions visible', 
   const width = () => sidebar.element().getBoundingClientRect().width;
   expect(width()).toBe(220);
 
-  const settings = sidebar.getByRole('button', { name: 'Settings', exact: true }).element();
-  const server = sidebar.getByRole('button', { name: /Local Server/ }).element();
-  for (const button of [settings, server]) {
-    expect(button.querySelector('svg')).toBeVisible();
-    expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+  expect(sidebar.element().querySelector('[data-slot="sidebar-footer"]')).toBeNull();
+  function checkAlignment() {
+    const settings = sidebar.getByRole('button', { name: 'Settings', exact: true }).element();
+    const toggle = sidebar.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ }).element();
+    expect(settings.textContent).toBe('');
+    expect(settings.querySelector('svg')).toBeVisible();
+    const button = settings.getBoundingClientRect();
+    const trigger = toggle.getBoundingClientRect();
+    expect(button.right).toBe(trigger.left);
+    expect(button.top).toBe(trigger.top);
+    expect(button.width).toBe(trigger.width);
+    expect(button.height).toBe(trigger.height);
   }
-  expect(settings.getBoundingClientRect().right).toBeLessThanOrEqual(server.getBoundingClientRect().left);
-  expect(server.getBoundingClientRect().right).toBeLessThanOrEqual(sidebar.element().getBoundingClientRect().right);
+  checkAlignment();
 
   handle.element().focus();
   await userEvent.keyboard('{End}');
   await expect.poll(width).toBe(420);
+  checkAlignment();
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect.element(sidebar).not.toBeInTheDocument();
   await page.getByRole('button', { name: 'Show sidebar' }).hover();
   await expect.poll(width).toBe(420);
+  checkAlignment();
   await page.getByRole('button', { name: 'Expand sidebar' }).click();
   await expect.poll(width).toBe(420);
   handle.element().focus();
@@ -215,9 +228,11 @@ it('clears the macOS controls and previews the hidden sidebar without moving con
 
   const header = collapse.element().closest('[data-slot="sidebar-header"]')!;
   const logo = sidebar.getByRole('img', { name: 'Foundry' });
+  const settings = sidebar.getByRole('button', { name: 'Settings', exact: true });
   expect(logo.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(78);
-  expect(collapse.element().getBoundingClientRect().left).toBeGreaterThan(logo.element().getBoundingClientRect().right);
+  expect(settings.element().getBoundingClientRect().left).toBeGreaterThan(logo.element().getBoundingClientRect().right);
   expect(getComputedStyle(header).getPropertyValue('app-region')).toBe('drag');
+  expect(getComputedStyle(settings.element()).getPropertyValue('app-region')).toBe('no-drag');
   expect(getComputedStyle(collapse.element()).getPropertyValue('app-region')).toBe('no-drag');
   await collapse.click();
   await expect.element(sidebar).not.toBeInTheDocument();
@@ -311,15 +326,19 @@ it('restores the hidden sidebar and its previous sections from the keyboard', as
   expect(router.state.location.pathname).toBe('/agents/providers');
 });
 
-it('tabs directly between Sites and Settings in the sidebar', async () => {
+it('opens Settings from the sidebar preview and returns to the current page', async () => {
   await page.viewport(minimumWindowWidth, 600);
   mockSettings();
-  await mount('/library/sites');
-  const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
-  const sites = sidebar.getByRole('link', { name: 'Sites' });
-  sites.element().focus();
-  await userEvent.keyboard('{Tab}');
-  await expect.element(sidebar.getByRole('button', { name: 'Settings', exact: true })).toHaveFocus();
-  await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-  await expect.element(sites).toHaveFocus();
+  const router = await mount('/library/sites');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await page.getByRole('button', { name: 'Show sidebar' }).hover();
+  const settings = page.getByRole('button', { name: 'Settings', exact: true });
+  await settings.hover();
+  await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  await settings.click();
+  await expect.element(page.getByRole('dialog')).toBeVisible();
+  expect(router.state.location.pathname).toBe('/settings/workspace/appearance');
+  await userEvent.keyboard('{Escape}');
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+  expect(router.state.location.pathname).toBe('/library/sites');
 });

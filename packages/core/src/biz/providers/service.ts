@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Provider, ProviderPreview, ProviderSummary, ProviderWrite, ServerEvent } from '@foundry/contracts';
 import { ServiceError } from '../../infra/service-error';
-import type { FilePicker } from '../file-picker';
 import { credentialStore } from './credentials';
-import { pickIcon, validateIcon } from './icon';
+import { validateIcon } from './icon';
 import { availableModels } from './models';
 import type { ModelLogger } from './models';
 import type { createProvidersRepository, ProviderRow } from './repository';
@@ -36,7 +35,6 @@ function requireProvider<T>(row: T | undefined) {
 export function createProvidersService(
   repository: ReturnType<typeof createProvidersRepository>,
   keyFile: string,
-  pick: FilePicker,
   publish: (event: ServerEvent) => void,
   getReferencedProviderId: () => string | undefined,
   isProxyEnabled: () => boolean,
@@ -138,7 +136,6 @@ export function createProvidersService(
       publish({ type: 'providers.changed', id });
       return removed;
     },
-    pickIcon: (title?: string) => pickIcon(pick, title),
     previewModels(input: ProviderPreview, signal?: AbortSignal) {
       const previous = input.providerId ? find(input.providerId) : undefined;
       const apiKey = resolveKey(input, previous);

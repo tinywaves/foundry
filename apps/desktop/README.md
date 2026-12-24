@@ -38,15 +38,6 @@ The built window also needs the Server and
 Web builds. It loads the UI from the local server. These commands produce
 no installer.
 
-## Local Server
-
-Select [Local Server](../web/README.md#local-server) next to **Settings** to
-check the connection and copy the API address or data directory. Desktop
-and Web use the same local API to open the data directory or the current UTC
-day's `logs/server-YYYY-MM-DD.log`.
-The running server resolves both paths, including when Desktop reuses a
-server launched from another terminal.
-
 ## App icon
 
 Foundry uses a black mark on white across themes. On macOS, local launches

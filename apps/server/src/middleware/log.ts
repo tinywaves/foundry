@@ -1,7 +1,6 @@
 import { defineMiddleware } from 'hono/handler';
 import { matchedRoutes } from 'hono/route';
 import type { Logger } from 'pino';
-import { serverPath } from '@foundry/contracts';
 import { errorCode, ServiceError } from '@foundry/core';
 
 export function logRequests(logger: Logger) {
@@ -29,7 +28,7 @@ export function logRequests(logger: Logger) {
         errorType: cause instanceof Error ? cause.name : undefined,
         errorCode: errorCode(cause),
       }, 'Request failed');
-    } else if (fields.route && fields.route !== `${serverPath}/logs`) {
+    } else if (fields.route) {
       logger.debug(fields, 'Request completed');
     }
   });

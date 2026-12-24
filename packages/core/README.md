@@ -8,22 +8,13 @@ these operations through the [HTTP client](../client/README.md).
 
 ## Service lifecycle
 
-[createCore](src/create-core.ts) receives the server URL, data directory
-and paths for the log directory, database, backups, and migrations. It opens the
-database and exposes `ping`, `open`, `pick`, `providers`, `server`, `settings`,
-`subscribe`, and `close`. The server calls `close()` on shutdown.
+[createCore](src/create-core.ts) receives the database, backup and migration
+paths and an optional logger. It opens the database and exposes `providers`,
+`settings`, `subscribe` and `close`. The server calls `close()` on shutdown.
 
 Keep each feature's service and repository together in [biz](src/biz).
 Shared [database code](src/infra/database) and [events](src/infra/events)
 live in `infra`.
-
-The [server service](src/biz/server.ts) reports startup configuration and
-filters a [bounded log tail](src/infra/server-log.ts) across UTC days through
-the shared log schema. These reads do not write settings or publish change events.
-
-The [open service](src/biz/open.ts) maps each registered target to a
-server-owned path and its expected type. The [system opener](src/infra/open-path.ts)
-checks the type and launches the default application for that file or directory.
 
 ## Providers
 
@@ -46,11 +37,8 @@ same value skips the write and event. Deletion sets `deleted_at` and
 All provider lookups and writes exclude deleted rows. Neither operation
 decrypts the stored key.
 
-The [file picker](src/biz/file-picker.ts) serializes native selection by rejecting
-overlapping requests. It uses AppKit on macOS, Windows Forms on Windows, and
-Zenity or KDialog on Linux. The provider service checks the size and
-[image format](../contracts/README.md#providers) when picking or saving an
-icon. It checks raster signatures and the root element and namespace of SVG
+The provider service checks the size and [image format](../contracts/README.md#providers)
+when saving an icon. It checks raster signatures and the root element and namespace of SVG
 files. The original bytes are preserved.
 
 ## System proxy

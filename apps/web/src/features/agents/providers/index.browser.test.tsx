@@ -437,7 +437,6 @@ it('opens the local file input and only saves icon removal on confirmation', asy
   vi.spyOn(client.providers, 'list').mockResolvedValue([{ ...summary, icon }]);
   vi.spyOn(client.providers, 'get').mockResolvedValue({ ...detail, icon });
   vi.spyOn(client.providers, 'previewModels').mockResolvedValue({ models: [], remoteAvailable: true });
-  const pick = vi.spyOn(client.providers, 'pickIcon').mockRejectedValue(new Error('Unexpected server picker'));
   const update = vi.spyOn(client.providers, 'update').mockResolvedValue(provider);
   await mount('/agents/providers');
   const row = page.getByRole('button', { name: /^Example/ });
@@ -449,7 +448,6 @@ it('opens the local file input and only saves icon removal on confirmation', asy
   const open = vi.spyOn(iconInput(), 'click').mockImplementation(() => {});
   await choose.click();
   expect(open).toHaveBeenCalledOnce();
-  expect(pick).not.toHaveBeenCalled();
   await choose.hover();
   await remove.click();
   await expect.element(choose).toHaveFocus();

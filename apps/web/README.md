@@ -34,8 +34,9 @@ or **Library** to open [Sites](http://127.0.0.1:5173/library/sites).
 Use **Add provider** to configure a model endpoint for Foundry services.
 Each row shows the provider's icon or initials beside its name and
 [base URL](../../packages/contracts/README.md#providers). The API protocol
-and custom model count appear in separate columns and stack when space is
-limited. Opening the list does not contact any model endpoints.
+and custom model count stay in separate columns as the window or sidebar
+resizes. Long names and URLs are truncated to fit.
+Opening the list does not contact any model endpoints.
 
 New providers are enabled by default. Use the switch to enable or disable
 one without opening its editor. Select the trash icon and confirm **Delete**

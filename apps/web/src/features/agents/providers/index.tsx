@@ -56,7 +56,9 @@ export function ProvidersPage() {
         <ItemGroup
           aria-label={title}
           className="
-            shadcn @container gap-0 overflow-hidden rounded-lg border bg-card/70
+            shadcn grid
+            grid-cols-[auto_minmax(0,1fr)_minmax(max-content,25%)_minmax(max-content,20%)_auto]
+            gap-x-2 gap-y-0 overflow-hidden rounded-lg border bg-card/70
           "
         >
           {list.data.map((provider) => (

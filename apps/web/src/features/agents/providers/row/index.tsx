@@ -63,7 +63,8 @@ export function ProviderRow({
     <Item
       role="listitem"
       className="
-        relative flex-nowrap gap-2 rounded-none border-0 py-2
+        relative col-span-full grid grid-cols-subgrid gap-2 rounded-none
+        border-0 py-2
         not-first:before:absolute not-first:before:top-0
         not-first:before:right-3 not-first:before:left-13 not-first:before:h-px
         not-first:before:bg-border
@@ -92,30 +93,21 @@ export function ProviderRow({
         </ItemTitle>
         <ItemDescription className="truncate text-xs/4" dir="ltr">{baseUrl}</ItemDescription>
       </ItemContent>
-      <div
+      <Badge
+        variant="secondary"
+        className="h-4.5 rounded-md px-1.5 text-[0.6875rem] text-foreground/80"
+      >
+        {protocols[protocol].label}
+      </Badge>
+      <span
         className="
-          grid min-w-42 shrink-0 items-center gap-0.5
-          @3xl:grid-cols-[25cqw_20cqw] @3xl:gap-3
+          flex items-center gap-1.5 text-xs/4 whitespace-nowrap
+          text-muted-foreground tabular-nums
         "
       >
-        <Badge
-          variant="secondary"
-          className="
-            h-4.5 rounded-md px-1.5 text-[0.6875rem] text-foreground/80
-          "
-        >
-          {protocols[protocol].label}
-        </Badge>
-        <span
-          className="
-            flex items-center gap-1.5 text-xs/4 whitespace-nowrap
-            text-muted-foreground tabular-nums
-          "
-        >
-          <HugeiconsIcon icon={Layers01Icon} className="size-3.5" aria-hidden="true" />
-          {t('providers.customModels', { count: customModelCount })}
-        </span>
-      </div>
+        <HugeiconsIcon icon={Layers01Icon} className="size-3.5" aria-hidden="true" />
+        {t('providers.customModels', { count: customModelCount })}
+      </span>
       <ItemActions
         className="
           relative gap-3 pl-3

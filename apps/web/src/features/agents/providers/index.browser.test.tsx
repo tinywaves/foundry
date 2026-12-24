@@ -98,11 +98,8 @@ it.each([1280, minimumWindowWidth])('shows one row per provider without loading 
   expect(longUrl.element().getBoundingClientRect().right).toBeLessThanOrEqual(protocolBox.left);
   expect(otherProtocol.element().getBoundingClientRect().left).toBe(protocolBox.left);
   expect(otherCount.element().getBoundingClientRect().left).toBe(countBox.left);
-  if (width === minimumWindowWidth) {
-    expect(protocolBox.bottom).toBeLessThanOrEqual(countBox.top);
-  } else {
-    expect(protocolBox.right).toBeLessThanOrEqual(countBox.left);
-  }
+  expect(protocolBox.right).toBeLessThanOrEqual(countBox.left);
+  expect(protocolBox.top + protocolBox.height / 2).toBe(countBox.top + countBox.height / 2);
   expect(first.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(last.element().getBoundingClientRect().top);
   expect(list.element().scrollWidth).toBeLessThanOrEqual(list.element().clientWidth);
   expect(get).not.toHaveBeenCalled();
@@ -127,6 +124,34 @@ it.each([1280, minimumWindowWidth])('shows one row per provider without loading 
   await userEvent.keyboard('{Enter}');
   await expect.element(page.getByRole('dialog', { name: 'Edit provider' })).toBeVisible();
   expect(get).toHaveBeenCalledExactlyOnceWith(second.id);
+});
+
+it('keeps the protocol and model count side by side as the sidebar resizes', async () => {
+  await page.viewport(minimumWindowWidth, 700);
+  mockSettings();
+  const providerName = 'Local gateway '.repeat(12).trim();
+  const baseUrl = `https://example.com/${'long-path/'.repeat(12)}`;
+  vi.spyOn(client.providers, 'list').mockResolvedValue([{ ...summary, name: providerName, baseUrl }]);
+  await mount('/agents/providers');
+  const row = page.getByRole('list', { name: 'Providers' }).getByRole('listitem');
+  await expect.element(row).toBeVisible();
+  const name = row.getByRole('button', { name: providerName, exact: true });
+  const url = row.getByText(baseUrl);
+  const protocol = row.getByText('OpenAI Chat Completions');
+  const count = row.getByText('1 custom model');
+  const rail = page.getByRole('separator', { name: 'Resize sidebar' });
+  rail.element().focus();
+  for (const [key, limit] of [['{End}', 'aria-valuemax'], ['{Home}', 'aria-valuemin']]) {
+    await userEvent.keyboard(key);
+    await expect.element(rail).toHaveAttribute('aria-valuenow', rail.element().getAttribute(limit)!);
+    const badge = protocol.element().getBoundingClientRect();
+    const models = count.element().getBoundingClientRect();
+    expect(name.element().getBoundingClientRect().right).toBeLessThanOrEqual(badge.left);
+    expect(url.element().getBoundingClientRect().right).toBeLessThanOrEqual(badge.left);
+    expect(badge.right).toBeLessThanOrEqual(models.left);
+    expect(badge.top + badge.height / 2).toBe(models.top + models.height / 2);
+    expect(row.element().scrollWidth).toBeLessThanOrEqual(row.element().clientWidth);
+  }
 });
 
 it('opens the editor from the row when a provider icon falls back to initials', async () => {

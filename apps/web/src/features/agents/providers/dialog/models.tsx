@@ -94,9 +94,9 @@ export function Models({ connection, models, errors, onChange, active, onActiveC
           />
         ))}
         <Badge
-          variant="secondary"
-          className="bg-clip-border"
-          render={<Button type="button" variant="secondary" size="xs" disabled={isDisabled} />}
+          variant="outline"
+          className="border-dashed border-muted-foreground/50"
+          render={<Button type="button" variant="outline" size="xs" disabled={isDisabled} />}
           onClick={() => {
             const draft = createModelDraft();
             onChange([...models, draft]);

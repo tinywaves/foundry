@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { detectPlatform } from '@tanstack/react-hotkeys';
 import { ApiError } from '@foundry/client';
-import { iconLimit, sitesModel, systemProxy } from '@foundry/contracts';
+import { colorTheme, iconLimit, sitesModel, systemProxy } from '@foundry/contracts';
 import { client, queryClient } from '../../../app/client';
 import { minimumWindowWidth, mockSettings, mount } from '../../settings/test-utils';
 
@@ -496,8 +496,8 @@ it('aligns the selected protocol with the displayed value when opening the menu'
   await expect.element(protocol).toHaveFocus();
 });
 
-it('matches the size and shape of model labels and the keyboard-accessible add action', async () => {
-  mockSettings();
+it.each(['light', 'dark'] as const)('distinguishes remote models, custom models and the add action in %s mode', async (mode) => {
+  vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: colorTheme, value: mode, updatedAt: 1 }]);
   vi.spyOn(client.providers, 'list').mockResolvedValue([summary]);
   vi.spyOn(client.providers, 'get').mockResolvedValue(detail);
   vi.spyOn(client.providers, 'previewModels').mockResolvedValue({
@@ -512,15 +512,22 @@ it('matches the size and shape of model labels and the keyboard-accessible add a
   const custom = dialog.getByRole('button', { name: 'one', exact: true });
   const action = dialog.getByRole('button', { name: 'Add model' });
   const label = getComputedStyle(remote.element().parentElement!);
-  for (const element of [action.element(), custom.element().parentElement!]) {
-    const style = getComputedStyle(element);
+  const badgeStyle = getComputedStyle(custom.element().parentElement!);
+  const actionStyle = getComputedStyle(action.element());
+  for (const style of [actionStyle, badgeStyle]) {
     expect(style.height).toBe(label.height);
     expect(style.fontSize).toBe(label.fontSize);
     expect(style.borderRadius).toBe(label.borderRadius);
-    expect(style.backgroundColor).toBe(label.backgroundColor);
-    expect(style.backgroundClip).toBe(label.backgroundClip);
   }
+  expect(badgeStyle.backgroundColor).not.toBe(label.backgroundColor);
+  expect(badgeStyle.color).not.toBe(label.color);
+  expect(actionStyle.borderStyle).toBe('dashed');
   const remove = dialog.getByRole('button', { name: 'Remove one' });
+  for (const button of [custom, remove]) {
+    const style = getComputedStyle(button.element());
+    expect(style.color).toBe(badgeStyle.color);
+    expect(style.backgroundColor).toBe(badgeStyle.backgroundColor);
+  }
   await remove.hover();
   const badge = custom.element().parentElement!.getBoundingClientRect();
   const target = remove.element().getBoundingClientRect();

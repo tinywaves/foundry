@@ -65,8 +65,9 @@ Only **Add** or **Save** sends the image with the provider configuration.
 
 **Models** refreshes automatically after changes to the protocol, base URL or
 API key. Select **Refresh models** to fetch the list again without changing
-the connection. Hover over a model to see its ID. Select **Add model** to enter a
-custom ID and optional name. Click a custom model to edit it or use its remove
+the connection. Remote models appear in gray and custom models in blue.
+Hover over a model to see its ID. Select the dashed **Add model** button to enter
+a custom ID and optional name. Click a custom model to edit it or use its remove
 button. A blank name defaults to the ID. Only custom models are saved. If a
 remote lookup fails, you can still edit and save the provider.
 

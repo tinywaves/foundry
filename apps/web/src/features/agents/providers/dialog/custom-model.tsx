@@ -27,7 +27,11 @@ export function CustomModel({ draft, isOpen, isDisabled, isInvalid, onOpenChange
       role="group"
       className="
         max-w-full gap-0 border-0 p-0
+        [--secondary-foreground:var(--color-blue-800)]
+        [--secondary:var(--color-blue-100)]
         *:focus-visible:ring-inset
+        dark:[--secondary-foreground:var(--color-blue-300)]
+        dark:[--secondary:var(--color-blue-950)]
       "
     >
       <Popover open={isOpen} onOpenChange={onOpenChange}>

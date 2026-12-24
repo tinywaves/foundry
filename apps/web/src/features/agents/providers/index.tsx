@@ -1,4 +1,4 @@
-import AiNetworkIcon from '@hugeicons/core-free-icons/AiNetworkIcon';
+import Layers01Icon from '@hugeicons/core-free-icons/Layers01Icon';
 import PlusSignIcon from '@hugeicons/core-free-icons/PlusSignIcon';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useQuery } from '@tanstack/react-query';
@@ -46,7 +46,7 @@ export function ProvidersPage() {
         <Empty className="shadcn min-h-full">
           <EmptyHeader className="gap-2">
             <EmptyMedia variant="icon" className="size-12 rounded-xl">
-              <HugeiconsIcon icon={AiNetworkIcon} className="size-6" aria-hidden="true" />
+              <HugeiconsIcon icon={Layers01Icon} className="size-6" aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle role="heading" aria-level={2} className="text-lg">{t('providers.empty')}</EmptyTitle>
           </EmptyHeader>
@@ -55,7 +55,9 @@ export function ProvidersPage() {
       {list.data && list.data.length > 0 && (
         <ItemGroup
           aria-label={title}
-          className="shadcn gap-0 overflow-hidden rounded-lg border"
+          className="
+            shadcn @container gap-0 overflow-hidden rounded-lg border bg-card/70
+          "
         >
           {list.data.map((provider) => (
             <ProviderRow

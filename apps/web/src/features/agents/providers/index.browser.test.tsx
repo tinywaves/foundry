@@ -79,13 +79,29 @@ it.each([1280, minimumWindowWidth])('shows one row per provider without loading 
   await expect.element(remove).toBeVisible();
   await expect.element(first.getByText('Enabled', { exact: true })).not.toBeInTheDocument();
   await expect.element(last.getByText('Disabled', { exact: true })).not.toBeInTheDocument();
-  for (const text of [summary.baseUrl, 'OpenAI Chat Completions', '1 custom model']) {
-    const field = first.getByText(text, { exact: true });
+  const url = first.getByText(summary.baseUrl, { exact: true });
+  const protocol = first.getByText('OpenAI Chat Completions', { exact: true });
+  const count = first.getByText('1 custom model', { exact: true });
+  const longName = last.getByText(second.name, { exact: true });
+  const longUrl = last.getByText(second.baseUrl, { exact: true });
+  const otherProtocol = last.getByText('Ollama', { exact: true });
+  const otherCount = last.getByText('0 custom models', { exact: true });
+  for (const field of [url, protocol, count, longName, longUrl, otherProtocol, otherCount]) {
     await expect.element(field).toBeVisible();
-    expect(field.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(name.element().getBoundingClientRect().bottom);
   }
-  for (const text of [second.name, second.baseUrl, 'Ollama', '0 custom models']) {
-    await expect.element(last.getByText(text, { exact: true })).toBeVisible();
+  const urlBox = url.element().getBoundingClientRect();
+  const protocolBox = protocol.element().getBoundingClientRect();
+  const countBox = count.element().getBoundingClientRect();
+  expect(urlBox.top).toBeGreaterThanOrEqual(name.element().getBoundingClientRect().bottom);
+  expect(urlBox.right).toBeLessThanOrEqual(protocolBox.left);
+  expect(longName.element().getBoundingClientRect().right).toBeLessThanOrEqual(protocolBox.left);
+  expect(longUrl.element().getBoundingClientRect().right).toBeLessThanOrEqual(protocolBox.left);
+  expect(otherProtocol.element().getBoundingClientRect().left).toBe(protocolBox.left);
+  expect(otherCount.element().getBoundingClientRect().left).toBe(countBox.left);
+  if (width === minimumWindowWidth) {
+    expect(protocolBox.bottom).toBeLessThanOrEqual(countBox.top);
+  } else {
+    expect(protocolBox.right).toBeLessThanOrEqual(countBox.left);
   }
   expect(first.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(last.element().getBoundingClientRect().top);
   expect(list.element().scrollWidth).toBeLessThanOrEqual(list.element().clientWidth);
@@ -96,6 +112,7 @@ it.each([1280, minimumWindowWidth])('shows one row per provider without loading 
   const content = edit.element().getBoundingClientRect();
   const switchBox = toggle.element().getBoundingClientRect();
   const trashBox = remove.element().getBoundingClientRect();
+  expect(countBox.right).toBeLessThanOrEqual(switchBox.left);
   expect(switchBox.right).toBeLessThanOrEqual(trashBox.left);
   expect(content.right).toBeLessThanOrEqual(switchBox.left);
   expect(content.bottom).toBeGreaterThan(trashBox.top);

@@ -14,8 +14,8 @@ export function ProviderIcon({ icon, name }: Pick<ProviderSummary, 'icon' | 'nam
     <Avatar
       aria-hidden="true"
       className="
-        size-9 rounded-lg
-        after:rounded-lg
+        rounded-md
+        after:rounded-md
       "
     >
       {icon && (
@@ -23,12 +23,12 @@ export function ProviderIcon({ icon, name }: Pick<ProviderSummary, 'icon' | 'nam
           src={icon}
           alt=""
           className="
-            rounded-lg bg-background object-contain p-1
+            rounded-md bg-background object-contain p-1
             dark:bg-foreground
           "
         />
       )}
-      <AvatarFallback className="rounded-lg text-xs font-medium">{initials(name)}</AvatarFallback>
+      <AvatarFallback className="rounded-md text-xs font-medium">{initials(name)}</AvatarFallback>
     </Avatar>
   );
 }

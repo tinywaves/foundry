@@ -57,7 +57,7 @@ on changes and no arguments on connection.
 
 EventSource handles transient disconnects. If a proxy closes the stream
 permanently, the client retries after five seconds. Unsubscribing cancels
-any pending retry. [Web](../../apps/web/src/app/server.ts) refreshes settings
+any pending retry. [Web](../../apps/web/src/app/data/live-updates.ts) refreshes settings
 and provider queries on each connection.
 
 ## Errors

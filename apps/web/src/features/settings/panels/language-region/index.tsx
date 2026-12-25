@@ -6,7 +6,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { ClockIcon, GlobeAltIcon, LanguageIcon } from '@heroicons/react/24/outline';
 import { definitions, language, timeFormat, timeZone } from '@foundry/contracts';
 import { useTranslation } from 'react-i18next';
-import { useSettings } from '../../../../app/settings';
+import { useSettings } from '#app/data/settings';
 import { SettingsCard } from '../../shared/settings-card';
 import { SettingsRow } from '../../shared/settings-row';
 import { useSaveSetting } from '../../shared/use-save-setting';

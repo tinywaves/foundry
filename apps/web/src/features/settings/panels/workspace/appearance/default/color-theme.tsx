@@ -4,7 +4,7 @@ import Sun01Icon from '@hugeicons/core-free-icons/Sun01Icon';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '#components/ui/select';
-import { useTheme } from '#hooks/use-theme';
+import { useTheme } from '#app/theme/use-theme';
 import { SettingsRow } from '../../../../shared/settings-row';
 
 const choices = [

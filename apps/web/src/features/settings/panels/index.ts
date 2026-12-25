@@ -1,7 +1,7 @@
 import PaintBoardIcon from '@hugeicons/core-free-icons/PaintBoardIcon';
 import type { IconSvgElement } from '@hugeicons/react';
 import type { ComponentType } from 'react';
-import type { MessageKey } from '../../../app/i18n';
+import type { MessageKey } from '#app/i18n';
 import { AppearancePanel } from './workspace/appearance';
 
 export type PanelId = 'appearance';

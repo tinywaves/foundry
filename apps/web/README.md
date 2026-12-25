@@ -6,9 +6,9 @@ The browser and Electron render the same React app. Shared navigation,
 settings, and theme changes belong here.
 
 The desktop layout needs a viewport at least **960 CSS pixels** wide.
-Below the [minimum width](../window-size.ts), the browser shows a localized
-[shadcn/ui notice](src/components/shell/window-too-small.tsx). Widen the
-window to return to the same URL without reloading.
+Below the [minimum width](../window-size.ts), the [window guard](src/components/shell/window-guard.tsx)
+shows a localized [notice](src/components/shell/window-too-small.tsx).
+Widen the window to return to the same URL and any open draft without reloading.
 
 ## Run Web
 
@@ -148,7 +148,7 @@ demand. The sample remains readable and copyable while highlighting loads.
 
 ## Reading settings
 
-Each window keeps the [settings cache](src/app/settings.ts) in memory for
+Each window keeps the [settings cache](src/app/data/settings.ts) in memory for
 its lifetime. The client validates the server response and the query indexes
 values by setting key. All readers share the same TanStack Query entry.
 
@@ -267,20 +267,25 @@ Desktop or the CLI refreshes open model lists and draft previews.
 
 ## Where to make changes
 
+The [app entry point](src/app/index.tsx) composes the global providers,
+window guard and routes. Use the `#app` imports in [package.json](package.json)
+to access shared modules from features, for example `#app/data/settings`
+and `#app/theme/use-theme`.
+
 | Task | Files |
 | --- | --- |
-| Change the app shell or routes | [Shell](src/components/shell/), [app](src/app/app.tsx), [paths](src/app/paths.ts) and [Web routes](../server/src/routes/web.ts) |
+| Change the app shell or routes | [Shell](src/components/shell/), [routes](src/app/routes/index.tsx), [paths](src/app/routes/paths.ts) and [Web routes](../server/src/routes/web.ts) |
 | Change an Agents page | [Agents](src/features/agents/), including [Providers](src/features/agents/providers/) |
-| Change model selection | [Model selector](src/components/model-selector/), [shared provider query](src/app/provider-list.ts) and [Library settings](src/features/settings/panels/library/) |
+| Change model selection | [Model selector](src/components/model-selector/), [shared provider query](src/app/data/provider-list.ts) and [Library settings](src/features/settings/panels/library/) |
 | Change a Library page | [Library](src/features/library/), including [Sites](src/features/library/sites.tsx) |
 | Change the sidebar header | [Navigation](src/components/shell/navigation/index.tsx) and [Settings button](src/components/shell/navigation/settings-button.tsx) |
 | Change the settings preview | [Dialog](src/features/settings/dialog/index.tsx) and [settings sidebar](src/features/settings/dialog/settings-sidebar.tsx) |
 | Migrate a settings panel | Register it in [panels/index.ts](src/features/settings/panels/index.ts), remove its pending path from the [dialog](src/features/settings/dialog/index.tsx) and remove any matching example from the [sidebar](src/features/settings/dialog/settings-sidebar.tsx). |
 | Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
 | Translate the interface | [Language catalogs](src/app/i18n/locales/), [provider](src/app/i18n/language-provider.tsx), [locale hook](src/app/i18n/use-locale.ts) and [language matching](src/app/i18n/utils/match-language.ts) |
-| Change font previews | [Typography previews](src/features/settings/panels/workspace/appearance/typography/font-previews.tsx), [font families](src/lib/font-family.ts) and [fonts](src/app/fonts.css) |
+| Change fonts and previews | [Typography previews](src/features/settings/panels/workspace/appearance/typography/font-previews.tsx), [font families](src/lib/font-family.ts), [font settings](src/app/theme/use-fonts.ts) and [fonts](src/app/theme/fonts.css) |
 | Change the layout of settings cards or rows | [Shared components](src/features/settings/shared/) |
-| Trace a read or write | [Settings cache](src/app/settings.ts), [form mutations](src/features/settings/shared/use-save-setting.ts) and [client setup](src/app/client.ts) |
+| Trace a read or write | [Settings cache](src/app/data/settings.ts), [form mutations](src/features/settings/shared/use-save-setting.ts), [client setup](src/app/data/client.ts) and [live updates](src/app/data/live-updates.ts) |
 
 Keep each panel's `index.tsx`, `index.browser.test.tsx` and private components
 together under [panels](src/features/settings/panels/). Register the component
@@ -317,7 +322,7 @@ For a live server check, follow the [CLI walkthrough](../../README.md#try-the-cl
 
 Web uses [preset `b1D0eCxc`](https://ui.shadcn.com/create?preset=b1D0eCxc)
 with Base UI, Mira, Neutral and Hugeicons. The
-[configuration](components.json) and [stylesheet](src/app/shadcn.css) come
+[configuration](components.json) and [stylesheet](src/app/theme/shadcn.css) come
 from `shadcn init --template vite --preset b1D0eCxc`. To inspect the preset
 or add a component, run these commands from the repository root.
 
@@ -345,7 +350,7 @@ provides the document reset. Paragraphs inherit typography from their
 parent. Both the preset colors and `dark:` utilities follow the Light, Dark
 and System choices in [Appearance](#appearance).
 
-The [theme provider](src/app/theme-provider.tsx) and [useTheme](src/hooks/use-theme.ts)
+The [theme provider](src/app/theme/theme-provider.tsx) and [useTheme](src/app/theme/use-theme.ts)
 adapt [shadcn's Vite guide](https://ui.shadcn.com/docs/dark-mode/vite).
 [Hono](../server/src/routes/web.ts) reads the saved theme from Core and sets
 the color scheme in the HTML. The [entry document](index.html) applies the

@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { Setting } from '@foundry/contracts';
 import { colorTheme } from '@foundry/contracts';
-import { client } from '../../../../../app/client';
+import { client } from '#app/data/client';
 import { minimumWindowWidth, mockSettings, mount } from '../../../test-utils';
 
 const appearance = '/settings/workspace/appearance';

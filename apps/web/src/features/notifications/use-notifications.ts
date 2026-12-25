@@ -10,7 +10,7 @@ import {
 } from '@foundry/contracts';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { getSetting, hasLoadedSettings } from '../../app/settings';
+import { getSetting, hasLoadedSettings } from '#app/data/settings';
 import { canNotifyDesktop, showDesktopNotification } from './desktop';
 import type { DesktopMessage } from './desktop';
 

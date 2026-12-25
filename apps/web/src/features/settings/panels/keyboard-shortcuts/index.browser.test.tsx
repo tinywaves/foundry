@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import type { Setting } from '@foundry/contracts';
 import { toggleSidebarShortcut } from '@foundry/contracts';
 import { detectPlatform } from '@tanstack/react-hotkeys';
-import { client } from '../../../../app/client';
+import { client } from '#app/data/client';
 import { minimumWindowWidth, mockSettings, mount } from '../../dialogv2/test-utils';
 
 const shortcutsPath = '/settings/workspace/shortcuts';

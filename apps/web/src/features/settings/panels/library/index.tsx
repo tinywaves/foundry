@@ -5,7 +5,7 @@ import { parseModelSelection, sitesModel } from '@foundry/contracts';
 import * as stylex from '@stylexjs/stylex';
 import { CpuIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useSettings } from '../../../../app/settings';
+import { useSettings } from '#app/data/settings';
 import { ModelSelector } from '../../../../components/model-selector';
 import { SettingsCard } from '../../shared/settings-card';
 import { SettingsRow } from '../../shared/settings-row';

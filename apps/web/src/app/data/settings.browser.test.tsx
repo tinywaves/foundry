@@ -5,7 +5,7 @@ import { colorTheme, desktopEnabled, inAppDuration, interfaceFont } from '@found
 import type { Setting } from '@foundry/contracts';
 import { client, queryClient } from './client';
 import { getSetting, hasLoadedSettings, saveSetting, useSetting } from './settings';
-import { subscribeToUpdates } from './server';
+import { subscribeToUpdates } from './live-updates';
 
 afterEach(() => {
   vi.restoreAllMocks();

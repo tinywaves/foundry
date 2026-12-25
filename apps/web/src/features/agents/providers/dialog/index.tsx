@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '#components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#components/ui/dialog';
-import { client } from '../../../../app/client';
+import { client } from '#app/data/client';
 import { ProviderForm } from './provider-form';
 
 export function ProviderDialog({ id, onClose }: { id?: string; onClose: () => void }) {

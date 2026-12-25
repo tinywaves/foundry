@@ -1,4 +1,4 @@
-import './styles';
+import './shadcn.css';
 import { Button as AstryxButton } from '@astryxdesign/core/Button';
 import { colorTheme } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
@@ -9,7 +9,7 @@ import { render } from 'vitest-browser-react';
 import { Button } from '#components/ui/button';
 import { Input } from '#components/ui/input';
 import { Switch } from '#components/ui/switch';
-import { client } from './client';
+import { client } from '../data/client';
 import { ThemeProvider } from './theme-provider';
 
 it('keeps the initial color scheme until the settings request resolves', async ({ onTestFinished }) => {

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { LayerProvider } from '@astryxdesign/core/Layer';
 import type { ToastPosition } from '@astryxdesign/core/Toast';
 import { inAppPosition } from '@foundry/contracts';
-import { useSetting } from '../../app/settings';
+import { useSetting } from '#app/data/settings';
 
 const positions = {
   'top-left': 'topStart',

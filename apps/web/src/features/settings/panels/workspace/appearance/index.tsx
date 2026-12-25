@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '#components/ui/button';
-import { useSettings } from '../../../../../app/settings';
+import { useSettings } from '#app/data/settings';
 import { DefaultCard } from './default';
 import { Typography } from './typography';
 

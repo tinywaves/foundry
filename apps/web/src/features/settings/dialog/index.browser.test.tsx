@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { language } from '@foundry/contracts';
-import { client } from '../../../app/client';
-import { resources } from '../../../app/i18n/locales';
+import { client } from '#app/data/client';
+import { resources } from '#app/i18n/locales';
 import { minimumWindowWidth, mockSettings, mount } from '../test-utils';
 
 it.each([

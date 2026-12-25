@@ -2,7 +2,7 @@ import { systemProxy } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { client } from '../../../../app/client';
+import { client } from '#app/data/client';
 import { minimumWindowWidth, mockSettings, mount } from '../../dialogv2/test-utils';
 
 const path = '/settings/workspace/advanced';

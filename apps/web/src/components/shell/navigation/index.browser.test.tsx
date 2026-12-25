@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { colorTheme, interfaceFont } from '@foundry/contracts';
 import { minimumWindowWidth, mockSettings, mount } from '../../../features/settings/test-utils';
-import { client } from '../../../app/client';
+import { client } from '#app/data/client';
 
 beforeEach(() => {
   vi.spyOn(client.providers, 'list').mockResolvedValue([]);

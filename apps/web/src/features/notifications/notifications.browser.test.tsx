@@ -4,9 +4,9 @@ import { I18nextProvider } from 'react-i18next';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { desktopEnabled, desktopWhen, inAppDuration, inAppEnabled } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
-import { client, queryClient } from '../../app/client';
-import { createI18n } from '../../app/i18n/i18next';
-import { settingsQuery } from '../../app/settings';
+import { client, queryClient } from '#app/data/client';
+import { createI18n } from '#app/i18n/i18next';
+import { settingsQuery } from '#app/data/settings';
 import { useNotifications } from './use-notifications';
 
 const toast = vi.hoisted(() => vi.fn());

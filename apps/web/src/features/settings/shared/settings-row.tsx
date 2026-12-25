@@ -9,7 +9,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from '#components/ui/item';
-import type { MessageKey } from '../../../app/i18n';
+import type { MessageKey } from '#app/i18n';
 
 export function SettingsRow({
   title,

@@ -9,7 +9,7 @@ import {
   GlobeAltIcon as GlobeIcon,
 } from '@heroicons/react/24/outline';
 import type { ComponentType, SVGProps } from 'react';
-import type { MessageKey } from '../../../app/i18n';
+import type { MessageKey } from '#app/i18n';
 import { AdvancedPanel } from './advanced';
 import { ShortcutsPanel } from './keyboard-shortcuts';
 import { LanguagePanel } from './language-region';

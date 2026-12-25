@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '#components/ui/card';
 import { ItemGroup } from '#components/ui/item';
-import type { MessageKey } from '../../../app/i18n';
+import type { MessageKey } from '#app/i18n';
 
 export function SettingsCard({ title, children }: { title?: MessageKey; children: ReactNode }) {
   const { t } = useTranslation();

@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { colorTheme } from '@foundry/contracts';
-import { ThemeContext } from '#hooks/use-theme';
-import type { Theme } from '#hooks/use-theme';
-import { saveSetting, useSettings } from './settings';
+import { saveSetting, useSettings } from '../data/settings';
+import { ThemeContext } from './use-theme';
+import type { Theme } from './use-theme';
 
 function initialTheme(): Theme {
   const scheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')?.content;

@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { detectPlatform } from '@tanstack/react-hotkeys';
 import { ApiError } from '@foundry/client';
 import { colorTheme, iconLimit, sitesModel, systemProxy } from '@foundry/contracts';
-import { client, queryClient } from '../../../app/client';
+import { client, queryClient } from '#app/data/client';
 import { minimumWindowWidth, mockSettings, mount } from '../../settings/test-utils';
 
 const connection = {

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '#components/ui/button';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '#components/ui/empty';
 import { ItemGroup } from '#components/ui/item';
-import { providerList } from '../../../app/provider-list';
+import { providerList } from '#app/data/provider-list';
 import { PageLayout } from '../../../components/shell/page-layout';
 import { ProviderDialog } from './dialog';
 import { ProviderRow } from './row';

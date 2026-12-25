@@ -2,8 +2,8 @@ import { interfaceFont, monospaceFont } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { client } from '../../../../../../app/client';
-import { resources } from '../../../../../../app/i18n/locales';
+import { client } from '#app/data/client';
+import { resources } from '#app/i18n/locales';
 import { minimumWindowWidth, mockLanguages, mockSettings, mount } from '../../../../test-utils';
 
 const appearance = '/settings/workspace/appearance';

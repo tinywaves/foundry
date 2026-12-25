@@ -24,7 +24,7 @@ export default defineConfig({
     tailwindcss: {
       settings: {
         cwd: './apps/web',
-        entryPoint: 'src/app/shadcn.css',
+        entryPoint: 'src/app/theme/shadcn.css',
       },
       overrides: {
         // The shadcn base layer scopes its defaults to this class.

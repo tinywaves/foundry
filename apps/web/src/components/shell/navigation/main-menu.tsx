@@ -3,7 +3,7 @@ import BotIcon from '@hugeicons/core-free-icons/BotIcon';
 import { useTranslation } from 'react-i18next';
 import { Link, useMatch } from 'react-router';
 import { SidebarGroup, SidebarMenu, SidebarMenuSubButton } from '#components/ui/sidebar';
-import { providersPath, sitesPath } from '../../../app/paths';
+import { providersPath, sitesPath } from '#app/routes/paths';
 import { MenuSection } from './menu-section';
 
 export function MainMenu() {

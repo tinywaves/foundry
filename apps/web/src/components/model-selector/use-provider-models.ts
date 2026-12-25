@@ -1,8 +1,8 @@
 import { systemProxy } from '@foundry/contracts';
 import type { ProviderSummary } from '@foundry/contracts';
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
-import { client } from '../../app/client';
-import { useSetting } from '../../app/settings';
+import { client } from '#app/data/client';
+import { useSetting } from '#app/data/settings';
 
 function modelQuery(providerId: string, proxy: string) {
   return queryOptions({

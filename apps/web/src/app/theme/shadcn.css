@@ -1,12 +1,12 @@
 @layer reset, base, utilities;
 @import 'tailwindcss/theme.css' layer(reset) theme(inline);
 @import 'tailwindcss/preflight.css' layer(reset);
-@import 'tailwindcss/utilities.css' layer(utilities) source('../');
+@import 'tailwindcss/utilities.css' layer(utilities) source('../../');
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import './fonts.css';
 
-@source not "../**/*.test.{ts,tsx}";
+@source not "../../**/*.test.{ts,tsx}";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

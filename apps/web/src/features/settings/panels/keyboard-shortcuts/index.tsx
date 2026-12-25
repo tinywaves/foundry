@@ -9,7 +9,7 @@ import { definitions, settingChange, toggleSidebarShortcut } from '@foundry/cont
 import { normalizeHotkey, useFormatForDisplay, useHotkeyRecorder } from '@tanstack/react-hotkeys';
 import { RotateCcwIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useSettings } from '../../../../app/settings';
+import { useSettings } from '#app/data/settings';
 import { SettingsCard } from '../../shared/settings-card';
 import { SettingsRow } from '../../shared/settings-row';
 import { useSaveSetting } from '../../shared/use-save-setting';

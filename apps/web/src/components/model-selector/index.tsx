@@ -4,7 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { providerList } from '../../app/provider-list';
+import { providerList } from '#app/data/provider-list';
 import { styles } from './index.stylex';
 import { Models } from './models';
 import { Providers } from './providers';

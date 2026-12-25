@@ -25,7 +25,7 @@ import {
 } from '@foundry/contracts';
 import type { SettingKey } from '@foundry/contracts';
 import { useTranslation } from 'react-i18next';
-import { useSettings } from '../../../../app/settings';
+import { useSettings } from '#app/data/settings';
 import { useNotifications } from '../../../notifications/use-notifications';
 import { prepareDesktopNotifications } from '../../../notifications/desktop';
 import { SettingsCard } from '../../shared/settings-card';

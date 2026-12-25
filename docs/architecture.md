@@ -21,7 +21,7 @@ Each application builds into its own dist directory. Build dependencies before l
 - packages/core composes services in create-core.ts. Organize domain code under biz/<feature>, including its repository. Put shared infrastructure under infra, including SQLite and events.
 - apps/server adapts HTTP to Core. Keep validation and status codes at the boundary. Emit an event only after a successful change. Log operations without request bodies or setting values.
 - apps/cli registers commands by file under commands. Keep output, errors and common options under lib. JSON is machine-readable on stdout. Diagnostics go to stderr. Failed operations exit nonzero.
-- apps/web keeps routes and providers under app and business UI under features. React Router preserves deep links to settings during the [dialog migration](../apps/web/README.md#settings-preview). TanStack Query owns server state. SSE invalidates affected queries, including after a reconnect.
+- apps/web groups routing, data access, theming and localization under [app](../apps/web/src/app/). The [shell](../apps/web/src/components/shell/) handles window size and navigation. Features own the business UI. React Router preserves deep links to settings during the [dialog migration](../apps/web/README.md#settings-preview). TanStack Query owns server state. SSE invalidates affected queries, including after a reconnect.
 - apps/desktop owns windows and platform capabilities. Add a restricted preload bridge only when a native interaction requires it.
 
 ## Server identity and live updates
@@ -44,7 +44,7 @@ The [Hono page handler](../apps/server/src/routes/web.ts) reads Color theme
 directly from Core on each page request. It uses the source HTML with the
 Vite client during development and the built HTML in preview and production.
 The document applies the scheme before loading CSS. Electron waits for the first
-frame before showing the window. The shared [theme provider](../apps/web/src/app/theme-provider.tsx)
+frame before showing the window. The shared [theme provider](../apps/web/src/app/theme/theme-provider.tsx)
 keeps that initial preference until the settings cache loads, then follows the cache.
 System follows the local media query in each window.
 The [Appearance panel](../apps/web/src/features/settings/panels/workspace/appearance/)

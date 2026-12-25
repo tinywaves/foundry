@@ -1,9 +1,9 @@
 import { language } from '@foundry/contracts';
 import { expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { minimumWindowWidth, mockSettings, mount } from '../features/settings/test-utils';
-import { client } from './client';
-import { resources } from './i18n/locales';
+import { client } from '#app/data/client';
+import { resources } from '#app/i18n/locales';
+import { minimumWindowWidth, mockSettings, mount } from '../../features/settings/test-utils';
 
 const message = page.getByRole('heading', { name: 'Window too narrow' });
 

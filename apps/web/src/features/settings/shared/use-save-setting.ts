@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { saveSetting } from '../../../app/settings';
+import { saveSetting } from '#app/data/settings';
 import { useNotifications } from '../../notifications/use-notifications';
 
 export function useSaveSetting(scope?: { id: string }) {

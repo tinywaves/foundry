@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { language } from '@foundry/contracts';
-import { useSetting } from '../settings';
+import { useSetting } from '../data/settings';
 import { matchLanguage } from './utils/match-language';
 
 function browserLanguage() {

@@ -1,8 +1,8 @@
 import { language, sitesModel, systemProxy } from '@foundry/contracts';
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { client } from '../../../../app/client';
-import { resources } from '../../../../app/i18n/locales';
+import { client } from '#app/data/client';
+import { resources } from '#app/i18n/locales';
 import { minimumWindowWidth, mockSettings, mount } from '../../dialogv2/test-utils';
 
 const path = '/settings/features/library';

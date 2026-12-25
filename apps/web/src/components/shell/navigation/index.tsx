@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
 import { Sidebar, SidebarContent, SidebarHeader, SidebarTrigger } from '#components/ui/sidebar';
 import { useSidebar } from '#hooks/use-sidebar';
-import { useSettings } from '../../../app/settings';
+import { useSettings } from '#app/data/settings';
 import { MainMenu } from './main-menu';
 import { SettingsButton } from './settings-button';
 import { minimumSidebarWidth, SidebarRail } from './sidebar-rail';

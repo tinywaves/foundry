@@ -1,11 +1,11 @@
-import '../../app/styles';
+import '../../app/theme/shadcn.css';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { definitions, settingKey } from '@foundry/contracts';
-import { App } from '../../app/app';
-import { client, queryClient } from '../../app/client';
+import { App } from '#app';
+import { client, queryClient } from '#app/data/client';
 
 export { minimumWindowWidth } from '../../../../window-size';
 

@@ -3,7 +3,7 @@
 [Foundry](../../README.md) · [Web UI](../web/README.md) · [Server lifecycle](../../packages/runtime/README.md#server-lifecycle)
 
 Electron owns the desktop window and native behavior. The window loads
-the same [React app](../web/src/app/app.tsx) as the browser. Change shared
+the same [React app](../web/src/app/index.tsx) as the browser. Change shared
 layouts, routes, and controls in [Web](../web/README.md).
 
 The window opens at 1200 × 800. The minimum content area is 960 × 600.

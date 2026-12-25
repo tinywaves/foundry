@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '#components/ui/button';
 import { Input } from '#components/ui/input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '#components/ui/tooltip';
-import type { MessageKey } from '../../../../app/i18n';
+import type { MessageKey } from '#app/i18n';
 
 function readIcon(file: File) {
   return new Promise<string>((resolve, reject) => {

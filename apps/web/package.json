@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#app": "./src/app/index.tsx",
+    "#app/*": "./src/app/*.ts",
+    "#app/i18n": "./src/app/i18n/index.ts",
+    "#app/i18n/locales": "./src/app/i18n/locales/index.ts",
     "#components/*": "./src/components/*.tsx",
     "#hooks/*": "./src/hooks/*.ts",
     "#lib/*": "./src/lib/*.ts"

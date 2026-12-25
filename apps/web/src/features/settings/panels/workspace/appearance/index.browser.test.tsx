@@ -37,16 +37,25 @@ it('changes the theme with the keyboard and keeps a fixed choice across navigati
   const save = mockSettings();
   const router = await mount(appearance);
   const select = themeSelect();
+  async function highlightDark() {
+    const list = page.getByRole('listbox');
+    await expect.element(list).toBeVisible();
+    // The menu can appear a frame before keyboard focus moves off the trigger.
+    await expect.element(list.getByRole('option', { name: 'System' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.element(list.getByRole('option', { name: 'Dark' })).toHaveFocus();
+  }
+
   await expect.element(select).toHaveTextContent('System');
   await select.click();
-  await expect.element(page.getByRole('listbox')).toBeVisible();
-  await userEvent.keyboard('{ArrowUp}{Escape}');
+  await highlightDark();
+  await userEvent.keyboard('{Escape}');
   await expect.element(select).toHaveFocus();
   await expect.element(select).toHaveTextContent('System');
   expect(save).not.toHaveBeenCalled();
   await userEvent.keyboard('{Enter}');
-  await expect.element(page.getByRole('listbox')).toBeVisible();
-  await userEvent.keyboard('{ArrowUp}{Enter}');
+  await highlightDark();
+  await userEvent.keyboard('{Enter}');
   await expect.element(select).toHaveTextContent('Dark');
   await expect.element(select).toHaveFocus();
   await expect.element(document.documentElement).toHaveClass('dark');

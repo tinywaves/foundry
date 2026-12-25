@@ -93,9 +93,9 @@ the draggable headers.
 ## Settings preview
 
 The gear opens a shadcn/ui [sidebar-13](https://ui.shadcn.com/blocks/sidebar#sidebar-13)
-dialog with **Appearance** first under **Workspace**. Selecting Appearance
-opens [Color theme and Typography](#appearance). The other menu items are examples and
-show a blank content area.
+dialog with [Appearance](#appearance) and [Notifications](#notifications)
+under **Workspace**. Appearance opens first with Color theme and Typography.
+The remaining example items show a blank content area.
 Press **Escape** or click outside the dialog to return to the page that opened it.
 
 The sidebar reads groups, labels and icons from the [panel registry](src/features/settings/panels/index.ts).
@@ -104,7 +104,7 @@ selecting a panel. Use the
 [CLI](../cli/README.md) for the remaining settings. Their controls are still
 available in [dialogv2](src/features/settings/dialogv2/) tests through the
 [temporary registry](src/features/settings/panels/index-temp.ts), which starts
-with Notifications. Appearance is registered only in the new dialog.
+with Keyboard shortcuts. Only the new dialog registers Appearance and Notifications.
 
 ## Library settings
 
@@ -168,10 +168,12 @@ If a refresh fails, readers keep the last successful values.
 ## Notifications
 
 Open [Notifications](http://127.0.0.1:5173/settings/workspace/notifications)
-to configure each channel and send a test. In-app notifications start in
-the top right and disappear after three seconds. Desktop notifications and
-sound start off. A desktop test skips the focus check and uses the saved
-sound and preview settings.
+to configure each channel and send a test. By default, in-app notifications
+appear at the top center of the window and disappear after three seconds.
+Choose **Until dismissed** to keep them visible until you close them.
+Desktop notifications and sound start off. A desktop test skips the focus
+check and uses the saved sound and preview settings. Turning off a channel
+preserves its other preferences.
 
 Call [useNotifications](src/features/notifications/use-notifications.ts)
 inside a React component. Choose each channel explicitly.
@@ -189,8 +191,9 @@ async function sendDesktop() {
 
 Each call checks the latest cached [preferences](../../packages/contracts/README.md#notification-settings).
 Neither channel forwards messages to the other. Use `notifications.inApp`
-for all toasts, including connection results and errors. They share one
-viewport and follow the in-app position, duration and visibility settings.
+for all toasts, including Provider changes and errors. They share one
+[Sonner viewport](src/features/notifications/index.tsx) that follows the app
+theme and notification settings. Pass the same `id` to update an existing toast.
 Turning off in-app notifications leaves inline status and errors visible.
 
 Enabling desktop notifications requests permission when needed. Loading
@@ -281,7 +284,7 @@ and `#app/theme/use-theme`.
 | Change the sidebar header | [Navigation](src/components/shell/navigation/index.tsx) and [Settings button](src/components/shell/navigation/settings-button.tsx) |
 | Change the settings preview | [Dialog](src/features/settings/dialog/index.tsx) and [settings sidebar](src/features/settings/dialog/settings-sidebar.tsx) |
 | Migrate a settings panel | Register it in [panels/index.ts](src/features/settings/panels/index.ts), remove its pending path from the [dialog](src/features/settings/dialog/index.tsx) and remove any matching example from the [sidebar](src/features/settings/dialog/settings-sidebar.tsx). |
-| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
+| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/workspace/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
 | Translate the interface | [Language catalogs](src/app/i18n/locales/), [provider](src/app/i18n/language-provider.tsx), [locale hook](src/app/i18n/use-locale.ts) and [language matching](src/app/i18n/utils/match-language.ts) |
 | Change fonts and previews | [Typography previews](src/features/settings/panels/workspace/appearance/typography/font-previews.tsx), [font families](src/lib/font-family.ts), [font settings](src/app/theme/use-fonts.ts) and [fonts](src/app/theme/fonts.css) |
 | Change the layout of settings cards or rows | [Shared components](src/features/settings/shared/) |
@@ -364,7 +367,7 @@ The Web bundle includes the [shadcn license](public/licenses/shadcn.txt).
 
 ## Astryx templates
 
-Some controls in the retained panels and notifications still use Astryx.
+Some controls in the retained panels still use Astryx.
 The app does not load the Astryx stylesheets or the Neutral theme provider. The retained
 [settings dialog](src/features/settings/dialogv2/index.tsx) adapts the
 [Astryx template](https://astryx.atmeta.com/templates?preview=settings-dialog).

@@ -97,17 +97,19 @@ export const en = {
       show: 'Show notifications',
       sendTest: 'Send test',
       inApp: {
-        title: 'In-app notifications',
+        title: 'In-app',
         show: 'Show in-app notifications',
         description: 'Display notifications inside Foundry.',
         sendTest: 'Send test in-app notification',
       },
       position: {
         label: 'Position',
-        description: 'Choose which corner of the window shows notifications.',
+        description: 'Choose where notifications appear in the window.',
         topLeft: 'Top left',
+        topCenter: 'Top center',
         topRight: 'Top right',
         bottomLeft: 'Bottom left',
+        bottomCenter: 'Bottom center',
         bottomRight: 'Bottom right',
       },
       duration: {
@@ -117,7 +119,7 @@ export const en = {
         manual: 'Until dismissed',
       },
       desktop: {
-        title: 'Desktop notifications',
+        title: 'Desktop',
         show: 'Show desktop notifications',
         description: 'Display notifications through your operating system.',
         sendTest: 'Send test desktop notification',

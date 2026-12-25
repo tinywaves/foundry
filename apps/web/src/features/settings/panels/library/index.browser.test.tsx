@@ -42,7 +42,7 @@ it.each(['zh-Hans', 'zh-Hant', 'ja', 'ko'] as const)('localizes Library navigati
   expect(modelSelector.select).not.toBe(english.modelSelector.select);
   vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: language, value: locale, updatedAt: 1 }]);
   vi.spyOn(client.providers, 'list').mockResolvedValue([]);
-  await mount('/settings/workspace/notifications');
+  await mount('/settings/workspace/shortcuts');
   await expect.element(page.getByText(settings.features, { exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: settings.sections });
   await nav.getByRole('button', { name: shell.navigation.library, exact: true }).click();
@@ -64,7 +64,7 @@ it.each([1280, minimumWindowWidth])('navigates providers and models at %ipx', as
     models: [model, { name: 'Another', modelId: 'other' }],
     remoteAvailable: true,
   });
-  const router = await mount('/settings/workspace/notifications');
+  const router = await mount('/settings/workspace/shortcuts');
   await expect.element(page.getByText('Features', { exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Settings sections' });
   await nav.getByRole('button', { name: 'Library', exact: true }).click();

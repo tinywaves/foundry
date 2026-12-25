@@ -47,7 +47,8 @@
     "react-dom": "catalog:react",
     "react-i18next": "18.0.3",
     "react-router": "8.5.4",
-    "shiki": "4.8.2"
+    "shiki": "4.8.2",
+    "sonner": "2.0.8"
   },
   "description": "Foundry Web UI"
 }

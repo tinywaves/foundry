@@ -31,7 +31,7 @@ it('validates settings and publishes only committed changes', async ({ onTestFin
   expect(await defaults.json()).toEqual([
     ...[colorTheme, interfaceFont, monospaceFont].map((key) => ({ key, value: 'system', updatedAt: null })),
     { key: inAppEnabled, value: 'on', updatedAt: null },
-    { key: inAppPosition, value: 'top-right', updatedAt: null },
+    { key: inAppPosition, value: 'top-center', updatedAt: null },
     { key: inAppDuration, value: '3', updatedAt: null },
     { key: desktopEnabled, value: 'off', updatedAt: null },
     { key: desktopWhen, value: 'unfocused', updatedAt: null },
@@ -100,6 +100,7 @@ it('stores only supported language preferences and resets to system', async ({ o
 });
 
 it.for([
+  { key: inAppPosition, value: 'bottom-center', invalid: 'center', fallback: 'top-center' },
   { key: timeZone, value: 'Asia/Singapore', invalid: 'Europe/Paris', fallback: 'system' },
   { key: timeFormat, value: 'MM/DD/YYYY hh:mm:ss A', invalid: 'HH:mm', fallback: 'YYYY-MM-DD HH:mm:ss' },
   { key: systemProxy, value: 'on', invalid: 'true', fallback: 'off' },

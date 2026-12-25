@@ -99,17 +99,19 @@ export const ja: Messages = {
       show: '通知を表示',
       sendTest: 'テスト送信',
       inApp: {
-        title: 'アプリ内通知',
+        title: 'アプリ内',
         show: 'アプリ内通知を表示',
         description: 'Foundry 内に通知を表示します。',
         sendTest: 'アプリ内テスト通知を送信',
       },
       position: {
         label: '位置',
-        description: 'ウィンドウのどの隅に通知を表示するか選択します。',
+        description: 'ウィンドウ内で通知を表示する位置を選択します。',
         topLeft: '左上',
+        topCenter: '上部中央',
         topRight: '右上',
         bottomLeft: '左下',
+        bottomCenter: '下部中央',
         bottomRight: '右下',
       },
       duration: {
@@ -119,7 +121,7 @@ export const ja: Messages = {
         manual: '手動で閉じるまで',
       },
       desktop: {
-        title: 'デスクトップ通知',
+        title: 'デスクトップ',
         show: 'デスクトップ通知を表示',
         description: 'OS の通知機能で通知を表示します。',
         sendTest: 'デスクトップのテスト通知を送信',

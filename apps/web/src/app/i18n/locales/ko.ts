@@ -99,17 +99,19 @@ export const ko: Messages = {
       show: '알림 표시',
       sendTest: '테스트 전송',
       inApp: {
-        title: '앱 내 알림',
+        title: '앱 내',
         show: '앱 내 알림 표시',
         description: 'Foundry 내에서 알림을 표시합니다.',
         sendTest: '앱 내 테스트 알림 전송',
       },
       position: {
         label: '위치',
-        description: '창의 어느 모서리에 알림을 표시할지 선택합니다.',
+        description: '창에서 알림을 표시할 위치를 선택합니다.',
         topLeft: '왼쪽 위',
+        topCenter: '위쪽 가운데',
         topRight: '오른쪽 위',
         bottomLeft: '왼쪽 아래',
+        bottomCenter: '아래쪽 가운데',
         bottomRight: '오른쪽 아래',
       },
       duration: {
@@ -119,7 +121,7 @@ export const ko: Messages = {
         manual: '직접 닫을 때까지',
       },
       desktop: {
-        title: '데스크톱 알림',
+        title: '데스크톱',
         show: '데스크톱 알림 표시',
         description: '운영 체제를 통해 알림을 표시합니다.',
         sendTest: '데스크톱 테스트 알림 전송',

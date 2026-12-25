@@ -69,8 +69,8 @@ export const definitions = {
   [monospaceFont]: fontSetting,
   [inAppEnabled]: enabled,
   [inAppPosition]: {
-    choices: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
-    defaultValue: 'top-right',
+    choices: ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'],
+    defaultValue: 'top-center',
   },
   [inAppDuration]: { choices: ['3', '5', '10', 'manual'], defaultValue: '3' },
   [desktopEnabled]: disabled,

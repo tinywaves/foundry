@@ -10,6 +10,7 @@ import { expect, it } from 'vitest';
 import type { TestContext } from 'vitest';
 import {
   inAppDuration,
+  inAppPosition,
   interfaceFont,
   language,
   monospaceFont,
@@ -66,6 +67,11 @@ it('discovers supported commands offline and rejects removed commands', async (c
   expect(timeFormat).toBe('workspace.language-region.region.time-format');
   expect(systemProxy).toBe('workspace.advanced.network.use-system-proxy');
   for (const { key, choices, defaultValue } of [
+    {
+      key: inAppPosition,
+      choices: ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'],
+      defaultValue: 'top-center',
+    },
     { key: systemProxy, choices: ['on', 'off'], defaultValue: 'off' },
     { key: language, choices: ['system', 'zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'], defaultValue: 'system' },
     {

@@ -1,0 +1,72 @@
+import Alert02Icon from '@hugeicons/core-free-icons/Alert02Icon';
+import CheckmarkCircle02Icon from '@hugeicons/core-free-icons/CheckmarkCircle02Icon';
+import InformationCircleIcon from '@hugeicons/core-free-icons/InformationCircleIcon';
+import Loading03Icon from '@hugeicons/core-free-icons/Loading03Icon';
+import MultiplicationSignCircleIcon from '@hugeicons/core-free-icons/MultiplicationSignCircleIcon';
+import { HugeiconsIcon } from '@hugeicons/react';
+import type { CSSProperties } from 'react';
+import { Toaster as Sonner } from 'sonner';
+import type { ToasterProps } from 'sonner';
+import { useTheme } from '#app/theme/use-theme';
+
+export function Toaster({ toastOptions, ...props }: ToasterProps) {
+  const { theme } = useTheme();
+
+  return (
+    <Sonner
+      theme={theme}
+      className="group"
+      icons={{
+        success: (
+          <HugeiconsIcon
+            icon={CheckmarkCircle02Icon}
+            strokeWidth={2}
+            className="size-4"
+            aria-hidden="true"
+          />
+        ),
+        info: (
+          <HugeiconsIcon
+            icon={InformationCircleIcon}
+            strokeWidth={2}
+            className="size-4"
+            aria-hidden="true"
+          />
+        ),
+        warning: (
+          <HugeiconsIcon
+            icon={Alert02Icon}
+            strokeWidth={2}
+            className="size-4"
+            aria-hidden="true"
+          />
+        ),
+        error: (
+          <HugeiconsIcon
+            icon={MultiplicationSignCircleIcon}
+            strokeWidth={2}
+            className="size-4"
+            aria-hidden="true"
+          />
+        ),
+        loading: (
+          <HugeiconsIcon
+            icon={Loading03Icon}
+            strokeWidth={2}
+            className="size-4 animate-spin"
+            aria-hidden="true"
+          />
+        ),
+      }}
+      style={{
+        'fontFamily': 'inherit',
+        '--normal-bg': 'var(--popover)',
+        '--normal-text': 'var(--popover-foreground)',
+        '--normal-border': 'var(--border)',
+        '--border-radius': 'var(--radius)',
+      } as CSSProperties}
+      toastOptions={{ classNames: { toast: 'cn-toast' }, ...toastOptions }}
+      {...props}
+    />
+  );
+}

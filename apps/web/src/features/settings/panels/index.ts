@@ -1,10 +1,12 @@
+import Notification01Icon from '@hugeicons/core-free-icons/Notification01Icon';
 import PaintBoardIcon from '@hugeicons/core-free-icons/PaintBoardIcon';
 import type { IconSvgElement } from '@hugeicons/react';
 import type { ComponentType } from 'react';
 import type { MessageKey } from '#app/i18n';
 import { AppearancePanel } from './workspace/appearance';
+import { NotificationsPanel } from './workspace/notifications';
 
-export type PanelId = 'appearance';
+export type PanelId = 'appearance' | 'notifications';
 
 export interface PanelConfig {
   id: PanelId;
@@ -25,6 +27,13 @@ export const PANEL_GROUPS: Array<{ id: string; label: MessageKey; panels: PanelC
         description: 'settings.appearance.summary',
         icon: PaintBoardIcon,
         component: AppearancePanel,
+      },
+      {
+        id: 'notifications',
+        label: 'settings.notifications.title',
+        description: 'settings.notifications.summary',
+        icon: Notification01Icon,
+        component: NotificationsPanel,
       },
     ],
   },

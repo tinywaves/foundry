@@ -97,7 +97,7 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
       void queryClient.invalidateQueries({ queryKey: providerList.queryKey });
       notifications.inApp({
         body: t(provider ? 'providers.saved' : 'providers.added'),
-        uniqueID: 'provider-save',
+        id: 'provider-save',
       });
       onClose();
     } catch (error_) {
@@ -114,7 +114,7 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
         notifications.inApp({
           type: 'error',
           body: t('providers.saveError'),
-          uniqueID: 'provider-save',
+          id: 'provider-save',
         });
       }
     } finally {

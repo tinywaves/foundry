@@ -62,7 +62,7 @@ use the same commands. Connected windows refresh automatically. The CLI
 does not request system permissions or send a notification.
 
 ```sh
-pnpm dev:cli settings set workspace.notifications.in-app.position top-right
+pnpm dev:cli settings set workspace.notifications.in-app.position bottom-center
 pnpm dev:cli settings set workspace.notifications.in-app.duration 3
 pnpm dev:cli settings set workspace.notifications.desktop.enabled on
 ```

@@ -80,7 +80,7 @@ when the provider is unavailable.
 | Key | Accepted values | Default |
 | --- | --- | --- |
 | `workspace.notifications.in-app.enabled` | `on`, `off` | `on` |
-| `workspace.notifications.in-app.position` | `top-left`, `top-right`, `bottom-left`, `bottom-right` | `top-right` |
+| `workspace.notifications.in-app.position` | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` | `top-center` |
 | `workspace.notifications.in-app.duration` | `3`, `5`, `10` seconds or `manual` | `3` |
 | `workspace.notifications.desktop.enabled` | `on`, `off` | `off` |
 | `workspace.notifications.desktop.when` | `always`, `unfocused` | `unfocused` |

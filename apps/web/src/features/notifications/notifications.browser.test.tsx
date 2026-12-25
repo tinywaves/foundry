@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
+import { toast } from 'sonner';
 import { I18nextProvider } from 'react-i18next';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { desktopEnabled, desktopWhen, inAppDuration, inAppEnabled } from '@foundry/contracts';
@@ -9,11 +10,8 @@ import { createI18n } from '#app/i18n/i18next';
 import { settingsQuery } from '#app/data/settings';
 import { useNotifications } from './use-notifications';
 
-const toast = vi.hoisted(() => vi.fn());
-vi.mock('@astryxdesign/core/Toast', () => ({ useToast: () => toast }));
-
 afterEach(() => {
-  toast.mockClear();
+  toast.dismiss();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   queryClient.clear();
@@ -56,13 +54,13 @@ it('checks current preferences per call without routing between channels', async
   inApp({ body: message.body });
   await load([]);
   await desktop(message);
-  expect(toast).not.toHaveBeenCalled();
+  expect(toast.getToasts()).toHaveLength(0);
   await load([enabled]);
   await desktop(message);
   expect(request).not.toHaveBeenCalled();
   hasFocus.mockReturnValue(false);
   inApp({ body: message.body });
-  expect(toast).toHaveBeenCalledWith({ body: message.body, isAutoHide: true, autoHideDuration: 3000 });
+  expect(toast.getToasts()).toMatchObject([{ title: message.body, duration: 3000 }]);
   expect(request).not.toHaveBeenCalled();
   await desktop(message);
   expect(request).toHaveBeenCalledOnce();
@@ -76,18 +74,18 @@ it('checks current preferences per call without routing between channels', async
   inApp({ body: message.body });
   await desktop(message);
   expect(show).toHaveBeenCalledTimes(2);
-  expect(toast).toHaveBeenCalledOnce();
+  expect(toast.getToasts()).toHaveLength(1);
 });
 
 it('applies the current duration to error toasts', async () => {
   const { load, inApp } = await setup();
-  const error = { type: 'error', body: 'Offline' } as const;
+  const error = { id: 'save', type: 'error', body: 'Offline' } as const;
   await load([{ key: inAppDuration, value: '10', updatedAt: 1 }]);
   inApp(error);
-  expect(toast).toHaveBeenLastCalledWith({ ...error, isAutoHide: true, autoHideDuration: 10_000 });
+  expect(toast.getToasts()).toMatchObject([{ id: 'save', type: 'error', duration: 10_000 }]);
   await load([{ key: inAppDuration, value: 'manual', updatedAt: 2 }]);
   inApp(error);
-  expect(toast).toHaveBeenLastCalledWith({ ...error, isAutoHide: false, autoHideDuration: undefined });
+  expect(toast.getToasts()).toMatchObject([{ id: 'save', type: 'error', duration: Infinity }]);
 });
 
 it('skips blocked or unsupported notifications and rechecks settings after permission', async () => {
@@ -110,5 +108,5 @@ it('skips blocked or unsupported notifications and rechecks settings after permi
   await desktop(message);
   expect(request).toHaveBeenCalledOnce();
   expect(show).not.toHaveBeenCalled();
-  expect(toast).not.toHaveBeenCalled();
+  expect(toast.getToasts()).toHaveLength(0);
 });

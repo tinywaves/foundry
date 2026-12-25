@@ -55,7 +55,23 @@ it.each([
   expect(dialog.element().scrollWidth).toBeLessThanOrEqual(dialog.element().clientWidth);
 });
 
-it.each(['notifications', 'shortcuts', 'language', 'advanced'])('preserves the pending Workspace link for %s', async (panel) => {
+it('opens Notifications from Workspace and returns to Appearance on back', async () => {
+  mockSettings();
+  const router = await mount('/settings/workspace/appearance');
+  const navigation = page.getByRole('navigation', { name: 'Settings sections' });
+  const notifications = navigation.getByRole('button', { name: 'Notifications', exact: true });
+  await expect.element(navigation.getByRole('button').nth(1)).toHaveTextContent('Notifications');
+  await notifications.click();
+  expect(router.state.location.pathname).toBe('/settings/workspace/notifications');
+  await expect.element(notifications).toHaveAttribute('aria-current', 'page');
+  await expect.element(page.getByRole('heading', { name: 'In-app', exact: true })).toBeVisible();
+  await expect.element(page.getByRole('heading', { name: 'Desktop', exact: true })).toBeVisible();
+  await router.navigate(-1);
+  await expect.element(page.getByRole('combobox', { name: 'Color theme' })).toBeVisible();
+  await expect.element(notifications).not.toHaveAttribute('aria-current');
+});
+
+it.each(['shortcuts', 'language', 'advanced'])('preserves the pending Workspace link for %s', async (panel) => {
   mockSettings();
   const path = `/settings/workspace/${panel}`;
   const router = await mount(path);
@@ -101,7 +117,7 @@ it('opens Appearance from a deep link and restores the link on back', async () =
   expect(router.state.location.pathname).toBe('/');
 });
 
-it.each(['zh-Hans', 'zh-Hant', 'ja', 'ko'] as const)('localizes the Workspace group and Appearance in %s', async (locale) => {
+it.each(['zh-Hans', 'zh-Hant', 'ja', 'ko'] as const)('localizes Workspace panels in %s', async (locale) => {
   vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: language, value: locale, updatedAt: 1 }]);
   const { settings } = resources[locale].translation;
   await mount('/settings/workspace/appearance');
@@ -116,4 +132,10 @@ it.each(['zh-Hans', 'zh-Hant', 'ja', 'ko'] as const)('localizes the Workspace gr
   await expect.element(page.getByRole('button', { name: settings.appearance.monospaceFont.copy })).toBeInTheDocument();
   await select.click();
   await expect.element(page.getByRole('option', { name: settings.appearance.theme.dark })).toBeVisible();
+  await userEvent.keyboard('{Escape}');
+  await navigation.getByRole('button', { name: settings.notifications.title }).click();
+  await expect.element(page.getByRole('heading', { name: settings.notifications.inApp.title })).toBeVisible();
+  await expect.element(page.getByRole('heading', { name: settings.notifications.desktop.title })).toBeVisible();
+  await expect.element(page.getByRole('combobox', { name: settings.notifications.position.label }))
+    .toHaveTextContent(settings.notifications.position.topCenter);
 });

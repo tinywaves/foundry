@@ -83,7 +83,7 @@ it('opens regional settings and keeps the saved preview after a failed change', 
     { key: timeZone, value: 'Asia/Shanghai', updatedAt: 1 },
   ]);
   vi.spyOn(client.settings, 'set').mockRejectedValue(new Error('Offline'));
-  const router = await mount('/settings/workspace/notifications');
+  const router = await mount('/settings/workspace/shortcuts');
   const nav = page.getByRole('navigation', { name: zhHans.settings.sections });
   await nav.getByRole('button', { name: zhHans.settings.language.title }).click();
   expect(router.state.location.pathname).toBe(path);
@@ -174,7 +174,7 @@ it('prefers native desktop languages and refreshes them on focus', async () => {
 it('localizes navigation, panels and the shell on live changes without a reload', async () => {
   await page.viewport(minimumWindowWidth, 750);
   const list = vi.spyOn(client.settings, 'list').mockResolvedValue([]);
-  const router = await mount('/settings/workspace/notifications');
+  const router = await mount('/settings/workspace/shortcuts');
   await page.getByRole('button', { name: 'Language & region', exact: true }).click();
   expect(router.state.location.pathname).toBe(path);
   const refresh = vi.mocked(client.subscribe).mock.calls[0][0];

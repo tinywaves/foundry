@@ -1,17 +1,18 @@
-import type { ReactNode } from 'react';
-import { LayerProvider } from '@astryxdesign/core/Layer';
-import type { ToastPosition } from '@astryxdesign/core/Toast';
 import { inAppPosition } from '@foundry/contracts';
+import { useTranslation } from 'react-i18next';
 import { useSetting } from '#app/data/settings';
+import { Toaster } from '#components/ui/sonner';
 
-const positions = {
-  'top-left': 'topStart',
-  'top-right': 'topEnd',
-  'bottom-left': 'bottomStart',
-  'bottom-right': 'bottomEnd',
-} as const satisfies Record<string, ToastPosition>;
-
-export function NotificationsProvider({ children }: { children: ReactNode }) {
+export function NotificationToaster() {
+  const { t } = useTranslation();
   const position = useSetting(inAppPosition);
-  return <LayerProvider toast={{ position: positions[position] }}>{children}</LayerProvider>;
+  return (
+    <Toaster
+      position={position}
+      offset={{ top: 'calc(var(--dialog-block-margin, 12px) + 12px)' }}
+      closeButton
+      containerAriaLabel={t('settings.notifications.title')}
+      toastOptions={{ closeButtonAriaLabel: t('common.close') }}
+    />
+  );
 }

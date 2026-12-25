@@ -99,17 +99,19 @@ export const zhHant: Messages = {
       show: '顯示通知',
       sendTest: '傳送測試',
       inApp: {
-        title: '應用程式內通知',
+        title: '應用程式內',
         show: '顯示應用程式內通知',
         description: '在 Foundry 內顯示通知。',
         sendTest: '傳送應用程式內測試通知',
       },
       position: {
         label: '位置',
-        description: '選擇要在視窗的哪個角落顯示通知。',
+        description: '選擇通知在視窗中的顯示位置。',
         topLeft: '左上角',
+        topCenter: '頂部置中',
         topRight: '右上角',
         bottomLeft: '左下角',
+        bottomCenter: '底部置中',
         bottomRight: '右下角',
       },
       duration: {
@@ -119,7 +121,7 @@ export const zhHant: Messages = {
         manual: '直到手動關閉',
       },
       desktop: {
-        title: '桌面通知',
+        title: '桌面',
         show: '顯示桌面通知',
         description: '透過作業系統顯示通知。',
         sendTest: '傳送桌面測試通知',

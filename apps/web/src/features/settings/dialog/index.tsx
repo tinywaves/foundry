@@ -8,7 +8,6 @@ import { SettingsSidebar } from './settings-sidebar';
 
 // Preserve deep links during migration without importing the old panel components.
 const pendingPanelPaths = new Set([
-  'workspace/notifications',
   'workspace/shortcuts',
   'workspace/language',
   'workspace/advanced',

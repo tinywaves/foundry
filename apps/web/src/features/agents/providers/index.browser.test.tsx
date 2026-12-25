@@ -322,7 +322,7 @@ it('switches a provider independently and restores its saved state on failure', 
   await expect.element(page.getByText('Could not change the enabled state of Example. Try again.')).toBeVisible();
   expect(change).toHaveBeenLastCalledWith(summary.id, true);
   await expect.element(toggle).not.toBeChecked();
-  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await page.getByRole('region', { name: /^Notifications / }).getByRole('button', { name: 'Close' }).click();
   await remove.hover();
   await toggle.hover();
   await expect.element(tooltip).toHaveTextContent('Enable Example');
@@ -417,7 +417,7 @@ it('keeps the draft across errors and rejects duplicate custom IDs before creati
   await modelId.fill('  ');
   await userEvent.keyboard('{Escape}');
   await button('Add').click();
-  const notifications = page.getByRole('region', { name: 'Notifications' });
+  const notifications = page.getByRole('region', { name: /^Notifications / });
   const error = notifications.getByText('Could not save the provider. Try again.');
   await expect.element(page.getByRole('alert')).toHaveTextContent('Could not save the provider. Try again.');
   await expect.element(name).toHaveValue(provider.name);
@@ -844,7 +844,7 @@ it('edits the protocol and preserves disabled status when clearing a replacement
   expect(update).not.toHaveBeenCalled();
   await dialog.getByRole('combobox', { name: /^API protocol/ }).click();
   await page.getByText('Anthropic Messages', { exact: true }).click();
-  const notifications = page.getByRole('region', { name: 'Notifications' });
+  const notifications = page.getByRole('region', { name: /^Notifications / });
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect.element(page.getByRole('alert')).toHaveTextContent('Could not save the provider. Try again.');
   await expect.element(dialog).toBeVisible();

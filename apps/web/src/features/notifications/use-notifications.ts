@@ -1,5 +1,5 @@
-import { useToast } from '@astryxdesign/core/Toast';
-import type { ToastOptions } from '@astryxdesign/core/Toast';
+import { createElement } from 'react';
+import { toast } from 'sonner';
 import {
   desktopEnabled,
   desktopPreview,
@@ -13,6 +13,23 @@ import type { TFunction } from 'i18next';
 import { getSetting, hasLoadedSettings } from '#app/data/settings';
 import { canNotifyDesktop, showDesktopNotification } from './desktop';
 import type { DesktopMessage } from './desktop';
+
+interface InAppMessage {
+  body: string;
+  id?: string;
+  type?: 'error';
+}
+
+function sendInApp({ body, id, type }: InAppMessage) {
+  if (!hasLoadedSettings() || getSetting(inAppEnabled) !== 'on') {
+    return;
+  }
+  const duration = getSetting(inAppDuration);
+  const options = { id, duration: duration === 'manual' ? Infinity : Number(duration) * 1000 };
+  return type === 'error'
+    ? toast.error(createElement('span', { role: 'alert' }, body), options)
+    : toast(body, options);
+}
 
 async function sendDesktop(message: DesktopMessage, isTest: boolean, t: TFunction) {
   function isAllowed() {
@@ -36,20 +53,8 @@ async function sendDesktop(message: DesktopMessage, isTest: boolean, t: TFunctio
 
 export function useNotifications() {
   const { t } = useTranslation();
-  const toast = useToast();
-  function inApp(message: Omit<ToastOptions, 'autoHideDuration' | 'isAutoHide'>) {
-    if (!hasLoadedSettings() || getSetting(inAppEnabled) !== 'on') {
-      return;
-    }
-    const duration = getSetting(inAppDuration);
-    return toast({
-      ...message,
-      isAutoHide: duration !== 'manual',
-      autoHideDuration: duration === 'manual' ? undefined : Number(duration) * 1000,
-    });
-  }
   return {
-    inApp,
+    inApp: sendInApp,
     desktop: (message: DesktopMessage) => sendDesktop(message, false, t),
     testDesktop: () => sendDesktop(
       { title: 'Foundry', body: t('notifications.test') },

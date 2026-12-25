@@ -1,6 +1,7 @@
 import '../../app/theme/shadcn.css';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { render } from 'vitest-browser-react';
+import { cleanup, render } from 'vitest-browser-react';
+import { toast } from 'sonner';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { definitions, settingKey } from '@foundry/contracts';
@@ -30,7 +31,10 @@ beforeEach(() => {
   vi.spyOn(client.settings, 'fonts').mockResolvedValue(['Example Sans', 'Example Mono']);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
+  // Sonner replays active messages whenever a new toaster mounts.
+  toast.dismiss();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   queryClient.clear();

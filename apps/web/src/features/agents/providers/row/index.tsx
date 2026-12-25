@@ -4,6 +4,7 @@ import Layers01Icon from '@hugeicons/core-free-icons/Layers01Icon';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { ProviderIcon } from '#components/provider-icon';
 import { Badge } from '#components/ui/badge';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '#components/ui/item';
 import { Switch } from '#components/ui/switch';
@@ -13,7 +14,6 @@ import { providerList } from '#app/data/provider-list';
 import { useNotifications } from '../../../notifications/use-notifications';
 import { protocols } from '../protocols';
 import { DeleteProvider } from './delete-provider';
-import { ProviderIcon } from './provider-icon';
 
 export function ProviderRow({
   provider,

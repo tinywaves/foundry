@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode, SVGProps } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Item,
@@ -6,7 +6,6 @@ import {
   ItemContent,
   ItemDescription,
   ItemHeader,
-  ItemMedia,
   ItemTitle,
 } from '#components/ui/item';
 import type { MessageKey } from '#app/i18n';
@@ -14,13 +13,11 @@ import type { MessageKey } from '#app/i18n';
 export function SettingsRow({
   title,
   description,
-  icon: Icon,
   control,
   detail,
 }: {
   title: MessageKey;
   description?: MessageKey;
-  icon?: ComponentType<SVGProps<SVGSVGElement>>;
   control?: ReactNode;
   detail?: ReactNode;
 }) {
@@ -36,11 +33,6 @@ export function SettingsRow({
       "
     >
       <ItemHeader className="basis-auto items-center gap-4">
-        {Icon && (
-          <ItemMedia variant="icon" className="text-muted-foreground">
-            <Icon aria-hidden="true" />
-          </ItemMedia>
-        )}
         <ItemContent className="min-w-0 gap-0.5">
           <ItemTitle className="text-sm/5 font-medium">{t(title)}</ItemTitle>
           {description && <ItemDescription className="line-clamp-none text-xs/4">{t(description)}</ItemDescription>}

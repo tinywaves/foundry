@@ -76,7 +76,7 @@ it.each(pages)('expands $group from the keyboard and keeps $name in sync with br
   await expect.element(content).toBeVisible();
 });
 
-it.each(pages)('returns to the bookmarked $name page after closing the settings preview', async ({ path, text }) => {
+it.each(pages)('returns to the bookmarked $name page after closing the settings dialog', async ({ path, text }) => {
   await page.viewport(1280, 850);
   mockSettings();
   const router = await mount(path);

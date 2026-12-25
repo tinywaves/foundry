@@ -1,66 +1,22 @@
-import AccessibilityIcon from '@hugeicons/core-free-icons/AccessibilityIcon';
-import Home01Icon from '@hugeicons/core-free-icons/Home01Icon';
-import LinkIcon from '@hugeicons/core-free-icons/LinkIcon';
-import Message01Icon from '@hugeicons/core-free-icons/Message01Icon';
-import RecordIcon from '@hugeicons/core-free-icons/RecordIcon';
-import Shield01Icon from '@hugeicons/core-free-icons/Shield01Icon';
-import Tick02Icon from '@hugeicons/core-free-icons/Tick02Icon';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslation } from 'react-i18next';
 import { SidebarContent, SidebarGroup, SidebarMenu, SidebarMenuButton } from '#components/ui/sidebar';
 import { PANEL_GROUPS } from '../panels';
-import type { PanelConfig, PanelId } from '../panels';
+import type { PanelId } from '../panels';
 
-const exampleItems = [
-  { name: 'Home', icon: Home01Icon },
-  { name: 'Messages & media', icon: Message01Icon },
-  { name: 'Accessibility', icon: AccessibilityIcon },
-  { name: 'Mark as read', icon: Tick02Icon },
-  { name: 'Audio & video', icon: RecordIcon },
-  { name: 'Connected accounts', icon: LinkIcon },
-  { name: 'Privacy & visibility', icon: Shield01Icon },
-];
-
-export function SettingsSidebar({ activeItem, onSelectPanel, onSelectExample }: {
-  activeItem: string | undefined;
+export function SettingsSidebar({ activeItem, onSelectPanel }: {
+  activeItem: PanelId;
   onSelectPanel: (id: PanelId) => void;
-  onSelectExample: (name: string) => void;
 }) {
   const { t } = useTranslation();
-
-  function renderItem(item: PanelConfig | typeof exampleItems[number]) {
-    const isPanel = 'id' in item;
-    const key = isPanel ? item.id : item.name;
-    const current = isPanel ? 'page' : 'true';
-    return (
-      <li key={key}>
-        <SidebarMenuButton
-          type="button"
-          isActive={key === activeItem}
-          aria-current={key === activeItem ? current : undefined}
-          onClick={() => {
-            if (isPanel) {
-              onSelectPanel(item.id);
-            } else {
-              onSelectExample(item.name);
-            }
-          }}
-        >
-          <HugeiconsIcon icon={item.icon} strokeWidth={2} aria-hidden="true" />
-          <span>{isPanel ? t(item.label) : item.name}</span>
-        </SidebarMenuButton>
-      </li>
-    );
-  }
-
   return (
     <nav
       aria-label={t('settings.sections')}
       className="flex w-52 shrink-0 flex-col bg-sidebar text-sidebar-foreground"
     >
-      <SidebarContent>
+      <SidebarContent className="py-2">
         {PANEL_GROUPS.map((group) => (
-          <SidebarGroup key={group.id} className="py-2">
+          <SidebarGroup key={group.id} className="py-0">
             <h2
               className="
                 flex h-8 items-center px-2 text-xs font-medium
@@ -70,8 +26,19 @@ export function SettingsSidebar({ activeItem, onSelectPanel, onSelectExample }: 
               {t(group.label)}
             </h2>
             <SidebarMenu>
-              {group.panels.map((panel) => renderItem(panel))}
-              {group.id === 'workspace' && exampleItems.map((item) => renderItem(item))}
+              {group.panels.map((panel) => (
+                <li key={panel.id}>
+                  <SidebarMenuButton
+                    type="button"
+                    isActive={panel.id === activeItem}
+                    aria-current={panel.id === activeItem ? 'page' : undefined}
+                    onClick={() => onSelectPanel(panel.id)}
+                  >
+                    <HugeiconsIcon icon={panel.icon} strokeWidth={2} aria-hidden="true" />
+                    <span>{t(panel.label)}</span>
+                  </SidebarMenuButton>
+                </li>
+              ))}
             </SidebarMenu>
           </SidebarGroup>
         ))}

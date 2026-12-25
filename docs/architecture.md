@@ -1,6 +1,6 @@
 # Foundry architecture
 
-Foundry is a local-first desktop and browser application with the same operations available to automation. A single local HTTP server owns a data directory. The renderer and CLI never open SQLite. The desktop shell, provider list, provider editor and settings preview use shadcn/ui. In-app notifications use Sonner and desktop notifications use the native Notification API. The retained Library settings panel uses Astryx components without the Astryx stylesheets. Web and Electron share the [minimum content width](../apps/window-size.ts). Below that width, Web shows a shadcn/ui notice. There is no separate UI package.
+Foundry is a local-first desktop and browser application with the same operations available to automation. A single local HTTP server owns a data directory. The renderer and CLI never open SQLite. The desktop shell, provider list, provider editor and settings dialog use shadcn/ui. In-app notifications use Sonner and desktop notifications use the native Notification API. Web and Electron share the [minimum content width](../apps/window-size.ts). Below that width, Web shows a shadcn/ui notice. There is no separate UI package.
 
 ## Runtime and builds
 
@@ -21,7 +21,7 @@ Each application builds into its own dist directory. Build dependencies before l
 - packages/core composes services in create-core.ts. Organize domain code under biz/<feature>, including its repository. Put shared infrastructure under infra, including SQLite and events.
 - apps/server adapts HTTP to Core. Keep validation and status codes at the boundary. Emit an event only after a successful change. Log operations without request bodies or setting values.
 - apps/cli registers commands by file under commands. Keep output, errors and common options under lib. JSON is machine-readable on stdout. Diagnostics go to stderr. Failed operations exit nonzero.
-- apps/web groups routing, data access, theming and localization under [app](../apps/web/src/app/). The [shell](../apps/web/src/components/shell/) handles window size and navigation. Features own the business UI. React Router preserves deep links to settings during the [dialog migration](../apps/web/README.md#settings-preview). TanStack Query owns server state. SSE invalidates affected queries, including after a reconnect.
+- apps/web groups routing, data access, theming and localization under [app](../apps/web/src/app/). The [shell](../apps/web/src/components/shell/) handles window size and navigation. Features own the business UI. React Router resolves deep links using the same [panel registry](../apps/web/src/features/settings/panels/index.ts) as the settings sidebar. TanStack Query owns server state. SSE invalidates affected queries, including after a reconnect.
 - apps/desktop owns windows and platform capabilities. Add a restricted preload bridge only when a native interaction requires it.
 
 ## Server identity and live updates

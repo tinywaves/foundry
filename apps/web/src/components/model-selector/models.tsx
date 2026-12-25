@@ -1,12 +1,9 @@
-import { IconButton } from '@astryxdesign/core/IconButton';
-import { CheckIndicator } from '@astryxdesign/core/Indicator';
-import { ListItem } from '@astryxdesign/core/List';
-import { VStack } from '@astryxdesign/core/Stack';
-import { Text } from '@astryxdesign/core/Text';
-import { RefreshCwIcon } from 'lucide-react';
+import RefreshIcon from '@hugeicons/core-free-icons/RefreshIcon';
+import Tick02Icon from '@hugeicons/core-free-icons/Tick02Icon';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslation } from 'react-i18next';
-import { Column } from './column';
-import { styles } from './index.stylex';
+import { Button } from '#components/ui/button';
+import { Column, Option } from './column';
 import { useActiveProviderModels } from './use-provider-models';
 
 export function Models({ providerId, selected, onSelect }: {
@@ -21,32 +18,33 @@ export function Models({ providerId, selected, onSelect }: {
     <Column
       title={t('providers.models')}
       status={models.length === 0 && (
-        <VStack padding={2}>
-          <Text type="supporting" color="secondary" role="status">
-            {t(query.isPending ? 'providers.loadingModels' : 'modelSelector.noModels')}
-          </Text>
-        </VStack>
+        <p role="status" className="p-2 text-muted-foreground">
+          {t(query.isPending ? 'providers.loadingModels' : 'modelSelector.noModels')}
+        </p>
       )}
-      shouldAnimate
       action={(
-        <IconButton
-          icon={<RefreshCwIcon size={14} />}
-          label={t(query.isFetching ? 'providers.loadingModels' : 'providers.refreshModels')}
-          size="sm"
+        <Button
+          size="icon-xs"
           variant="ghost"
-          isLoading={query.isFetching}
+          aria-label={t(query.isFetching ? 'providers.loadingModels' : 'providers.refreshModels')}
+          aria-busy={query.isFetching}
+          disabled={query.isFetching}
+          focusableWhenDisabled
           onClick={() => void query.refetch()}
-        />
+        >
+          <HugeiconsIcon
+            icon={RefreshIcon}
+            className="group-aria-busy/button:animate-spin"
+            aria-hidden="true"
+          />
+        </Button>
       )}
     >
       {models.length > 0 && models.map(({ modelId, name }) => (
-        <ListItem
-          key={modelId}
-          xstyle={styles.item}
-          label={name}
-          endContent={selected === modelId && <CheckIndicator state="checked" size="sm" />}
-          onClick={() => onSelect(modelId)}
-        />
+        <Option key={modelId} selected={selected === modelId} onClick={() => onSelect(modelId)}>
+          <span className="flex-1 truncate">{name}</span>
+          {selected === modelId && <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} aria-hidden="true" />}
+        </Option>
       ))}
     </Column>
   );

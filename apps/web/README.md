@@ -90,33 +90,32 @@ On macOS both headers support window dragging outside the buttons except
 during a sidebar preview. Select menus remain clickable where they overlap
 the draggable headers.
 
-## Settings preview
+## Settings
 
 The gear opens a shadcn/ui [sidebar-13](https://ui.shadcn.com/blocks/sidebar#sidebar-13)
-dialog with [Appearance](#appearance), [Notifications](#notifications),
-[Keyboard shortcuts](#keyboard-shortcuts), [Language & region](#language--region)
-and [Advanced](#advanced) under **Workspace**.
-Appearance opens first with Color theme and Typography.
-The remaining example items show a blank content area.
-Press **Escape** or click outside the dialog to return to the page that opened it.
+dialog. The sidebar and routes use the same [panel registry](src/features/settings/panels/index.ts).
 
-The sidebar reads groups, labels and icons from the [panel registry](src/features/settings/panels/index.ts).
-The existing [Library link](http://127.0.0.1:5173/settings/features/library)
-opens the dialog without selecting a panel. Use the [CLI](../cli/README.md)
-to change Library settings during the migration. The
-[temporary registry](src/features/settings/panels/index-temp.ts) keeps only
-Library for [dialogv2](src/features/settings/dialogv2/) tests.
+- **Workspace** contains [Appearance](#appearance), [Notifications](#notifications),
+  [Keyboard shortcuts](#keyboard-shortcuts), [Language & region](#language--region)
+  and [Advanced](#advanced).
+- **Features** contains [Library](#library-settings).
+
+Appearance opens first with Color theme and Typography. Press **Escape**
+or click outside the dialog to return to the page that opened it.
 
 ## Library settings
 
-The retained Library panel loads models from all enabled providers in parallel so **Sites**
-can show the saved model name before you open the **Use model** picker.
+Open [Features → Library](http://127.0.0.1:5173/settings/features/library)
+to choose the model for **Sites**. The panel loads models from all enabled
+providers in parallel so it can show the saved name before you open **Use model**.
 Selecting a provider lists model names on the right and refreshes the
 cached list in the background. Long names end in an ellipsis when they
 do not fit on one line. If a model has no separate name, its ID serves
 as its name. Use the refresh icon next to **Models** to reload
 the current provider’s list. Choosing a model saves both IDs together.
-Escape dismisses the picker without changing the selection.
+Use **↑** and **↓** within a column and **Enter** to select an item.
+Press **Tab** to move from the provider to the refresh button and model list.
+**Escape** dismisses the picker without changing the selection.
 
 Reopen the picker to change the selection, or use the **×** button in the
 field to clear it. If discovery fails, saved custom models remain
@@ -284,12 +283,12 @@ and `#app/theme/use-theme`.
 | --- | --- |
 | Change the app shell or routes | [Shell](src/components/shell/), [routes](src/app/routes/index.tsx), [paths](src/app/routes/paths.ts) and [Web routes](../server/src/routes/web.ts) |
 | Change an Agents page | [Agents](src/features/agents/), including [Providers](src/features/agents/providers/) |
-| Change model selection | [Model selector](src/components/model-selector/), [shared provider query](src/app/data/provider-list.ts) and [Library settings](src/features/settings/panels/library/) |
+| Change model selection | [Model selector](src/components/model-selector/), [shared provider query](src/app/data/provider-list.ts) and [Library settings](src/features/settings/panels/features/library/) |
 | Change a Library page | [Library](src/features/library/), including [Sites](src/features/library/sites.tsx) |
 | Change the sidebar header | [Navigation](src/components/shell/navigation/index.tsx) and [Settings button](src/components/shell/navigation/settings-button.tsx) |
-| Change the settings preview | [Dialog](src/features/settings/dialog/index.tsx) and [settings sidebar](src/features/settings/dialog/settings-sidebar.tsx) |
-| Migrate a settings panel | Register it in [panels/index.ts](src/features/settings/panels/index.ts), remove its pending path from the [dialog](src/features/settings/dialog/index.tsx) and remove any matching example from the [sidebar](src/features/settings/dialog/settings-sidebar.tsx). |
-| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/workspace/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/workspace/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/workspace/language-region/index.tsx) or [Advanced](src/features/settings/panels/workspace/advanced/index.tsx) |
+| Change the settings dialog | [Dialog](src/features/settings/dialog/index.tsx) and [settings sidebar](src/features/settings/dialog/settings-sidebar.tsx) |
+| Add a settings panel | Register the panel in its group in [panels/index.ts](src/features/settings/panels/index.ts). |
+| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/workspace/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/workspace/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/workspace/language-region/index.tsx), [Advanced](src/features/settings/panels/workspace/advanced/index.tsx) or [Library](src/features/settings/panels/features/library/index.tsx) |
 | Translate the interface | [Language catalogs](src/app/i18n/locales/), [provider](src/app/i18n/language-provider.tsx), [locale hook](src/app/i18n/use-locale.ts) and [language matching](src/app/i18n/utils/match-language.ts) |
 | Change fonts and previews | [Typography previews](src/features/settings/panels/workspace/appearance/typography/font-previews.tsx), [font families](src/lib/font-family.ts), [font settings](src/app/theme/use-fonts.ts) and [fonts](src/app/theme/fonts.css) |
 | Change the layout of settings cards or rows | [Shared components](src/features/settings/shared/) |
@@ -308,7 +307,6 @@ such as `t('settings.language.description')`. Add the key to
 The [language provider](src/app/i18n/language-provider.tsx) keeps
 [i18next](src/app/i18n/i18next.ts) and the document’s `lang` attribute in sync.
 Pass translated labels and options directly to shadcn/ui components.
-The remaining Astryx controls use their built-in English fallback for internal text.
 Keep routes, setting values and user content independent of display text.
 
 ## Browser tests
@@ -322,9 +320,9 @@ PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium --only-shell
 pnpm test:browser
 ```
 
-The [preview tests](src/features/settings/dialog/index.browser.test.tsx)
-cover the layout, translated navigation and deep links. The [panel test setup](src/features/settings/dialogv2/test-utils.ts)
-mounts the retained dialog for its navigation and settings tests.
+The [dialog tests](src/features/settings/dialog/index.browser.test.tsx)
+cover the layout, translated navigation and deep links. The [panel tests](src/features/settings/panels/)
+mount the app through the [shared test setup](src/features/settings/test-utils.tsx).
 For a live server check, follow the [CLI walkthrough](../../README.md#try-the-cli-with-the-app-open).
 
 ## shadcn/ui
@@ -371,10 +369,8 @@ so Web, Desktop and CLI share a single value.
 
 The Web bundle includes the [shadcn license](public/licenses/shadcn.txt).
 
-## Astryx templates
+## Astryx
 
-The retained Library panel still uses Astryx.
-The app does not load the Astryx stylesheets or the Neutral theme provider. The retained
-[settings dialog](src/features/settings/dialogv2/index.tsx) adapts the
-[Astryx template](https://astryx.atmeta.com/templates?preview=settings-dialog).
-See the [template license](ASTRYX-LICENSE).
+The [window guard](src/components/shell/window-guard.tsx) uses the Astryx
+media query hook. The app does not load the Astryx stylesheets or the Neutral
+theme provider. See the [template license](ASTRYX-LICENSE).

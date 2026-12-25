@@ -1,67 +1,87 @@
-import { Avatar } from '@astryxdesign/core/Avatar';
-import type { ComplexSelectorRenderTriggerProps } from '@astryxdesign/core/ComplexSelector';
-import { inputWrapperStyles } from '@astryxdesign/core/Field';
-import { Icon } from '@astryxdesign/core/Icon';
-import { IconButton } from '@astryxdesign/core/IconButton';
-import { Spinner } from '@astryxdesign/core/Spinner';
-import { HStack } from '@astryxdesign/core/Stack';
-import { Text } from '@astryxdesign/core/Text';
 import type { ProviderSummary } from '@foundry/contracts';
-import * as stylex from '@stylexjs/stylex';
+import Cancel01Icon from '@hugeicons/core-free-icons/Cancel01Icon';
+import Loading02Icon from '@hugeicons/core-free-icons/Loading02Icon';
+import UnfoldMoreIcon from '@hugeicons/core-free-icons/UnfoldMoreIcon';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { styles } from './index.stylex';
+import { ProviderIcon } from '#components/provider-icon';
+import { Button } from '#components/ui/button';
+import { PopoverTrigger } from '#components/ui/popover';
+import { cn } from '#lib/utils';
 
-export function Trigger({ triggerProps, xstyle, provider, hasSelection, isLoadingProviders, modelName, onClear }: {
-  triggerProps: ComplexSelectorRenderTriggerProps;
-  xstyle?: stylex.StyleXStyles;
+export function Trigger({ label, provider, hasSelection, isLoadingProviders, isSaving, modelName, onClear }: {
+  label: string;
   provider?: ProviderSummary;
   hasSelection: boolean;
   isLoadingProviders: boolean;
+  isSaving: boolean;
   modelName?: string;
   onClear: () => void;
 }) {
   const { t } = useTranslation();
-  const isBusy = Boolean(triggerProps['aria-busy']);
-  const canClear = hasSelection && !isLoadingProviders && !isBusy;
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const isBusy = isLoadingProviders || isSaving;
+  const canClear = hasSelection && !isBusy;
   const placeholder = hasSelection ? 'modelSelector.unavailable' : 'modelSelector.select';
   return (
-    <div {...stylex.props(styles.field, xstyle)}>
-      <button
-        {...triggerProps}
-        type="button"
-        {...stylex.props(inputWrapperStyles.base, styles.control, canClear && styles.withClear, isBusy && inputWrapperStyles.disabled)}
+    <div className="relative">
+      <PopoverTrigger
+        ref={triggerRef}
+        role="combobox"
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-busy={isBusy}
+        aria-disabled={isBusy}
+        disabled={isBusy}
+        render={<Button variant="outline" focusableWhenDisabled />}
+        className={cn(
+          `
+            h-auto min-h-7 max-w-xs min-w-48 gap-1.5 border-input bg-input/20
+            py-1 text-left leading-4 font-normal
+          `,
+          canClear && 'pr-7',
+        )}
       >
         {provider && modelName
           ? (
               <>
-                <Avatar src={provider.icon ?? undefined} name={provider.name} size={16} shape="rounded" tooltip={false} aria-hidden />
-                <HStack as="span" gap={1} align="center" xstyle={styles.value}>
-                  <Text as="span" color="secondary" xstyle={styles.text}>{provider.name}</Text>
-                  <Text as="span" color="secondary"> / </Text>
-                  <Text as="span" xstyle={styles.text}>{modelName}</Text>
-                </HStack>
+                {provider.icon && <ProviderIcon icon={provider.icon} name={provider.name} size="sm" />}
+                <span className="flex-1 wrap-anywhere whitespace-normal">
+                  <span className="text-muted-foreground">{`${provider.name} / `}</span>
+                  {modelName}
+                </span>
               </>
             )
-          : <Text as="span" color="secondary">{t(isLoadingProviders ? 'providers.loading' : placeholder)}</Text>}
-        {isBusy && <Spinner size="sm" aria-hidden />}
+          : (
+              <span className="flex-1 text-muted-foreground">
+                {t(isLoadingProviders ? 'providers.loading' : placeholder)}
+              </span>
+            )}
+        {isBusy && <HugeiconsIcon icon={Loading02Icon} className="animate-spin" aria-hidden="true" />}
         {!isBusy && !canClear && (
-          <Icon
-            icon="chevronDown"
-            size="sm"
-            color="secondary"
-            xstyle={[styles.chevron, triggerProps['aria-expanded'] && styles.open]}
+          <HugeiconsIcon
+            icon={UnfoldMoreIcon}
+            className="text-muted-foreground"
+            aria-hidden="true"
           />
         )}
-      </button>
+      </PopoverTrigger>
       {canClear && (
-        <IconButton
+        <Button
           variant="ghost"
-          size="sm"
-          label={t('modelSelector.clear')}
-          icon={<Icon icon="close" size="sm" color="secondary" />}
-          xstyle={styles.clear}
-          onClick={onClear}
-        />
+          size="icon-sm"
+          aria-label={t('modelSelector.clear')}
+          className="
+            absolute top-1/2 right-0.5 -translate-y-1/2 text-muted-foreground
+          "
+          onClick={() => {
+            triggerRef.current?.focus();
+            onClear();
+          }}
+        >
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" />
+        </Button>
       )}
     </div>
   );

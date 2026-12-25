@@ -1,9 +1,10 @@
-import { language, sitesModel, systemProxy } from '@foundry/contracts';
+import { inAppEnabled, language, sitesModel, systemProxy } from '@foundry/contracts';
+import type { Setting } from '@foundry/contracts';
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { client } from '#app/data/client';
 import { resources } from '#app/i18n/locales';
-import { minimumWindowWidth, mockSettings, mount } from '../../dialogv2/test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../../../test-utils';
 
 const path = '/settings/features/library';
 const provider = {
@@ -20,8 +21,8 @@ const other = { ...provider, name: 'Second', id: '80da0f69-9ba7-4eac-a14c-9f3547
 const model = { modelId: 'demo:latest', name: 'Example' };
 const selection = { key: sitesModel, value: `${provider.id}:${model.modelId}`, updatedAt: 1 } as const;
 const selector = page.getByRole('combobox', { name: 'Use model', exact: true });
-const providers = page.getByRole('list', { name: 'Providers' });
-const modelsList = page.getByRole('list', { name: 'Models' });
+const providers = page.getByRole('toolbar', { name: 'Providers' });
+const modelsList = page.getByRole('toolbar', { name: 'Models' });
 const reload = page.getByRole('button', { name: 'Refresh models' });
 const loading = page.getByRole('button', { name: 'Loading models…' });
 const clear = page.getByRole('button', { name: 'Clear selection' });
@@ -94,15 +95,64 @@ it.each([1280, minimumWindowWidth])('navigates providers and models at %ipx', as
   await expect.element(reload).toHaveFocus();
   await userEvent.keyboard('{Tab}');
   await expect.element(option).toHaveFocus();
+  await userEvent.keyboard('{ArrowDown}');
+  await expect.element(modelsList.getByRole('button', { name: 'Another' })).toHaveFocus();
+  await userEvent.keyboard('{ArrowUp}');
+  await expect.element(option).toHaveFocus();
   await userEvent.keyboard('{Enter}');
   await expect.element(selector).toHaveTextContent('Gateway / Example');
   expect(save).toHaveBeenCalledExactlyOnceWith({ key: sitesModel, value: selection.value });
   await selector.click();
   await expect.element(modelsList).toBeVisible();
   await expect.element(row).toHaveFocus();
+  await expect.element(row).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(option).toHaveAttribute('aria-pressed', 'true');
   await userEvent.keyboard('{Escape}');
   await expect.element(selector).toHaveAttribute('aria-expanded', 'false');
+  await expect.element(selector).toHaveFocus();
   expect(save).toHaveBeenCalledOnce();
+});
+
+it('retries loading settings and applies model changes from another window', async () => {
+  const read = Promise.withResolvers<Setting[]>();
+  const list = vi.spyOn(client.settings, 'list').mockReturnValueOnce(read.promise).mockResolvedValue([]);
+  vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
+  vi.spyOn(client.providers, 'models').mockResolvedValue({ models: [model], remoteAvailable: true });
+  await mount(path);
+  await expect.element(page.getByText('Loading settings…')).toBeVisible();
+  read.reject(new Error('Offline'));
+  await expect.element(page.getByRole('alert')).toHaveTextContent('Could not load settings.');
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect.element(selector).toHaveTextContent('Select model');
+  const refresh = vi.mocked(client.subscribe).mock.calls[0][0];
+  list.mockResolvedValue([selection]);
+  refresh({ type: 'settings.changed', key: sitesModel });
+  await expect.element(selector).toHaveTextContent('Gateway / Example');
+  list.mockResolvedValue([]);
+  refresh({ type: 'settings.changed', key: sitesModel });
+  await expect.element(selector).toHaveTextContent('Select model');
+});
+
+it('prevents duplicate clears and reports a failed reset inline when notifications are off', async () => {
+  const write = Promise.withResolvers<Setting>();
+  vi.spyOn(client.settings, 'list').mockResolvedValue([selection, { key: inAppEnabled, value: 'off', updatedAt: 1 }]);
+  const reset = vi.spyOn(client.settings, 'reset').mockReturnValueOnce(write.promise).mockResolvedValue({ key: sitesModel, value: 'none', updatedAt: null });
+  vi.spyOn(client.providers, 'list').mockResolvedValue([provider]);
+  vi.spyOn(client.providers, 'models').mockResolvedValue({ models: [model], remoteAvailable: false });
+  await mount(path);
+  await expect.element(selector).toHaveTextContent('Gateway / Example');
+  await clear.click();
+  await expect.element(selector).toHaveAttribute('aria-busy', 'true');
+  await expect.element(selector).toHaveAttribute('aria-disabled', 'true');
+  await expect.element(clear).not.toBeInTheDocument();
+  write.reject(new Error('Offline'));
+  const alert = page.getByRole('alert');
+  await expect.element(alert).toHaveTextContent('Could not save the setting. Please try again.');
+  await expect.element(selector).toHaveTextContent('Gateway / Example');
+  await clear.click();
+  await expect.element(selector).toHaveTextContent('Select model');
+  await expect.element(alert).not.toBeInTheDocument();
+  expect(reset).toHaveBeenCalledTimes(2);
 });
 
 it('loads enabled providers in parallel and refreshes cached names when switching back', async () => {

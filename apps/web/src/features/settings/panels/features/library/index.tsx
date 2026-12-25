@@ -1,48 +1,38 @@
-import { Button } from '@astryxdesign/core/Button';
-import { Text } from '@astryxdesign/core/Text';
-import { VStack } from '@astryxdesign/core/VStack';
-import { parseModelSelection, sitesModel } from '@foundry/contracts';
-import * as stylex from '@stylexjs/stylex';
-import { CpuIcon } from 'lucide-react';
+import { inAppEnabled, parseModelSelection, sitesModel } from '@foundry/contracts';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '#app/data/settings';
-import { ModelSelector } from '../../../../components/model-selector';
-import { SettingsCard } from '../../shared/settings-card';
-import { SettingsRow } from '../../shared/settings-row';
-import { useSaveSetting } from '../../shared/use-save-setting';
-
-const styles = stylex.create({
-  modelSelector: {
-    maxWidth: 'calc(100cqi - 240px)',
-  },
-});
+import { ModelSelector } from '#components/model-selector/index';
+import { Button } from '#components/ui/button';
+import { SettingsCard } from '../../../shared/settings-card';
+import { SettingsRow } from '../../../shared/settings-row';
+import { useSaveSetting } from '../../../shared/use-save-setting';
 
 export function LibraryPanel() {
   const { t } = useTranslation();
   const query = useSettings();
   const save = useSaveSetting();
   if (query.isPending) {
-    return <Text role="status">{t('settings.loading')}</Text>;
+    return <p role="status" className="text-muted-foreground">{t('settings.loading')}</p>;
   }
   if (!query.data) {
     return (
-      <VStack gap={2}>
-        <Text role="alert">{t('settings.loadError')}</Text>
-        <Button label={t('common.retry')} isLoading={query.isFetching} onClick={() => void query.refetch()} />
-      </VStack>
+      <div className="flex items-center justify-between gap-4">
+        <p role="alert" className="text-destructive">{t('settings.loadError')}</p>
+        <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
+          {t('common.retry')}
+        </Button>
+      </div>
     );
   }
   const value = query.data[sitesModel];
   return (
     <SettingsCard title="shell.navigation.sites">
       <SettingsRow
-        icon={CpuIcon}
         title="settings.library.model"
         description="settings.library.description"
         control={(
           <ModelSelector
             label={t('settings.library.model')}
-            xstyle={styles.modelSelector}
             value={parseModelSelection(value)}
             isSaving={save.isPending}
             onChange={(next) => {
@@ -56,6 +46,9 @@ export function LibraryPanel() {
               }
             }}
           />
+        )}
+        detail={save.isError && query.data[inAppEnabled] === 'off' && (
+          <p role="alert" className="text-destructive">{t('settings.saveError')}</p>
         )}
       />
     </SettingsCard>

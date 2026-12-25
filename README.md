@@ -126,7 +126,7 @@ runs ESLint on staged files and commitlint checks the message against
 Conventional Commits. Keep body lines within 100 characters.
 
 Use `pnpm lint-fix` for automatic ESLint fixes. See the
-[Web credits](apps/web/README.md#astryx-templates) for the Astryx templates and license.
+[Web credits](apps/web/README.md#astryx) for the Astryx license.
 
 ## License
 

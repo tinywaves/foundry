@@ -1,4 +1,3 @@
-import stylex from '@stylexjs/unplugin';
 import tailwindcss from '@tailwindcss/vite';
 import process from 'node:process';
 import { defineConfig } from 'vite';
@@ -7,16 +6,8 @@ import { developmentPort } from '../../packages/runtime/src/development.ts';
 
 export default defineConfig({
   appType: 'custom',
-  plugins: [
-    tailwindcss(),
-    stylex.vite({
-      classNamePrefix: 'foundry-',
-      runtimeInjection: false,
-      // Keep the same layer order regardless of when Vite inserts the StyleX sheet.
-      useCSSLayers: { before: ['reset', 'base', 'utilities'] },
-    }),
-  ],
-  // The whole app runs in the browser. Astryx client directives need no server boundary.
+  plugins: [tailwindcss()],
+  // This browser-only bundle does not need the "use client" directives in its dependencies.
   build: { rolldownOptions: { checks: { moduleLevelDirective: false } } },
   // Let the browser warmup load optimized dependencies while Vite crawls static imports.
   optimizeDeps: { holdUntilCrawlEnd: false },

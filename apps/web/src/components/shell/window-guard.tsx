@@ -1,6 +1,6 @@
 import { Activity, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useMediaQuery } from '@astryxdesign/core/hooks';
+import { useMediaQuery } from '#hooks/use-media-query';
 import { minimumWindowWidth } from '../../../../window-size';
 import { WindowTooSmall } from './window-too-small';
 

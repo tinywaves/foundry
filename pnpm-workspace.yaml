@@ -34,13 +34,7 @@ catalogs:
     vitest: 5.1.2
     vitest-browser-react: 2.3.0
 
-  ui:
-    '@astryxdesign/core': 0.7.23
-    '@stylexjs/stylex': 0.19.2
-    '@stylexjs/unplugin': 0.19.2
-
 allowBuilds:
-  '@astryxdesign/core': false
   better-sqlite3: false
   electron: true
   electron-winstaller: false

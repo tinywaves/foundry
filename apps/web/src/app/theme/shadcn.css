@@ -1,7 +1,4 @@
-@layer reset, base, utilities;
-@import 'tailwindcss/theme.css' layer(reset) theme(inline);
-@import 'tailwindcss/preflight.css' layer(reset);
-@import 'tailwindcss/utilities.css' layer(utilities) source('../../');
+@import 'tailwindcss' source('../../');
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import './fonts.css';

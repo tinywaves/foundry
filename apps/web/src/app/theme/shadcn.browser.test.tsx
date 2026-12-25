@@ -1,5 +1,4 @@
 import './shadcn.css';
-import { Button as AstryxButton } from '@astryxdesign/core/Button';
 import { colorTheme } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -37,7 +36,6 @@ it.each(['light', 'dark', 'system'] as const)('keeps shadcn typography and color
   const view = await render(
     <QueryClientProvider client={new QueryClient()}>
       <ThemeProvider>
-        <AstryxButton label="Existing" />
         <div className="shadcn text-sm font-medium text-muted-foreground">
           <p>Provider address</p>
           <Button>
@@ -49,7 +47,6 @@ it.each(['light', 'dark', 'system'] as const)('keeps shadcn typography and color
       </ThemeProvider>
     </QueryClientProvider>,
   );
-  const existing = view.getByRole('button', { name: 'Existing' }).element();
   const paragraph = view.getByText('Provider address').element();
   const save = view.getByRole('button', { name: 'Save' }).element();
   const cancel = view.getByRole('button', { name: 'Cancel' }).element();
@@ -59,7 +56,6 @@ it.each(['light', 'dark', 'system'] as const)('keeps shadcn typography and color
   const resolved = isDark ? 'dark' : 'light';
   await expect.element(document.documentElement).toHaveClass(resolved);
   expect(getComputedStyle(document.documentElement).colorScheme).toBe(resolved);
-  expect(getComputedStyle(existing).fontFamily).toContain('system-ui');
   const parentStyle = getComputedStyle(paragraph.parentElement!);
   const paragraphStyle = getComputedStyle(paragraph);
   expect(parentStyle.fontFamily).toContain('system-ui');

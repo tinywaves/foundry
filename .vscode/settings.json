@@ -1,8 +1,6 @@
 {
   "cSpell.words": [
     "asar",
-    "Astryx",
-    "astryxdesign",
     "bumpp",
     "citty",
     "dgst",
@@ -13,13 +11,10 @@
     "nsis",
     "prek",
     "shiki",
-    "stylexjs",
     "tsdown",
     "unbuilt",
-    "unplugin",
     "unstub",
-    "vitest",
-    "xstyle"
+    "vitest"
   ],
   // Entry
   "eslint.format.enable": true,

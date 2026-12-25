@@ -17,7 +17,7 @@
 - Before any change, including fixes, refactors and removals, trace its impact end to end across contracts, Core, persistence and migrations, API, client, CLI (including discovery), Web, Desktop and live updates. Update and verify each affected path, including its tests and documentation. Leave unaffected paths unchanged.
 - Keep each CLI command in commands/, shared helpers in lib/, HTTP routes in routes/, and domain services and repositories in packages/core/src/biz/. Shared infrastructure goes in infra/. Never access SQLite from the CLI or renderer.
 - Start a business feature with contracts. Wire Core, API, client, CLI and Web to the same behavior. Use structured CLI errors, nonzero failure exits and JSON output. Invalidate live clients after committed writes.
-- Use Astryx defaults and the existing templates. Preserve URL navigation, keyboard access and narrow layouts. Keep user settings independent of presentation labels.
+- Use shadcn/ui with the existing preset in `apps/web/components.json`, Tailwind CSS and Hugeicons. Preserve URL navigation, keyboard access and narrow layouts. Keep user settings independent of presentation labels.
 - Use `default` as the `card` segment of `module.panel.card.row` whenever a setting has no named card.
 - Every application table has created_at, updated_at and nullable deleted_at in integer Unix milliseconds. Generate and review Drizzle SQL migrations. Never rewrite released migrations or push a schema to user data.
 - Run servers and CLI integration tests with a fresh temporary FOUNDRY_HOME, isolated HOME and unused ports. Never move, reset, import or migrate real user data during development. Preserve existing ~/.foundry resources and agent symlinks.
@@ -27,13 +27,14 @@
 
 - Keep shared UI in `apps/web/src/components/` and feature-specific UI in `apps/web/src/features/`. Keep shell layout, navigation and title bar behavior together in `components/shell/`.
 - Split components by responsibility. Keep the parent entry point focused on composition and place private child components alongside it.
-- Use kebab-case for component files and directories. Keep a single-file component flat, such as `account-section.tsx`, with short StyleX definitions in the same file.
-- When a component needs multiple files, create a directory named after it and use `index.tsx` as its entry point. Extract long StyleX definitions to `index.stylex.ts` in that directory. For example, pair `navigation/index.tsx` with `navigation/index.stylex.ts`.
+- Use kebab-case for component files and directories. Keep a single-file component flat, such as `account-section.tsx`.
+- When a component needs multiple files, create a directory named after it and use `index.tsx` as its entry point.
+- Reuse components in `apps/web/src/components/ui/`. Apply feature-specific styles at the call site with Tailwind utilities and the existing theme tokens.
 
 ## Dependency versions
 
 - Use `workspace:*` for internal `@foundry/*` packages.
 - Define each shared third-party dependency or package that needs coordinated upgrades once in `pnpm-workspace.yaml`. Use `catalog:<name>` in every consuming `package.json`.
-- Use `build` for build tools, `database` for SQLite and Drizzle, `react` for React and its types, `test` for Vitest and Playwright, and `ui` for Astryx and StyleX.
+- Use `build` for build tools, `database` for SQLite and Drizzle, `network` for shared HTTP dependencies, `react` for React and its types, and `test` for Vitest and Playwright.
 - Keep independent dependencies used by only one workspace in its manifest. When a second workspace adopts one, move its version to a named catalog and update both consumers.
 - Upgrade catalog entries in `pnpm-workspace.yaml`. Preserve version ranges when moving dependencies. Run `pnpm install`, review `pnpm-lock.yaml` for unrelated changes, and verify with `pnpm install --frozen-lockfile`.

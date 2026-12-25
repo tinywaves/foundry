@@ -6,8 +6,10 @@ The browser and Electron render the same React app. Shared navigation,
 settings, and theme changes belong here.
 
 The desktop layout needs a viewport at least **960 CSS pixels** wide.
-Below the [minimum width](../window-size.ts), the [window guard](src/components/shell/window-guard.tsx)
-shows a localized [notice](src/components/shell/window-too-small.tsx).
+The [window guard](src/components/shell/window-guard.tsx) uses
+[`useMediaQuery`](src/hooks/use-media-query.ts) to check the [minimum width](../window-size.ts)
+on the first render and when the viewport crosses the threshold.
+Narrower windows show a localized [notice](src/components/shell/window-too-small.tsx).
 Widen the window to return to the same URL and any open draft without reloading.
 
 ## Run Web
@@ -368,9 +370,3 @@ Foundry stores the preference in `workspace.appearance.default.color-theme`
 so Web, Desktop and CLI share a single value.
 
 The Web bundle includes the [shadcn license](public/licenses/shadcn.txt).
-
-## Astryx
-
-The [window guard](src/components/shell/window-guard.tsx) uses the Astryx
-media query hook. The app does not load the Astryx stylesheets or the Neutral
-theme provider. See the [template license](ASTRYX-LICENSE).

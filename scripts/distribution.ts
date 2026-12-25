@@ -37,6 +37,5 @@ export function stageDistribution(entry: 'cli' | 'desktop') {
   for (const file of ['README.md', 'LICENSE']) {
     copyFileSync(path.join(root, file), path.join(output, file));
   }
-  copyFileSync(path.join(root, 'apps/web/ASTRYX-LICENSE'), path.join(output, 'ASTRYX-LICENSE'));
   return { output, dependencies, directories };
 }

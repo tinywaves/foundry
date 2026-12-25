@@ -18,7 +18,7 @@ const manifest = {
   bin: pkg.bin,
   exports: { './package.json': './package.json' },
   engines: pkg.engines,
-  files: [...directories, 'ASTRYX-LICENSE'],
+  files: directories,
   dependencies,
   publishConfig: { access: 'public', registry: 'https://registry.npmjs.org/' },
 };

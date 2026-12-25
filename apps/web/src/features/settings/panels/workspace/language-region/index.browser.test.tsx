@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
-import { language, timeFormat, timeZone } from '@foundry/contracts';
+import { page, userEvent } from 'vitest/browser';
+import { inAppEnabled, language, timeFormat, timeZone } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
 import { client } from '#app/data/client';
 import { resources } from '#app/i18n/locales';
-import { mockLanguages, minimumWindowWidth, mockSettings, mount } from '../../dialogv2/test-utils';
+import { mockLanguages, minimumWindowWidth, mockSettings, mount } from '../../../test-utils';
 
 const path = '/settings/workspace/language';
 const ja = resources.ja.translation;
@@ -83,7 +83,7 @@ it('opens regional settings and keeps the saved preview after a failed change', 
     { key: timeZone, value: 'Asia/Shanghai', updatedAt: 1 },
   ]);
   vi.spyOn(client.settings, 'set').mockRejectedValue(new Error('Offline'));
-  const router = await mount('/settings/workspace/advanced');
+  const router = await mount('/settings/workspace/shortcuts');
   const nav = page.getByRole('navigation', { name: zhHans.settings.sections });
   await nav.getByRole('button', { name: zhHans.settings.language.title }).click();
   expect(router.state.location.pathname).toBe(path);
@@ -101,7 +101,7 @@ it('opens regional settings and keeps the saved preview after a failed change', 
 });
 
 it('switches languages in place using autonyms and preserves the current URL', async () => {
-  await page.viewport(1280, 850);
+  await page.viewport(minimumWindowWidth, 600);
   const save = mockSettings();
   const router = await mount(path);
   const selector = page.getByRole('combobox', { name: 'Language', exact: true });
@@ -110,6 +110,8 @@ it('switches languages in place using autonyms and preserves the current URL', a
   const locales = ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'] as const;
   const options = page.getByRole('option');
   await expect.element(options.first()).toBeVisible();
+  const triggerTop = selector.element().getBoundingClientRect().top;
+  await expect.poll(() => options.first().element().getBoundingClientRect().top).toBeCloseTo(triggerTop, 0);
   expect(options.all().map((option) => option.element().textContent)).toEqual([
     'System',
     ...locales.map((locale) => resources[locale].translation.settings.language.nativeName),
@@ -119,7 +121,7 @@ it('switches languages in place using autonyms and preserves the current URL', a
     const option = page.getByRole('option', { name: copy.nativeName });
     await expect.element(option.getByText(copy.nativeName)).toHaveAttribute('lang', locale);
     await option.click();
-    await expect.element(page.getByRole('heading', { name: copy.title })).toBeVisible();
+    await expect.element(page.getByRole('region', { name: copy.title })).toBeVisible();
     expect(document.documentElement.lang).toBe(locale);
     expect(router.state.location.pathname).toBe(path);
     expect(save).toHaveBeenLastCalledWith({ key: language, value: locale });
@@ -127,6 +129,9 @@ it('switches languages in place using autonyms and preserves the current URL', a
     await expect.element(control).toHaveTextContent(copy.nativeName);
     await control.click();
   }
+  const menu = page.getByRole('listbox');
+  await expect.poll(() => menu.element().scrollTop).toBeGreaterThan(0);
+  menu.element().scrollTop = 0;
   await page.getByRole('option', { name: ko.common.system }).click();
   await expect.element(selector).toHaveTextContent('System');
   expect(save).toHaveBeenLastCalledWith({ key: language, value: 'system' });
@@ -152,7 +157,7 @@ it('resolves system preferences per window and never persists the fallback', asy
   dispatchEvent(new Event('languagechange'));
   await fixed.click();
   await page.getByRole('option', { name: ja.common.system }).click();
-  await expect.element(page.getByRole('heading', { name: ko.settings.language.title })).toBeVisible();
+  await expect.element(page.getByRole('region', { name: ko.settings.language.title })).toBeVisible();
   expect(save).toHaveBeenCalledTimes(2);
 });
 
@@ -161,30 +166,30 @@ it('prefers native desktop languages and refreshes them on focus', async () => {
   vi.stubGlobal('foundryDesktop', { isMac: true, getPreferredLanguages });
   const save = mockSettings();
   await mount(path);
-  await expect.element(page.getByRole('heading', { name: zhHans.settings.language.title })).toBeVisible();
+  await expect.element(page.getByRole('region', { name: zhHans.settings.language.title })).toBeVisible();
   getPreferredLanguages.mockResolvedValue(['ja-JP']);
   dispatchEvent(new Event('focus'));
-  await expect.element(page.getByRole('heading', { name: ja.settings.language.title })).toBeVisible();
+  await expect.element(page.getByRole('region', { name: ja.settings.language.title })).toBeVisible();
   getPreferredLanguages.mockRejectedValue(new Error('Unavailable'));
   dispatchEvent(new Event('focus'));
-  await expect.element(page.getByRole('heading', { name: 'Language & region' })).toBeVisible();
+  await expect.element(page.getByRole('region', { name: 'Language & region' })).toBeVisible();
   expect(save).not.toHaveBeenCalled();
 });
 
 it('localizes navigation, panels and the shell on live changes without a reload', async () => {
   await page.viewport(minimumWindowWidth, 750);
   const list = vi.spyOn(client.settings, 'list').mockResolvedValue([]);
-  const router = await mount('/settings/workspace/advanced');
+  const router = await mount('/settings/workspace/shortcuts');
   await page.getByRole('button', { name: 'Language & region', exact: true }).click();
   expect(router.state.location.pathname).toBe(path);
   const refresh = vi.mocked(client.subscribe).mock.calls[0][0];
   list.mockResolvedValue([{ key: language, value: 'zh-Hans', updatedAt: 1 }]);
   refresh();
-  await expect.element(page.getByRole('heading', { name: zhHans.settings.language.title })).toBeVisible();
+  await expect.element(page.getByRole('region', { name: zhHans.settings.language.title })).toBeVisible();
   const nav = page.getByRole('navigation', { name: zhHans.settings.sections });
-  await nav.getByRole('button', { name: zhHans.settings.advanced.title }).click();
-  await expect.element(page.getByRole('switch', { name: zhHans.settings.advanced.proxy.label })).toBeVisible();
-  await page.getByRole('button', { name: zhHans.common.close, exact: true }).click();
+  await nav.getByRole('button', { name: zhHans.settings.shortcuts.title }).click();
+  await expect.element(page.getByRole('button', { name: zhHans.settings.shortcuts.clear })).toBeVisible();
+  await userEvent.keyboard('{Escape}');
   await expect.element(page.getByRole('button', { name: zhHans.settings.title, exact: true })).toBeVisible();
   list.mockResolvedValue([]);
   refresh();
@@ -193,17 +198,50 @@ it('localizes navigation, panels and the shell on live changes without a reload'
 
 it('retries a failed load and keeps the previous language when saving fails', async () => {
   const pending = Promise.withResolvers<Setting>();
-  vi.spyOn(client.settings, 'list').mockRejectedValueOnce(new Error('Offline')).mockResolvedValue([]);
+  const read = Promise.withResolvers<Setting[]>();
+  vi.spyOn(client.settings, 'list').mockReturnValueOnce(read.promise).mockResolvedValue([
+    { key: inAppEnabled, value: 'off', updatedAt: 1 },
+  ]);
   vi.spyOn(client.settings, 'set').mockReturnValue(pending.promise);
   await mount(path);
+  await expect.element(page.getByText('Loading settings…')).toBeVisible();
+  read.reject(new Error('Offline'));
+  await expect.element(page.getByRole('alert')).toBeVisible();
   await page.getByRole('button', { name: 'Retry' }).click();
   const selector = page.getByRole('combobox', { name: 'Language' });
   await selector.click();
   await page.getByRole('option', { name: ja.settings.language.nativeName }).click();
   await expect.element(selector).toBeDisabled();
   pending.reject(new Error('Offline'));
-  await expect.element(page.getByText('Could not save the setting. Please try again.')).toBeVisible();
+  await expect.element(page.getByRole('alert')).toHaveTextContent('Could not save the setting. Please try again.');
   await expect.element(selector).toBeEnabled();
   await expect.element(selector).toHaveTextContent('System');
   expect(document.documentElement.lang).toBe('en');
+});
+
+it('aligns the three selects at minimum width and restores the shortcuts panel on back', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  const save = mockSettings();
+  const router = await mount('/settings/workspace/shortcuts');
+  const item = page.getByRole('button', { name: 'Language & region' });
+  await item.click();
+  await expect.element(item).toHaveAttribute('aria-current', 'page');
+  const panel = page.getByRole('region', { name: 'Language & region' });
+  await expect.element(panel.getByRole('time')).toBeVisible();
+  const controls = panel.getByRole('combobox').all();
+  expect(controls).toHaveLength(3);
+  const { left, width } = controls[0].element().getBoundingClientRect();
+  for (const control of controls) {
+    expect(control.element().getBoundingClientRect()).toMatchObject({ left, width });
+  }
+  expect(panel.element().scrollWidth).toBeLessThanOrEqual(panel.element().clientWidth);
+  const zone = panel.getByRole('combobox', { name: 'Time zone' });
+  zone.element().focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(page.getByRole('listbox')).toBeVisible();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(zone).toHaveFocus();
+  expect(save).not.toHaveBeenCalled();
+  await router.navigate(-1);
+  await expect.element(page.getByRole('button', { name: 'Toggle sidebar shortcut' })).toBeVisible();
 });

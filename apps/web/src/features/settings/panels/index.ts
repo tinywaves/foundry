@@ -1,3 +1,4 @@
+import Globe02Icon from '@hugeicons/core-free-icons/Globe02Icon';
 import KeyboardIcon from '@hugeicons/core-free-icons/KeyboardIcon';
 import Notification01Icon from '@hugeicons/core-free-icons/Notification01Icon';
 import PaintBoardIcon from '@hugeicons/core-free-icons/PaintBoardIcon';
@@ -6,9 +7,10 @@ import type { ComponentType } from 'react';
 import type { MessageKey } from '#app/i18n';
 import { AppearancePanel } from './workspace/appearance';
 import { ShortcutsPanel } from './workspace/keyboard-shortcuts';
+import { LanguagePanel } from './workspace/language-region';
 import { NotificationsPanel } from './workspace/notifications';
 
-export type PanelId = 'appearance' | 'notifications' | 'shortcuts';
+export type PanelId = 'appearance' | 'notifications' | 'shortcuts' | 'language';
 
 export interface PanelConfig {
   id: PanelId;
@@ -43,6 +45,13 @@ export const PANEL_GROUPS: Array<{ id: string; label: MessageKey; panels: PanelC
         description: 'settings.shortcuts.summary',
         icon: KeyboardIcon,
         component: ShortcutsPanel,
+      },
+      {
+        id: 'language',
+        label: 'settings.language.title',
+        description: 'settings.language.summary',
+        icon: Globe02Icon,
+        component: LanguagePanel,
       },
     ],
   },

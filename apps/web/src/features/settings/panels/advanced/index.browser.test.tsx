@@ -11,7 +11,8 @@ const toggle = page.getByRole('switch', { name: 'Use system proxy' });
 it.each([1280, minimumWindowWidth])('opens Network and toggles the system proxy at %ipx', async (width) => {
   await page.viewport(width, 800);
   const save = mockSettings();
-  const router = await mount('/settings/workspace/language');
+  vi.spyOn(client.providers, 'list').mockResolvedValue([]);
+  const router = await mount('/settings/features/library');
   const nav = page.getByRole('navigation', { name: 'Settings sections' });
   await nav.getByRole('button', { name: 'Advanced' }).click();
   await expect.element(page.getByText('Network', { exact: true })).toBeVisible();

@@ -1,18 +1,13 @@
 // Copyright (c) Meta Platforms, Inc. and affiliates.
 // Adapted from the Astryx settings-dialog template.
 
-import {
-  AdjustmentsHorizontalIcon,
-  BookOpenIcon,
-  GlobeAltIcon as GlobeIcon,
-} from '@heroicons/react/24/outline';
+import { AdjustmentsHorizontalIcon, BookOpenIcon } from '@heroicons/react/24/outline';
 import type { ComponentType, SVGProps } from 'react';
 import type { MessageKey } from '#app/i18n';
 import { AdvancedPanel } from './advanced';
-import { LanguagePanel } from './language-region';
 import { LibraryPanel } from './library';
 
-export type PanelId = 'language' | 'advanced' | 'library';
+export type PanelId = 'advanced' | 'library';
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 export interface PanelConfig {
   id: PanelId;
@@ -26,13 +21,6 @@ export const PANEL_GROUPS: Array<{ id: string; label: MessageKey; panels: PanelC
     id: 'workspace',
     label: 'settings.workspace',
     panels: [
-      {
-        id: 'language',
-        label: 'settings.language.title',
-        description: 'settings.language.summary',
-        icon: GlobeIcon,
-        component: LanguagePanel,
-      },
       {
         id: 'advanced',
         label: 'settings.advanced.title',

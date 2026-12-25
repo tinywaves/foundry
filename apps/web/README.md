@@ -93,8 +93,9 @@ the draggable headers.
 ## Settings preview
 
 The gear opens a shadcn/ui [sidebar-13](https://ui.shadcn.com/blocks/sidebar#sidebar-13)
-dialog with [Appearance](#appearance), [Notifications](#notifications) and
-[Keyboard shortcuts](#keyboard-shortcuts) under **Workspace**.
+dialog with [Appearance](#appearance), [Notifications](#notifications),
+[Keyboard shortcuts](#keyboard-shortcuts) and [Language & region](#language--region)
+under **Workspace**.
 Appearance opens first with Color theme and Typography.
 The remaining example items show a blank content area.
 Press **Escape** or click outside the dialog to return to the page that opened it.
@@ -105,7 +106,7 @@ selecting a panel. Use the
 [CLI](../cli/README.md) for the remaining settings. Their controls are still
 available in [dialogv2](src/features/settings/dialogv2/) tests through the
 [temporary registry](src/features/settings/panels/index-temp.ts), which starts
-with Language & region.
+with Advanced.
 
 ## Library settings
 
@@ -261,7 +262,7 @@ The menu shows one city for UTC+08. It offers Singapore by default and
 keeps Shanghai or Taipei if you already saved that city. **System** still
 recognizes all three cities.
 
-**Time format** defaults to `YYYY-MM-DD HH:mm:ss`. The card below it
+**Time format** defaults to `YYYY-MM-DD HH:mm:ss`. The preview below it
 shows the effective zone and the current time in the selected format.
 The clock updates every second. The date-only format changes at midnight
 in the selected zone.
@@ -290,7 +291,7 @@ and `#app/theme/use-theme`.
 | Change the sidebar header | [Navigation](src/components/shell/navigation/index.tsx) and [Settings button](src/components/shell/navigation/settings-button.tsx) |
 | Change the settings preview | [Dialog](src/features/settings/dialog/index.tsx) and [settings sidebar](src/features/settings/dialog/settings-sidebar.tsx) |
 | Migrate a settings panel | Register it in [panels/index.ts](src/features/settings/panels/index.ts), remove its pending path from the [dialog](src/features/settings/dialog/index.tsx) and remove any matching example from the [sidebar](src/features/settings/dialog/settings-sidebar.tsx). |
-| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/workspace/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/workspace/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
+| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/workspace/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/workspace/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/workspace/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
 | Translate the interface | [Language catalogs](src/app/i18n/locales/), [provider](src/app/i18n/language-provider.tsx), [locale hook](src/app/i18n/use-locale.ts) and [language matching](src/app/i18n/utils/match-language.ts) |
 | Change fonts and previews | [Typography previews](src/features/settings/panels/workspace/appearance/typography/font-previews.tsx), [font families](src/lib/font-family.ts), [font settings](src/app/theme/use-fonts.ts) and [fonts](src/app/theme/fonts.css) |
 | Change the layout of settings cards or rows | [Shared components](src/features/settings/shared/) |
@@ -301,14 +302,15 @@ together under [panels](src/features/settings/panels/). Register the component
 alongside its stable panel ID, label and icon.
 
 Use `useTranslation()` from `react-i18next` for Foundry labels, including
-custom component text and labels passed to Astryx. Group keys by feature,
+custom component text and accessible names. Group keys by feature,
 such as `t('settings.language.description')`. Add the key to
 [English](src/app/i18n/locales/en.ts) and the other four catalogs. Use
 `{{name}}` for a variable and pass its value to `t` in the options object.
 
-The [language provider](src/app/i18n/language-provider.tsx) sets the same
-language for [i18next](src/app/i18n/i18next.ts), Astryx and the document.
-Astryx supplies its own built-in text, such as the code block's copy button.
+The [language provider](src/app/i18n/language-provider.tsx) keeps
+[i18next](src/app/i18n/i18next.ts) and the document’s `lang` attribute in sync.
+Pass translated labels and options directly to shadcn/ui components.
+The remaining Astryx controls use their built-in English fallback for internal text.
 Keep routes, setting values and user content independent of display text.
 
 ## Browser tests

@@ -24,6 +24,8 @@ it.each([
   expect(navigation.element().querySelector('input')).toBeNull();
   await expect.element(navigation.getByRole('button', { name: 'Navigation', exact: true })).not.toBeInTheDocument();
   await expect.element(navigation.getByRole('button').nth(2)).toHaveTextContent('Keyboard shortcuts');
+  await expect.element(navigation.getByRole('button').nth(3)).toHaveTextContent('Language & region');
+  expect(navigation.getByRole('button', { name: 'Language & region' }).all()).toHaveLength(1);
   const appearance = navigation.getByRole('button', { name: 'Appearance' });
   await expect.element(navigation.getByRole('button').first()).toHaveTextContent('Appearance');
   await expect.element(appearance).toHaveAttribute('aria-current', 'page');
@@ -73,9 +75,9 @@ it('opens Notifications from Workspace and returns to Appearance on back', async
   await expect.element(notifications).not.toHaveAttribute('aria-current');
 });
 
-it.each(['language', 'advanced'])('preserves the pending Workspace link for %s', async (panel) => {
+it('preserves the pending Workspace link for Advanced', async () => {
   mockSettings();
-  const path = `/settings/workspace/${panel}`;
+  const path = '/settings/workspace/advanced';
   const router = await mount(path);
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await expect.element(dialog).toBeVisible();

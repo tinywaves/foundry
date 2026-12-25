@@ -1,5 +1,4 @@
 import AccessibilityIcon from '@hugeicons/core-free-icons/AccessibilityIcon';
-import Globe02Icon from '@hugeicons/core-free-icons/Globe02Icon';
 import Home01Icon from '@hugeicons/core-free-icons/Home01Icon';
 import LinkIcon from '@hugeicons/core-free-icons/LinkIcon';
 import Message01Icon from '@hugeicons/core-free-icons/Message01Icon';
@@ -16,7 +15,6 @@ import type { PanelConfig, PanelId } from '../panels';
 const exampleItems = [
   { name: 'Home', icon: Home01Icon },
   { name: 'Messages & media', icon: Message01Icon },
-  { name: 'Language & region', icon: Globe02Icon },
   { name: 'Accessibility', icon: AccessibilityIcon },
   { name: 'Mark as read', icon: Tick02Icon },
   { name: 'Audio & video', icon: RecordIcon },

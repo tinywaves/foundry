@@ -21,6 +21,10 @@ Vite, it also opens a browser. If Vite is already running, open its URL
 manually. Change **Color theme** in one window to check that the other
 window updates.
 
+**View → Toggle Developer Tools** is available only in `pnpm dev:desktop`
+and `pnpm dev:all`. On macOS, press **Option+Command+I** to toggle it.
+`pnpm start:desktop` and installed builds disable DevTools and hide the command.
+
 ## Run a build
 
 Development and installed windows can start in either order. Development uses
@@ -37,6 +41,23 @@ sandboxed preload to `dist/preload.cjs` under `apps/desktop`.
 The built window also needs the Server and
 Web builds. It loads the UI from the local server. These commands produce
 no installer.
+
+## About Foundry
+
+On macOS, choose **Foundry → About Foundry** to see the project version,
+license and copyright. Local builds show the same Foundry version as the
+installer, even when launched with the development copy of Electron.
+
+## Settings
+
+On macOS, choose **Foundry → Settings…** or press **Command+,** to open
+Appearance, even with the sidebar collapsed. If Settings is already open,
+the current panel stays selected. Press **Escape** to return to the page
+or provider draft underneath.
+
+If you assign **Command+,** to **Toggle sidebar**, use the menu to open
+Settings. Changing or clearing the sidebar shortcut restores **Command+,**
+for Settings automatically. Browser shortcuts stay unchanged.
 
 ## App icon
 

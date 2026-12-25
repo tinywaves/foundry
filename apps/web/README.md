@@ -104,6 +104,8 @@ dialog. The sidebar and routes use the same [panel registry](src/features/settin
 
 Appearance opens first with Color theme and Typography. Press **Escape**
 or click outside the dialog to return to the page that opened it.
+The [macOS Settings command](../desktop/README.md#settings) opens the same
+dialog over an active provider editor without saving or discarding its draft.
 
 ## Library settings
 

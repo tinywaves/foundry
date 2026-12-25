@@ -1,11 +1,12 @@
 import { toggleSidebarShortcut } from '@foundry/contracts';
 import { normalizeHotkey, useHotkey } from '@tanstack/react-hotkeys';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMatch } from 'react-router';
+import { useLocation, useMatch, useNavigate } from 'react-router';
 import { Sidebar, SidebarContent, SidebarHeader, SidebarTrigger } from '#components/ui/sidebar';
 import { useSidebar } from '#hooks/use-sidebar';
 import { useSettings } from '#app/data/settings';
+import { panelPath } from '../../../features/settings/panels';
 import { MainMenu } from './main-menu';
 import { SettingsButton } from './settings-button';
 import { minimumSidebarWidth, SidebarRail } from './sidebar-rail';
@@ -14,8 +15,21 @@ export function Navigation() {
   const { t } = useTranslation();
   const { state, toggleSidebar, setPreview } = useSidebar();
   const [width, setWidth] = useState(minimumSidebarWidth);
+  const location = useLocation();
+  const navigate = useNavigate();
   const settingsOpen = useMatch('/settings/*');
+  const openSettings = useCallback(() => {
+    if (!settingsOpen) {
+      void navigate(panelPath('appearance'), { state: { background: location } });
+    }
+  }, [location, navigate, settingsOpen]);
+  const desktop = (globalThis as Window & typeof globalThis).foundryDesktop;
+  useEffect(() => desktop?.onOpenSettings?.(openSettings), [desktop, openSettings]);
+
   const shortcut = useSettings().data?.[toggleSidebarShortcut];
+  useEffect(() => {
+    desktop?.setSettingsShortcutEnabled?.(shortcut !== 'mod+,');
+  }, [desktop, shortcut]);
   useHotkey(
     shortcut && shortcut !== 'off' ? normalizeHotkey(shortcut) : null,
     toggleSidebar,
@@ -73,7 +87,7 @@ export function Navigation() {
               draggable={false}
               className="mr-auto ml-1 size-6 rounded-md select-none"
             />
-            <SettingsButton />
+            <SettingsButton onClick={openSettings} />
             <SidebarTrigger
               aria-controls="app-sidebar"
               aria-label={t(state === 'expanded' ? 'shell.navigation.collapseSidebar' : 'shell.navigation.expandSidebar')}

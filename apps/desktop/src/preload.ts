@@ -12,7 +12,19 @@ if (isMac) {
   );
 }
 
+function onOpenSettings(listener: () => void) {
+  const open = () => listener();
+  ipcRenderer.on('foundry:open-settings', open);
+  return () => {
+    ipcRenderer.off('foundry:open-settings', open);
+  };
+}
+
 contextBridge.exposeInMainWorld('foundryDesktop', {
   isMac,
   getPreferredLanguages: () => ipcRenderer.invoke('foundry:preferred-languages'),
+  ...(isMac && {
+    onOpenSettings,
+    setSettingsShortcutEnabled: (isEnabled: boolean) => ipcRenderer.send('foundry:settings-shortcut', isEnabled),
+  }),
 });

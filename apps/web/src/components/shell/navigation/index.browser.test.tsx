@@ -89,6 +89,65 @@ it.each(pages)('returns to the bookmarked $name page after closing the settings 
   expect(router.state.location.pathname).toBe(path);
 });
 
+function mockSettingsMenu() {
+  const listeners = new Set<() => void>();
+  vi.stubGlobal('foundryDesktop', {
+    isMac: true,
+    onOpenSettings(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  });
+  return () => {
+    expect(listeners.size).toBe(1);
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+}
+
+it('opens Settings from the macOS menu with the sidebar collapsed and keeps the active panel', async () => {
+  await page.viewport(minimumWindowWidth, 600);
+  mockSettings();
+  const openSettings = mockSettingsMenu();
+  const router = await mount('/library/sites');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  const edge = page.getByRole('button', { name: 'Show sidebar' });
+  await expect.element(edge).toBeVisible();
+  openSettings();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await expect.element(dialog).toBeVisible();
+  expect(router.state.location.pathname).toBe('/settings/workspace/appearance');
+  await dialog.getByRole('button', { name: 'Advanced' }).click();
+  await expect.element(dialog.getByRole('switch', { name: 'Use system proxy' })).toBeVisible();
+  const current = router.state.location;
+  openSettings();
+  expect(router.state.location).toBe(current);
+  await userEvent.keyboard('{Escape}');
+  await expect.element(edge).toBeVisible();
+  expect(router.state.location.pathname).toBe('/library/sites');
+});
+
+it('returns from macOS Settings to the focused provider draft without saving or closing it', async () => {
+  mockSettings();
+  const openSettings = mockSettingsMenu();
+  const router = await mount('/agents/providers');
+  await page.getByRole('button', { name: 'Add provider' }).click();
+  const name = page.getByRole('textbox', { name: /^Name/ });
+  await name.fill('Unfinished provider');
+  openSettings();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await expect.element(settings).toHaveFocus();
+  await settings.getByRole('button', { name: 'Notifications' }).click();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(settings).not.toBeInTheDocument();
+  await expect.element(name).toHaveValue('Unfinished provider');
+  await expect.element(name).toHaveFocus();
+  expect(router.state.location.pathname).toBe('/agents/providers');
+  await userEvent.keyboard('{Escape}');
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+});
+
 it('uses the same highlight for hover and selection in both light sidebars', async () => {
   await page.viewport(1280, 800);
   vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: colorTheme, value: 'light', updatedAt: 1 }]);

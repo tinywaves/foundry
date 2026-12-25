@@ -9,11 +9,13 @@ import { providersPath, sitesPath } from './paths';
 
 export function AppRoutes() {
   const settingsOpen = useMatch('/settings/*');
-  const { state } = useLocation();
+  const location = useLocation();
+  // Always supply a location so React Router keeps the background page and its drafts mounted.
+  const background = settingsOpen ? location.state?.background ?? '/' : location;
   return (
     <>
       <Shell>
-        <Routes location={settingsOpen ? state?.background ?? '/' : undefined}>
+        <Routes location={background}>
           <Route path="/" element={<PageLayout />} />
           <Route path={providersPath} element={<ProvidersPage />} />
           <Route path={sitesPath} element={<SitesPage />} />

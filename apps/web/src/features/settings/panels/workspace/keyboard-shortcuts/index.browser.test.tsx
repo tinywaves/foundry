@@ -12,6 +12,22 @@ const defaultLabel = mod === 'Meta' ? '⌘ B' : 'Ctrl+B';
 const toggle = `{${mod}>}b{/${mod}}`;
 const custom = `{${mod}>}{Shift>}k{/Shift}{/${mod}}`;
 
+it('yields the macOS Settings shortcut to a custom sidebar binding and restores it on live changes', async () => {
+  const setSettingsShortcutEnabled = vi.fn();
+  vi.stubGlobal('foundryDesktop', { isMac: true, setSettingsShortcutEnabled });
+  const list = vi.spyOn(client.settings, 'list').mockResolvedValue([
+    { key: toggleSidebarShortcut, value: 'mod+,', updatedAt: 1 },
+  ]);
+  await mount('/');
+  await expect.poll(() => setSettingsShortcutEnabled.mock.lastCall).toEqual([false]);
+  await userEvent.keyboard(`{${mod}>},{/${mod}}`);
+  await expect.element(page.getByRole('button', { name: 'Show sidebar' })).toBeVisible();
+
+  list.mockResolvedValue([{ key: toggleSidebarShortcut, value: 'off', updatedAt: 2 }]);
+  vi.mocked(client.subscribe).mock.calls[0][0]({ type: 'settings.changed', key: toggleSidebarShortcut });
+  await expect.poll(() => setSettingsShortcutEnabled.mock.lastCall).toEqual([true]);
+});
+
 it('toggles the sidebar and records a replacement without firing it inside settings', async () => {
   await page.viewport(1280, 850);
   const save = mockSettings();

@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { interfaceFont } from '@foundry/contracts';
+import { colorTheme, interfaceFont } from '@foundry/contracts';
 import { minimumWindowWidth, mockSettings, mount } from '../../../features/settings/test-utils';
 import { client } from '../../../app/client';
 
@@ -32,12 +32,12 @@ it('lets keyboard users skip the sidebar without changing the route', async () =
   expect(router.state.location.hash).toBe('');
 });
 
-it('follows live interface font changes and restores the preset font', async () => {
+it('follows live interface font changes and restores the system font', async () => {
   const list = vi.spyOn(client.settings, 'list').mockResolvedValue([]);
   await mount('/');
   const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
   const font = () => getComputedStyle(sidebar.element()).fontFamily;
-  await expect.poll(font).toContain('Figtree Variable');
+  await expect.poll(font).toContain('system-ui');
   await expect.poll(() => vi.mocked(client.subscribe).mock.calls.length).toBe(1);
   const refresh = vi.mocked(client.subscribe).mock.calls[0][0];
   list.mockResolvedValue([{ key: interfaceFont, value: 'Example Sans', updatedAt: 1 }]);
@@ -45,7 +45,7 @@ it('follows live interface font changes and restores the preset font', async () 
   await expect.poll(font).toContain('Example Sans');
   list.mockResolvedValue([]);
   refresh({ type: 'settings.changed', key: interfaceFont });
-  await expect.poll(font).toContain('Figtree Variable');
+  await expect.poll(font).toContain('system-ui');
 });
 
 it.each(pages)('expands $group from the keyboard and keeps $name in sync with browser history', async ({ group, name, path, text }) => {
@@ -76,23 +76,25 @@ it.each(pages)('expands $group from the keyboard and keeps $name in sync with br
   await expect.element(content).toBeVisible();
 });
 
-it.each(pages)('returns to a bookmarked $name page after changing settings panels', async ({ path, text }) => {
+it.each(pages)('returns to the bookmarked $name page after closing the settings preview', async ({ path, text }) => {
   await page.viewport(1280, 850);
   mockSettings();
   const router = await mount(path);
   const content = page.getByRole('main').getByText(text, { exact: true });
   await expect.element(content).toBeVisible();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  await userEvent.keyboard('{Escape}');
   await expect.element(content).toBeVisible();
   expect(router.state.location.pathname).toBe(path);
 });
 
-it('highlights an inactive sidebar link only while hovered', async () => {
+it('uses the same highlight for hover and selection in both light sidebars', async () => {
   await page.viewport(1280, 800);
-  mockSettings();
+  vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: colorTheme, value: 'light', updatedAt: 1 }]);
   await mount('/agents/providers');
+  await expect.element(document.documentElement).toHaveClass('light');
+  const providers = page.getByRole('link', { name: 'Providers' });
   const sites = page.getByRole('link', { name: 'Sites' });
   const main = page.getByRole('main');
   await main.hover();
@@ -100,8 +102,17 @@ it('highlights an inactive sidebar link only while hovered', async () => {
   const resting = background();
   await sites.hover();
   await expect.poll(background).not.toBe(resting);
+  const highlight = background();
+  expect(getComputedStyle(providers.element()).backgroundColor).toBe(highlight);
   await main.hover();
   await expect.poll(background).toBe(resting);
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const appearance = page.getByRole('button', { name: 'Appearance' });
+  const notifications = page.getByRole('button', { name: 'Notifications' });
+  await notifications.hover();
+  expect(getComputedStyle(appearance.element()).backgroundColor).toBe(highlight);
+  expect(getComputedStyle(notifications.element()).backgroundColor).toBe(highlight);
 });
 
 it.each([1280, minimumWindowWidth])('aligns the sidebar controls with the compact page header at %ipx', async (width) => {
@@ -267,6 +278,34 @@ it('keeps the provider editor below the macOS title bar at minimum window size',
   await expect.element(dialog).toBeVisible();
   await Promise.all(dialog.element().getAnimations().map((animation) => animation.finished));
   expect(dialog.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(toolbar.getBoundingClientRect().bottom);
+});
+
+it('keeps System clickable when a long font menu scrolls over the macOS title bar', async ({ onTestFinished }) => {
+  await page.viewport(minimumWindowWidth, 600);
+  onTestFinished(enableMacTitlebar());
+  mockSettings();
+  const fonts = Array.from({ length: 80 }, (_, index) => `Font ${index}`);
+  vi.spyOn(client.settings, 'fonts').mockResolvedValue(fonts);
+  await mount('/settings/workspace/appearance');
+  const trigger = page.getByRole('combobox', { name: 'Interface font' });
+  await trigger.click();
+  await page.getByRole('option', { name: 'Font 78', exact: true }).click();
+  await expect.element(trigger).toHaveTextContent('Font 78');
+  await trigger.click();
+  const list = page.getByRole('listbox');
+  await expect.poll(() => list.element().scrollTop).toBeGreaterThan(0);
+  list.element().scrollTop = 0;
+  const system = page.getByRole('option', { name: 'System', exact: true });
+  const toolbar = document.querySelector('[data-slot="page-toolbar"]')!;
+  const bounds = system.element().getBoundingClientRect();
+  expect(bounds.top).toBeGreaterThanOrEqual(0);
+  expect(bounds.top + bounds.height / 2).toBeLessThan(toolbar.getBoundingClientRect().bottom);
+  // Browser clicks bypass Electron's native draggable region.
+  const popup = system.element().closest('[data-slot="select-content"]')!;
+  expect(getComputedStyle(popup).getPropertyValue('app-region')).toBe('no-drag');
+  await system.click();
+  await expect.element(trigger).toHaveTextContent('System');
+  expect(getComputedStyle(toolbar).getPropertyValue('app-region')).toBe('drag');
 });
 
 it('lets the pointer cross the macOS title bar to pin the sidebar preview', async ({ onTestFinished }) => {

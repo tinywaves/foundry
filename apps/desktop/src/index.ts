@@ -22,6 +22,7 @@ async function start() {
       : { icon: path.join(import.meta.dirname, 'icon.png') }),
     width: 1200,
     height: 800,
+    show: false,
     webPreferences: {
       preload: path.join(import.meta.dirname, 'preload.cjs'),
       sandbox: true,
@@ -48,6 +49,7 @@ async function start() {
       event.preventDefault();
     }
   });
+  window.once('ready-to-show', () => window.show());
   await window.loadURL(url);
   if (devPort) {
     process.send?.('ready');

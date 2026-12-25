@@ -1,8 +1,6 @@
-@import '@fontsource-variable/figtree';
-
 @theme inline {
-  --default-font-family: var(--interface-font, system-ui, sans-serif);
-  --font-sans: var(--interface-font, 'Figtree Variable', sans-serif);
+  --default-font-family: var(--font-sans);
+  --font-sans: var(--interface-font, system-ui, sans-serif);
   --font-heading: var(--font-sans);
   --font-mono: var(--monospace-font, ui-monospace, monospace);
 }

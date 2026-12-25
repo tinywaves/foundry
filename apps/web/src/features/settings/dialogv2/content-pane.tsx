@@ -9,8 +9,7 @@ import { StackItem } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useTranslation } from 'react-i18next';
-import type { PanelConfig } from '../panels';
-import { row } from '../shared/row.stylex';
+import type { PanelConfig } from '../panels/index-temp';
 import { styles } from './index.stylex';
 
 export function SettingsContentPane({
@@ -35,7 +34,7 @@ export function SettingsContentPane({
           />
         </HStack>
       </HStack>
-      <VStack gap={4} xstyle={row.panel}>
+      <VStack gap={4} xstyle={styles.panel}>
         <HStack gap={2} align="start">
           <StackItem size="fill">
             <VStack gap={0.5}>

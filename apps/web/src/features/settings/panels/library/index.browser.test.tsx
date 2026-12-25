@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { client } from '../../../../app/client';
 import { resources } from '../../../../app/i18n/locales';
-import { minimumWindowWidth, mockSettings, mount } from '../../test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../../dialogv2/test-utils';
 
 const path = '/settings/features/library';
 const provider = {
@@ -33,19 +33,19 @@ async function waitForLayout() {
     .map((animation) => animation.finished));
 }
 
-it.each(['zh-Hans', 'zh-Hant', 'ja', 'ko'] as const)('localizes model search and selection in %s', async (locale) => {
+it.each(['zh-Hans', 'zh-Hant', 'ja', 'ko'] as const)('localizes Library navigation and model selection in %s', async (locale) => {
   await page.viewport(1280, 800);
-  const { settings, modelSelector } = resources[locale].translation;
+  const { settings, modelSelector, shell } = resources[locale].translation;
   const english = resources.en.translation;
   expect(settings.features).not.toBe(english.settings.features);
   expect(settings.library.model).not.toBe(english.settings.library.model);
   expect(modelSelector.select).not.toBe(english.modelSelector.select);
   vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: language, value: locale, updatedAt: 1 }]);
   vi.spyOn(client.providers, 'list').mockResolvedValue([]);
-  await mount('/settings/workspace/appearance');
+  await mount('/settings/workspace/notifications');
   await expect.element(page.getByText(settings.features, { exact: true })).toBeVisible();
-  await page.getByRole('combobox', { name: settings.search.label }).fill(settings.library.model);
-  await page.getByRole('option').getByText(settings.library.model, { exact: true }).click();
+  const nav = page.getByRole('navigation', { name: settings.sections });
+  await nav.getByRole('button', { name: shell.navigation.library, exact: true }).click();
   await expect.element(page.getByText(settings.library.description, { exact: true })).toBeVisible();
   const pickerTrigger = page.getByRole('combobox', { name: settings.library.model });
   await expect.element(pickerTrigger).toHaveTextContent(modelSelector.select);
@@ -64,7 +64,7 @@ it.each([1280, minimumWindowWidth])('navigates providers and models at %ipx', as
     models: [model, { name: 'Another', modelId: 'other' }],
     remoteAvailable: true,
   });
-  const router = await mount('/settings/workspace/appearance');
+  const router = await mount('/settings/workspace/notifications');
   await expect.element(page.getByText('Features', { exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Settings sections' });
   await nav.getByRole('button', { name: 'Library', exact: true }).click();

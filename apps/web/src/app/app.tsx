@@ -1,15 +1,14 @@
 import { Activity, useLayoutEffect, useState } from 'react';
 import { Route, Routes, Navigate, useLocation, useMatch } from 'react-router';
-import { colorTheme, interfaceFont, monospaceFont } from '@foundry/contracts';
+import { interfaceFont, monospaceFont } from '@foundry/contracts';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
-import { Theme } from '@astryxdesign/core/theme';
-import { neutralTheme } from '@astryxdesign/theme-neutral/built';
+import { fontFamily } from '#lib/font-family';
 import { minimumWindowWidth } from '../../../window-size';
 import { useSetting } from './settings';
+import { ThemeProvider } from './theme-provider';
 import { useLiveUpdates } from './server';
 import { LanguageProvider } from './i18n';
 import { providersPath, sitesPath } from './paths';
-import { fontFamily } from '../features/settings/panels/appearance/font-family';
 import { NotificationsProvider } from '../features/notifications';
 import { SettingsDialog } from '../features/settings/dialog';
 import { panelPath } from '../features/settings/panels';
@@ -64,12 +63,11 @@ function WindowContent() {
 }
 
 export function App() {
-  const color = useSetting(colorTheme);
   const face = useSetting(interfaceFont);
   const mono = useSetting(monospaceFont);
   useLayoutEffect(() => {
     const { style } = document.documentElement;
-    style.setProperty('--interface-font', face === 'system' ? '' : fontFamily(interfaceFont, face));
+    style.setProperty('--interface-font', fontFamily(interfaceFont, face));
     style.setProperty('--monospace-font', fontFamily(monospaceFont, mono));
     return () => {
       style.removeProperty('--interface-font');
@@ -78,10 +76,10 @@ export function App() {
   }, [face, mono]);
   useLiveUpdates();
   return (
-    <Theme theme={neutralTheme} mode={color}>
+    <ThemeProvider>
       <LanguageProvider>
         <WindowContent />
       </LanguageProvider>
-    </Theme>
+    </ThemeProvider>
   );
 }

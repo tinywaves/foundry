@@ -1,13 +1,13 @@
 # Foundry architecture
 
-Foundry is a local-first desktop and browser application with the same operations available to automation. A single local HTTP server owns a data directory. The renderer and CLI never open SQLite. The desktop shell, provider list and provider editor use shadcn/ui. Settings and notifications retain Astryx components without the Astryx stylesheets. Web and Electron share the [minimum content width](../apps/window-size.ts). Below that width, Web shows a shadcn/ui notice. There is no separate UI package.
+Foundry is a local-first desktop and browser application with the same operations available to automation. A single local HTTP server owns a data directory. The renderer and CLI never open SQLite. The desktop shell, provider list, provider editor and settings preview use shadcn/ui. The retained settings panels and notifications use Astryx components without the Astryx stylesheets. Web and Electron share the [minimum content width](../apps/window-size.ts). Below that width, Web shows a shadcn/ui notice. There is no separate UI package.
 
 ## Runtime and builds
 
 | Application | Development | Built output |
 | --- | --- | --- |
-| Server | Watched Node process, loopback API on 11112 | Hono, API and Web static assets on 11111 |
-| Web | Vite on 5173, proxies /api including SSE | Static bundle served by Server |
+| Server | Hono serves HTML and the API on 11112 | Hono serves HTML, the API and built assets on 11111 |
+| Web | Vite on 5173 serves modules and styles and proxies pages and API requests to Hono | Static bundle served by Server |
 | Desktop | Watched Electron main process and Vite renderer | Sandboxed Electron window on Server |
 | CLI | Citty commands run through tsx | Node executable |
 
@@ -21,14 +21,14 @@ Each application builds into its own dist directory. Build dependencies before l
 - packages/core composes services in create-core.ts. Organize domain code under biz/<feature>, including its repository. Put shared infrastructure under infra, including SQLite and events.
 - apps/server adapts HTTP to Core. Keep validation and status codes at the boundary. Emit an event only after a successful change. Log operations without request bodies or setting values.
 - apps/cli registers commands by file under commands. Keep output, errors and common options under lib. JSON is machine-readable on stdout. Diagnostics go to stderr. Failed operations exit nonzero.
-- apps/web keeps routes and providers under app and business UI under features. React Router owns the active settings panel. TanStack Query owns server state. SSE invalidates affected queries, including after a reconnect.
+- apps/web keeps routes and providers under app and business UI under features. React Router preserves deep links to settings during the [dialog migration](../apps/web/README.md#settings-preview). TanStack Query owns server state. SSE invalidates affected queries, including after a reconnect.
 - apps/desktop owns windows and platform capabilities. Add a restricted preload bridge only when a native interaction requires it.
 
 ## Server identity and live updates
 
 The launcher checks the versioned HTTP `Server` header on `HEAD /` before
-reusing a process. This works with both the API-only development server
-and the built server that also serves Web.
+reusing a development or built server. The check also works when the
+Web build is missing and the root returns 404.
 
 Web subscribes directly to the event stream. Each connection refreshes
 the provider list and settings. EventSource handles transient interruptions.
@@ -39,6 +39,16 @@ Core reports recoverable failures where it handles them. Propagated failures
 preserve their cause for Server to log once at the request boundary.
 
 ## Settings and storage
+
+The [Hono page handler](../apps/server/src/routes/web.ts) reads Color theme
+directly from Core on each page request. It uses the source HTML with the
+Vite client during development and the built HTML in preview and production.
+The document applies the scheme before loading CSS. Electron waits for the first
+frame before showing the window. The shared [theme provider](../apps/web/src/app/theme-provider.tsx)
+keeps that initial preference until the settings cache loads, then follows the cache.
+System follows the local media query in each window.
+The [Appearance panel](../apps/web/src/features/settings/panels/workspace/appearance/)
+previews pending selections while the provider saves changes in order.
 
 The data home defaults to `~/.foundry-dev` in development and `~/.foundry` in built and installed apps. Only the new data, logs, backups and runtime locations belong to this application. Do not import older JSON files, rewrite existing links or scan other resource directories. Run tracked Drizzle migrations on startup before accepting requests. Generate and review SQL with pnpm db:generate. Ship the SQL and journal with Server. Keep released migrations immutable. Back up an existing DB before an upgrade and reject unknown migration history. Never run schema push on a user's database.
 

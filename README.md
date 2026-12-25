@@ -29,28 +29,32 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [Foundry](http://127.0.0.1:5173) and select the **Settings** icon next
-to the collapse button at the top of the sidebar.
+Open [Foundry](http://127.0.0.1:5173). The **Settings** icon at the top of
+the sidebar opens [Appearance](apps/web/README.md#appearance). Choose
+**Light**, **Dark** or **System** and set the interface and monospace fonts
+under **Typography**. Use the [CLI](apps/cli/README.md) for
+the other settings during the migration.
 To run the desktop app alongside the browser, run `pnpm dev:desktop` in another terminal.
 
 ### Try the CLI with the app open
 
-Open [Settings > Workspace > Appearance](http://127.0.0.1:5173/settings/workspace/appearance).
+Open [Providers](http://127.0.0.1:5173/agents/providers).
 In another terminal at the repository root, run this command.
 
 ```sh
 pnpm dev:cli settings set workspace.appearance.default.color-theme dark --json
 ```
 
-**Dark** becomes selected in the app. Choose **Light** in the app and
-read the saved value back in the terminal.
+The window switches to the dark theme. Change it to light and read the
+saved value back in the terminal.
 
 ```sh
+pnpm dev:cli settings set workspace.appearance.default.color-theme light --json
 pnpm dev:cli settings get workspace.appearance.default.color-theme --json
 ```
 
-The result includes `"value":"light"`. Choose **System** to follow your
-operating system's theme again.
+The result includes `"value":"light"`. Set the value to `system` to follow
+your operating system's theme again.
 
 ## Applications
 

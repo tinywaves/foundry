@@ -4,7 +4,7 @@ import type { Setting } from '@foundry/contracts';
 import { toggleSidebarShortcut } from '@foundry/contracts';
 import { detectPlatform } from '@tanstack/react-hotkeys';
 import { client } from '../../../../app/client';
-import { minimumWindowWidth, mockSettings, mount } from '../../test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../../dialogv2/test-utils';
 
 const shortcutsPath = '/settings/workspace/shortcuts';
 const mod = detectPlatform() === 'mac' ? 'Meta' : 'Control';
@@ -32,7 +32,7 @@ it('toggles the sidebar and records a replacement without firing it inside setti
   await userEvent.keyboard('{Escape}');
   await expect.element(field).toHaveValue(defaultLabel);
   await field.click();
-  await page.getByRole('combobox', { name: 'Search settings' }).click();
+  await userEvent.keyboard('{Tab}');
   await expect.element(field).toHaveValue(defaultLabel);
   expect(save).not.toHaveBeenCalled();
   await field.click();
@@ -112,7 +112,7 @@ it('records a replacement immediately even while clearing the previous shortcut'
   await expect.element(field).toBeEnabled();
   await field.click();
   await userEvent.keyboard('{Delete}');
-  await page.getByRole('combobox', { name: 'Search settings' }).click();
+  await userEvent.keyboard('{Tab}');
   await expect.element(field).toHaveValue('');
   await expect.element(field).toHaveAttribute('placeholder', 'Unassigned');
 });

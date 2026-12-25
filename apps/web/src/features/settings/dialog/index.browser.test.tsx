@@ -1,40 +1,119 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { language } from '@foundry/contracts';
+import { client } from '../../../app/client';
+import { resources } from '../../../app/i18n/locales';
 import { minimumWindowWidth, mockSettings, mount } from '../test-utils';
 
-it('navigates between panels by URL and restores the previous panel on back', async () => {
-  await page.viewport(1280, 850);
-  mockSettings();
+it.each([
+  [minimumWindowWidth, 600, 880, 520],
+  [1280, 800, 960, 640],
+])('opens the sidebar preview without a breadcrumb at %i by %i', async (width, height, dialogWidth, dialogHeight) => {
+  await page.viewport(width, height);
+  const save = mockSettings();
+  const fonts = vi.spyOn(client.settings, 'fonts');
   const router = await mount('/settings');
-  const appearance = page.getByRole('heading', { name: 'Appearance' });
-  await expect.element(appearance).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await expect.element(dialog).toBeVisible();
   expect(router.state.location.pathname).toBe('/settings/workspace/appearance');
-  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
-  await expect.element(page.getByText('In-app notifications', { exact: true })).toBeVisible();
-  expect(router.state.location.pathname).toBe('/settings/workspace/notifications');
+  expect(dialog.element().querySelector('[data-slot="breadcrumb"], header')).toBeNull();
+  await expect.element(dialog.getByRole('button', { name: 'Close', exact: true })).not.toBeInTheDocument();
+  const navigation = dialog.getByRole('navigation', { name: 'Settings sections' });
+  await expect.element(navigation.getByRole('heading', { name: 'Workspace' })).toBeVisible();
+  await expect.element(navigation.getByRole('heading', { name: 'Features' })).not.toBeInTheDocument();
+  expect(navigation.element().querySelector('input')).toBeNull();
+  const appearance = navigation.getByRole('button', { name: 'Appearance' });
+  await expect.element(navigation.getByRole('button').first()).toHaveTextContent('Appearance');
+  await expect.element(appearance).toHaveAttribute('aria-current', 'page');
+  await expect.element(dialog).toHaveFocus();
+  expect(appearance.element().matches(':focus-visible')).toBe(false);
+  await userEvent.keyboard('{Tab}');
+  await expect.element(appearance).toHaveFocus();
+  expect(appearance.element().matches(':focus-visible')).toBe(true);
+  const choices = dialog.getByRole('combobox', { name: 'Color theme' });
+  await expect.element(choices).toBeVisible();
+  await navigation.getByRole('button', { name: 'Advanced' }).click();
+  await expect.element(choices).not.toBeInTheDocument();
+  await expect.element(navigation.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-current', 'true');
+  await expect.element(appearance).not.toHaveAttribute('aria-current');
+  await appearance.click();
+  await expect.element(appearance).toHaveAttribute('aria-current', 'page');
+  await expect.element(choices).toBeVisible();
+  expect(navigation.element().querySelectorAll('[aria-current]')).toHaveLength(1);
+  expect(router.state.location.pathname).toBe('/settings/workspace/appearance');
+  expect(save).not.toHaveBeenCalled();
+  expect(fonts).toHaveBeenCalled();
+  expect(dialog.element().clientWidth).toBe(dialogWidth);
+  expect(dialog.element().clientHeight).toBe(dialogHeight);
+  expect(navigation.element().clientWidth).toBe(208);
+  for (const label of navigation.element().querySelectorAll(':scope button span')) {
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+  }
+  const bounds = dialog.element().getBoundingClientRect();
+  expect(bounds.top).toBeGreaterThanOrEqual(40);
+  expect(bounds.bottom).toBeLessThanOrEqual(height - 40);
+  expect(dialog.element().scrollWidth).toBeLessThanOrEqual(dialog.element().clientWidth);
+});
+
+it.each(['notifications', 'shortcuts', 'language', 'advanced'])('preserves the pending Workspace link for %s', async (panel) => {
+  mockSettings();
+  const path = `/settings/workspace/${panel}`;
+  const router = await mount(path);
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await expect.element(dialog).toBeVisible();
+  expect(router.state.location.pathname).toBe(path);
+  expect(dialog.element().querySelector('[aria-current]')).toBeNull();
+  await expect.element(dialog.getByRole('combobox')).not.toBeInTheDocument();
+});
+
+it('redirects a known panel under the wrong group to Appearance', async () => {
+  mockSettings();
+  const router = await mount('/settings/workspace/library');
+  const appearance = page.getByRole('button', { name: 'Appearance' });
+  await expect.element(appearance).toHaveAttribute('aria-current', 'page');
+  expect(router.state.location.pathname).toBe('/settings/workspace/appearance');
+});
+
+it('opens Appearance from a deep link and restores the link on back', async () => {
+  mockSettings();
+  const router = await mount('/settings/features/library?source=link#model');
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await expect.element(dialog).toBeVisible();
+  const appearance = dialog.getByRole('button', { name: 'Appearance' });
+  await expect.element(appearance).not.toHaveAttribute('aria-current');
+  await expect.element(dialog).toHaveFocus();
+  await userEvent.keyboard('{Tab}');
+  await expect.element(appearance).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(appearance).toHaveAttribute('aria-current', 'page');
+  await expect.element(appearance).toHaveFocus();
+  expect(router.state.location.pathname).toBe('/settings/workspace/appearance');
+  await appearance.click();
   await router.navigate(-1);
-  await expect.element(appearance).toBeVisible();
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect.element(appearance).not.toHaveAttribute('aria-current');
+  expect(router.state.location).toMatchObject({
+    pathname: '/settings/features/library',
+    search: '?source=link',
+    hash: '#model',
+  });
+  await userEvent.keyboard('{Escape}');
+  await expect.element(dialog).not.toBeInTheDocument();
   expect(router.state.location.pathname).toBe('/');
 });
 
-it('searches across panels and switches sections at the minimum width', async () => {
-  await page.viewport(minimumWindowWidth, 750);
-  mockSettings();
-  const router = await mount('/settings/workspace/language');
-  await expect.element(page.getByRole('combobox', { name: 'Language' })).toHaveTextContent('System');
-  const search = page.getByRole('combobox', { name: 'Search settings' });
-  await search.fill('unmatched');
-  await expect.element(page.getByText('No settings found')).toBeVisible();
-  await userEvent.keyboard('{Escape}');
-  await expect.element(search).toHaveValue('');
-  await search.fill('sidebar');
-  await expect.element(page.getByRole('option', { name: /Toggle sidebar/ })).toBeVisible();
-  await userEvent.keyboard('{Enter}');
-  await expect.element(page.getByRole('textbox', { name: 'Toggle sidebar shortcut' })).toBeVisible();
-  expect(router.state.location.pathname).toBe('/settings/workspace/shortcuts');
-  await expect.element(search).toHaveValue('');
-  const nav = page.getByRole('navigation', { name: 'Settings sections' });
-  await nav.getByRole('button', { name: 'Appearance', exact: true }).click();
-  await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
+it.each(['zh-Hans', 'zh-Hant', 'ja', 'ko'] as const)('localizes the Workspace group and Appearance in %s', async (locale) => {
+  vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: language, value: locale, updatedAt: 1 }]);
+  const { settings } = resources[locale].translation;
+  await mount('/settings/workspace/appearance');
+  const navigation = page.getByRole('navigation', { name: settings.sections });
+  await expect.element(navigation.getByRole('heading', { name: settings.workspace })).toBeVisible();
+  await expect.element(navigation.getByRole('button', { name: settings.appearance.title })).toHaveAttribute('aria-current', 'page');
+  const select = page.getByRole('combobox', { name: settings.appearance.theme.label });
+  await expect.element(select).toHaveTextContent(resources[locale].translation.common.system);
+  await expect.element(page.getByRole('heading', { name: settings.appearance.typography })).toBeVisible();
+  await expect.element(page.getByText(settings.appearance.interfaceFont.sampleTitle)).toBeVisible();
+  await expect.element(page.getByText(settings.appearance.interfaceFont.sampleBody)).toBeVisible();
+  await expect.element(page.getByRole('button', { name: settings.appearance.monospaceFont.copy })).toBeInTheDocument();
+  await select.click();
+  await expect.element(page.getByRole('option', { name: settings.appearance.theme.dark })).toBeVisible();
 });

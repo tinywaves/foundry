@@ -13,7 +13,7 @@ it('shows only the localized size notice until the window reaches the minimum wi
   const providers = vi.spyOn(client.providers, 'list').mockResolvedValue([]);
   const router = await mount('/agents/providers');
   await expect.element(message).toBeVisible();
-  expect(getComputedStyle(message.element()).fontFamily).toContain('Figtree Variable');
+  expect(getComputedStyle(message.element()).fontFamily).toContain('system-ui');
   await expect.element(page.getByRole('main')).toHaveTextContent('Window too narrow');
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   await page.viewport(minimumWindowWidth - 1, 600);

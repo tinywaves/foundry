@@ -149,7 +149,7 @@ row returns its default value with `updatedAt: null`.
 
 1. Define a stable key in [settings.ts](src/settings.ts) and include it in `settingKey`.
 2. Add its choices, source or pattern and default to `definitions`. The [CLI schema](../../apps/cli/src/lib/discovery.ts) reads these definitions.
-3. Add the [Web control and search entry](../../apps/web/README.md#where-to-make-changes). Check the [API](../../tests/settings.test.ts), [CLI](../../tests/cli.test.ts), and [browser](../../apps/web/README.md#browser-tests) behavior.
+3. Add the [Web control](../../apps/web/README.md#where-to-make-changes). Check the [API](../../tests/settings.test.ts), [CLI](../../tests/cli.test.ts), and [browser](../../apps/web/README.md#browser-tests) behavior.
 
 A new key that uses the existing text value format fits the current
 [settings table](../core/README.md#settings-storage).

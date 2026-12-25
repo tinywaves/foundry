@@ -24,9 +24,10 @@ html[data-titlebar='hidden'] {
     top: var(--titlebar-height);
   }
 
-  /* Electron can intercept the pointer in the toolbar underneath the preview. */
+  /* Electron hit-tests the draggable toolbar even under floating UI. */
   [data-slot='sidebar-wrapper'][data-state='preview'] :is([data-slot='sidebar'], [data-slot='page-toolbar']),
   [data-slot='sidebar-rail'],
+  [data-slot='select-content'],
   :is(a, button, input, select, textarea, [role='button']) {
     app-region: no-drag;
   }

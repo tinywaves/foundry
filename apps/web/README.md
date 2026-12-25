@@ -22,8 +22,9 @@ Run these commands from the repository root.
 | Serve the built app | `pnpm start` or `pnpm start:web` |
 
 During development, open [127.0.0.1:5173](http://127.0.0.1:5173).
-[Vite](../../scripts/web.ts) proxies `/api` requests and the event stream to
-the development server on `11112`. For built output, run `pnpm build` first.
+[Vite](../../scripts/web.ts) serves modules, styles and hot updates. It forwards
+page requests, `/api` requests and the event stream to Hono on `11112`.
+For built output, run `pnpm build` first.
 The CLI launches [Server](../server/README.md), which serves the UI and API at
 [127.0.0.1:11111](http://127.0.0.1:11111).
 
@@ -86,7 +87,24 @@ also has 8px of top and bottom padding. Pass `toolbar={{ left, right }}`
 for optional page actions. The sidebar header displays the Foundry logo
 on the left and the **Settings** and sidebar toggle buttons on the right.
 On macOS both headers support window dragging outside the buttons except
-during a sidebar preview.
+during a sidebar preview. Select menus remain clickable where they overlap
+the draggable headers.
+
+## Settings preview
+
+The gear opens a shadcn/ui [sidebar-13](https://ui.shadcn.com/blocks/sidebar#sidebar-13)
+dialog with **Appearance** first under **Workspace**. Selecting Appearance
+opens [Color theme and Typography](#appearance). The other menu items are examples and
+show a blank content area.
+Press **Escape** or click outside the dialog to return to the page that opened it.
+
+The sidebar reads groups, labels and icons from the [panel registry](src/features/settings/panels/index.ts).
+Existing links to other panels keep their URLs and open the dialog without
+selecting a panel. Use the
+[CLI](../cli/README.md) for the remaining settings. Their controls are still
+available in [dialogv2](src/features/settings/dialogv2/) tests through the
+[temporary registry](src/features/settings/panels/index-temp.ts), which starts
+with Notifications. Appearance is registered only in the new dialog.
 
 ## Library settings
 
@@ -108,25 +126,25 @@ clear the selection or choose another model.
 
 ## Appearance
 
-Open [Appearance](http://127.0.0.1:5173/settings/workspace/appearance) in
-development. Each settings panel has a bookmarkable `/settings/:module/:panel`
-URL. React Router keeps the active panel in sync with browser history.
-Use the settings sidebar or search field to switch panels.
+Open [Appearance](http://127.0.0.1:5173/settings/workspace/appearance)
+and open the **Color theme** menu. Choose **Light**, **Dark** or **System**
+with the mouse or use the arrow keys and Enter. Escape closes the menu
+without changing the theme. System follows the operating system's color scheme.
 
-- **Color theme** follows your operating system or uses a fixed light or dark theme.
-- **Interface font** controls menus, labels, headings, and other UI text.
-- **Monospace font** controls code and terminal text.
+The window previews the selection immediately. Changes save in order. If a
+write fails, the dialog shows an error and restores the last saved choice.
+Other windows refresh when the [client](../../packages/client/README.md#live-updates)
+receives an event or reconnects.
 
-Both selectors offer **System** and the same list of installed font families.
-Each name previews its own font in the list and after selection.
-You can choose any family for either role. **System** lets the platform pick
-the UI or monospace font. If a saved font is unavailable, text falls back to
-the system font and the selector marks the saved family as unavailable.
+Under **Typography**, choose installed fonts for the interface and code.
+Each menu previews its choices. **System** uses the operating system's
+interface or monospace font. If a saved font is missing, the menu marks it
+as unavailable and the app falls back to the corresponding system font.
+Retry a failed font lookup without changing either saved choice.
 
-Changes save immediately. If a write fails, the panel keeps the saved
-selection and displays an error. Other windows refresh their settings
-when the [client](../../packages/client/README.md#live-updates) receives an
-event or reconnects.
+The text preview uses the interface font. The [shadcn/ui Code Block](https://ui.shadcn.com/docs/components/base/code-block)
+uses the monospace font. The panel loads Shiki and the TypeScript grammar on
+demand. The sample remains readable and copyable while highlighting loads.
 
 ## Reading settings
 
@@ -134,7 +152,7 @@ Each window keeps the [settings cache](src/app/settings.ts) in memory for
 its lifetime. The client validates the server response and the query indexes
 values by setting key. All readers share the same TanStack Query entry.
 
-- Call `useSetting(colorTheme)` in a component to subscribe to one value.
+- Call `useTheme()` to read or preview the color theme. Use `useSetting(interfaceFont)` to subscribe to a saved setting.
 - Call `getSetting(desktopEnabled)` inside a callback to read the current
   value synchronously, including after an `await`.
 - Use `useSettings()` in a settings panel to access the full indexed object
@@ -256,11 +274,11 @@ Desktop or the CLI refreshes open model lists and draft previews.
 | Change model selection | [Model selector](src/components/model-selector/), [shared provider query](src/app/provider-list.ts) and [Library settings](src/features/settings/panels/library/) |
 | Change a Library page | [Library](src/features/library/), including [Sites](src/features/library/sites.tsx) |
 | Change the sidebar header | [Navigation](src/components/shell/navigation/index.tsx) and [Settings button](src/components/shell/navigation/settings-button.tsx) |
-| Change the settings layout or navigation | [Dialog](src/features/settings/dialog/index.tsx), [side navigation](src/features/settings/dialog/side-nav.tsx) and [content pane](src/features/settings/dialog/content-pane.tsx) |
-| Add a panel or search result | [Panel registry](src/features/settings/panels/index.ts) and [search](src/features/settings/search/use-settings-search.ts) |
-| Change a panel | [Appearance](src/features/settings/panels/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
+| Change the settings preview | [Dialog](src/features/settings/dialog/index.tsx) and [settings sidebar](src/features/settings/dialog/settings-sidebar.tsx) |
+| Migrate a settings panel | Register it in [panels/index.ts](src/features/settings/panels/index.ts), remove its pending path from the [dialog](src/features/settings/dialog/index.tsx) and remove any matching example from the [sidebar](src/features/settings/dialog/settings-sidebar.tsx). |
+| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
 | Translate the interface | [Language catalogs](src/app/i18n/locales/), [provider](src/app/i18n/language-provider.tsx), [locale hook](src/app/i18n/use-locale.ts) and [language matching](src/app/i18n/utils/match-language.ts) |
-| Change font previews | [Font families](src/features/settings/panels/appearance/font-family.ts) and [fonts](src/app/fonts.css) |
+| Change font previews | [Typography previews](src/features/settings/panels/workspace/appearance/typography/font-previews.tsx), [font families](src/lib/font-family.ts) and [fonts](src/app/fonts.css) |
 | Change the layout of settings cards or rows | [Shared components](src/features/settings/shared/) |
 | Trace a read or write | [Settings cache](src/app/settings.ts), [form mutations](src/features/settings/shared/use-save-setting.ts) and [client setup](src/app/client.ts) |
 
@@ -290,15 +308,15 @@ PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium --only-shell
 pnpm test:browser
 ```
 
-The [dialog tests](src/features/settings/dialog/index.browser.test.tsx) exercise
-navigation and search. Each panel tests its own controls, loading, retries
-and failed saves with the [shared test setup](src/features/settings/test-utils.tsx).
+The [preview tests](src/features/settings/dialog/index.browser.test.tsx)
+cover the layout, translated navigation and deep links. The [panel test setup](src/features/settings/dialogv2/test-utils.ts)
+mounts the retained dialog for its navigation and settings tests.
 For a live server check, follow the [CLI walkthrough](../../README.md#try-the-cli-with-the-app-open).
 
 ## shadcn/ui
 
 Web uses [preset `b1D0eCxc`](https://ui.shadcn.com/create?preset=b1D0eCxc)
-with Base UI, Mira, Neutral, Hugeicons and Figtree. The
+with Base UI, Mira, Neutral and Hugeicons. The
 [configuration](components.json) and [stylesheet](src/app/shadcn.css) come
 from `shadcn init --template vite --preset b1D0eCxc`. To inspect the preset
 or add a component, run these commands from the repository root.
@@ -321,20 +339,28 @@ The editor uses the same dialog and fields for adding and editing a provider.
 
 Import [Button](src/components/ui/button.tsx) from `#components/ui/button`
 and [cn](src/lib/utils.ts) from `#lib/utils`. Apply `className="shadcn"`
-to a new surface to opt into Figtree, foreground, background and border
-defaults. A custom interface font overrides Figtree. Tailwind Preflight
+to a new surface to use the selected interface font, foreground, background
+and border defaults. Tailwind Preflight
 provides the document reset. Paragraphs inherit typography from their
 parent. Both the preset colors and `dark:` utilities follow the Light, Dark
 and System choices in [Appearance](#appearance).
 
-The Web bundle includes the [shadcn license](public/licenses/shadcn.txt)
-and [Figtree license](public/licenses/figtree.txt).
+The [theme provider](src/app/theme-provider.tsx) and [useTheme](src/hooks/use-theme.ts)
+adapt [shadcn's Vite guide](https://ui.shadcn.com/docs/dark-mode/vite).
+[Hono](../server/src/routes/web.ts) reads the saved theme from Core and sets
+the color scheme in the HTML. The [entry document](index.html) applies the
+`light` or `dark` class before the first paint. The provider keeps that
+scheme while settings load. Standalone `vite preview` needs the built server
+running on `11111` or the configured `FOUNDRY_PORT` to serve pages.
+Foundry stores the preference in `workspace.appearance.default.color-theme`
+so Web, Desktop and CLI share a single value.
+
+The Web bundle includes the [shadcn license](public/licenses/shadcn.txt).
 
 ## Astryx templates
 
-Foundry retains Astryx components and the Neutral theme provider while
-the UI moves to shadcn. The app loads neither the Astryx component
-stylesheet nor the Neutral stylesheet. Settings and notifications temporarily
-lack their Astryx layout and styling. The settings dialog adapts the
+Some controls in the retained panels and notifications still use Astryx.
+The app does not load the Astryx stylesheets or the Neutral theme provider. The retained
+[settings dialog](src/features/settings/dialogv2/index.tsx) adapts the
 [Astryx template](https://astryx.atmeta.com/templates?preview=settings-dialog).
 See the [template license](ASTRYX-LICENSE).

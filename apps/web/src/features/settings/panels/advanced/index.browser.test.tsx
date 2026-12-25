@@ -3,7 +3,7 @@ import type { Setting } from '@foundry/contracts';
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { client } from '../../../../app/client';
-import { minimumWindowWidth, mockSettings, mount } from '../../test-utils';
+import { minimumWindowWidth, mockSettings, mount } from '../../dialogv2/test-utils';
 
 const path = '/settings/workspace/advanced';
 const toggle = page.getByRole('switch', { name: 'Use system proxy' });
@@ -11,7 +11,7 @@ const toggle = page.getByRole('switch', { name: 'Use system proxy' });
 it.each([1280, minimumWindowWidth])('opens Network and toggles the system proxy at %ipx', async (width) => {
   await page.viewport(width, 800);
   const save = mockSettings();
-  const router = await mount('/settings/workspace/appearance');
+  const router = await mount('/settings/workspace/notifications');
   const nav = page.getByRole('navigation', { name: 'Settings sections' });
   await nav.getByRole('button', { name: 'Advanced' }).click();
   await expect.element(page.getByText('Network', { exact: true })).toBeVisible();

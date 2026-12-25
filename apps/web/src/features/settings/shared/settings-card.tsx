@@ -1,40 +1,17 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-// Adapted from the Astryx settings-dialog template.
-
-import type { ReactElement } from 'react';
-import { Card } from '@astryxdesign/core/Card';
-import { Divider } from '@astryxdesign/core/Divider';
-import { Text } from '@astryxdesign/core/Text';
-import { VStack } from '@astryxdesign/core/VStack';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Card } from '#components/ui/card';
+import { ItemGroup } from '#components/ui/item';
 import type { MessageKey } from '../../../app/i18n';
 
-export function SettingsCard({
-  title,
-  children,
-}: {
-  title?: MessageKey;
-  children: ReactElement<{ title: MessageKey }> | Array<ReactElement<{ title: MessageKey }>>;
-}) {
+export function SettingsCard({ title, children }: { title?: MessageKey; children: ReactNode }) {
   const { t } = useTranslation();
-  const rows = Array.isArray(children) ? children : [children];
   return (
-    <VStack gap={1.5}>
-      {title != null && (
-        <Text type="supporting" weight="semibold" color="secondary">
-          {t(title)}
-        </Text>
-      )}
-      <Card padding={0} width="100%" variant="muted">
-        <VStack as="ul" role="list" gap={0}>
-          {rows.map((row, index) => (
-            <VStack key={row.props.title} as="li" gap={0}>
-              {index > 0 && <Divider variant="subtle" />}
-              {row}
-            </VStack>
-          ))}
-        </VStack>
+    <div className="flex min-w-0 flex-col gap-2">
+      {title && <h3 className="px-1 text-xs font-medium text-muted-foreground">{t(title)}</h3>}
+      <Card className="gap-0 px-4 py-0 ring-border">
+        <ItemGroup className="gap-0">{children}</ItemGroup>
       </Card>
-    </VStack>
+    </div>
   );
 }

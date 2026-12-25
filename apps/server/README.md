@@ -7,9 +7,10 @@ It starts [Core](../../packages/core/README.md) before accepting requests.
 
 ## Run the server
 
-From the repository root, run `pnpm dev:server` to start the API alone.
-Node watches the source and restarts the server on changes. In a second
-terminal, read the current color theme.
+From the repository root, run `pnpm dev:server` to start Hono without Vite.
+Node watches the source and restarts the server on changes. Hono serves the
+API and the HTML entry point. Use `pnpm dev` to also serve the modules and
+styles through Vite on `5173`. In a second terminal, read the current color theme.
 
 ```sh
 curl http://127.0.0.1:11112/api/v1/settings/workspace.appearance.default.color-theme

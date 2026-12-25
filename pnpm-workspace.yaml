@@ -36,7 +36,6 @@ catalogs:
 
   ui:
     '@astryxdesign/core': 0.7.23
-    '@astryxdesign/theme-neutral': 0.7.23
     '@stylexjs/stylex': 0.19.2
     '@stylexjs/unplugin': 0.19.2
 

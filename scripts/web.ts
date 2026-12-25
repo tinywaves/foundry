@@ -1,6 +1,7 @@
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { webProxy } from '../apps/web-shell';
 import { ensureServer, serverURL } from '../packages/runtime/src';
 
 export async function startWeb(api = serverURL(), shouldOpen = false) {
@@ -36,10 +37,7 @@ export async function startWeb(api = serverURL(), shouldOpen = false) {
     root: fileURLToPath(new URL('../apps/web/', import.meta.url)),
     server: {
       open: shouldOpen,
-      headers: {
-        'X-Foundry-API': api,
-      },
-      proxy: { '/api': { target: api } },
+      proxy: webProxy(api),
     },
   });
   await vite.listen();

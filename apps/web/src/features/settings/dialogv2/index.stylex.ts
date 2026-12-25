@@ -4,6 +4,9 @@
 import * as stylex from '@stylexjs/stylex';
 
 export const styles = stylex.create({
+  panel: {
+    containerType: 'inline-size',
+  },
   sideNav: {
     flexShrink: 0,
   },

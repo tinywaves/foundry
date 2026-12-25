@@ -10,7 +10,7 @@ before resolving the server URL and data directory.
 
 | Variable | Development | Built and installed |
 | --- | --- | --- |
-| `FOUNDRY_PORT` | `11112` (API only) | `11111` (API and Web) |
+| `FOUNDRY_PORT` | `11112` (API and HTML) | `11111` (API and Web) |
 | `FOUNDRY_WEB_PORT` | `5173` (Vite) | Unused |
 | `FOUNDRY_HOME` | `~/.foundry-dev` | `~/.foundry` |
 | `FOUNDRY_LOG_LEVEL` | `info` | `info` |
@@ -44,8 +44,8 @@ at startup.
 1. [serverURL](src/launcher.ts) builds a loopback URL using the supplied port or `FOUNDRY_PORT`.
 2. `ensureServer` checks the HTTP `Server` header with `HEAD /` through the
    [client](../client/README.md). The expected identity is [versioned](../contracts/src/server.ts).
-   The API-only development server returns 404 for the root page and still
-   supplies this header. A missing or incompatible identity stops startup.
+   A server without a Web build can return 404 for the root page and still
+   supply this header. A missing or incompatible identity stops startup.
 3. If the connection is refused, the launcher starts a child process, waits
    for readiness, and checks the server identity again.
 

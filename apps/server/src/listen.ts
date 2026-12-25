@@ -7,8 +7,9 @@ import { createCore, errorCode } from '@foundry/core';
 import { createLogger } from './logger';
 import { createApp } from './app';
 import { webRoutes } from './routes/web';
+import type { WebRoot } from './routes/web';
 
-export async function listen(migrations: string, web?: string) {
+export async function listen(migrations: string, web: WebRoot) {
   const url = serverURL();
   const paths = getPaths();
   const logger = createLogger(paths.logs);
@@ -26,10 +27,13 @@ export async function listen(migrations: string, web?: string) {
     throw error;
   }
   const app = createApp(core, logger);
-  core.subscribe((event) => logger.info(event, event.type === 'settings.changed' ? 'Setting changed' : 'Provider changed'));
-  if (web) {
-    app.route('/', webRoutes(web));
-  }
+  core.subscribe(
+    (event) => logger.info(
+      event,
+      event.type === 'settings.changed' ? 'Setting changed' : 'Provider changed',
+    ),
+  );
+  app.route('/', webRoutes(web, core.settings));
   const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port }, () => {
     const info = { url, pid: process.pid, startedAt: Date.now() };
     writeFileSync(marker, JSON.stringify(info), { mode: 0o600 });
@@ -46,7 +50,13 @@ export async function listen(migrations: string, web?: string) {
     }
   });
   server.on('error', (error) => {
-    logger.fatal({ errorType: error.name, errorCode: errorCode(error) ?? 'UNKNOWN_ERROR' }, 'Server failed');
+    logger.fatal(
+      {
+        errorType: error.name,
+        errorCode: errorCode(error) ?? 'UNKNOWN_ERROR',
+      },
+      'Server failed',
+    );
     core.close();
     if (!process.send) {
       throw error;

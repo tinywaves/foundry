@@ -2,7 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      {
+        const scheme = document.querySelector('meta[name="color-scheme"]').content;
+        const dark =
+          scheme === 'dark' || (scheme === 'light dark' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.add(dark ? 'dark' : 'light');
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/src/app/shadcn.css" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>Foundry</title>
   </head>

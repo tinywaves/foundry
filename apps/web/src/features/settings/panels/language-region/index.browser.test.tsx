@@ -1,11 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
-import astryxHans from '@astryxdesign/core/locales/zh-CN.generated.js';
+import { page } from 'vitest/browser';
 import { language, timeFormat, timeZone } from '@foundry/contracts';
 import type { Setting } from '@foundry/contracts';
 import { client } from '../../../../app/client';
 import { resources } from '../../../../app/i18n/locales';
-import { mockLanguages, minimumWindowWidth, mockSettings, mount } from '../../test-utils';
+import { mockLanguages, minimumWindowWidth, mockSettings, mount } from '../../dialogv2/test-utils';
 
 const path = '/settings/workspace/language';
 const ja = resources.ja.translation;
@@ -77,22 +76,19 @@ it('shows a ticking system clock and refreshes both preferences on live changes'
   expect(clock.element().textContent).toMatch(/^\d{2}:\d{2}:\d{2}$/);
 });
 
-it('finds regional settings and keeps the saved preview after a failed change', async () => {
+it('opens regional settings and keeps the saved preview after a failed change', async () => {
   await page.viewport(minimumWindowWidth, 720);
   vi.spyOn(client.settings, 'list').mockResolvedValue([
     { key: language, value: 'zh-Hans', updatedAt: 1 },
     { key: timeZone, value: 'Asia/Shanghai', updatedAt: 1 },
   ]);
   vi.spyOn(client.settings, 'set').mockRejectedValue(new Error('Offline'));
-  const router = await mount('/settings/workspace/appearance');
-  const search = page.getByRole('combobox', { name: zhHans.settings.search.label });
+  const router = await mount('/settings/workspace/notifications');
+  const nav = page.getByRole('navigation', { name: zhHans.settings.sections });
+  await nav.getByRole('button', { name: zhHans.settings.language.title }).click();
+  expect(router.state.location.pathname).toBe(path);
   const { timeZone: zone, timeFormat: format } = zhHans.settings.region;
-  for (const { label } of [zone, format]) {
-    await search.fill(label);
-    await expect.element(page.getByRole('option').getByText(label, { exact: true })).toBeVisible();
-    await userEvent.keyboard('{Enter}');
-    expect(router.state.location.pathname).toBe(path);
-  }
+  await expect.element(page.getByRole('combobox', { name: format.label })).toBeVisible();
   const selector = page.getByRole('combobox', { name: zone.label });
   await selector.click();
   await expect.element(page.getByRole('option', { name: zone.shanghai, exact: false })).toBeVisible();
@@ -160,22 +156,6 @@ it('resolves system preferences per window and never persists the fallback', asy
   expect(save).toHaveBeenCalledTimes(2);
 });
 
-it('switches Foundry labels and built-in Astryx controls together', async () => {
-  const languages = mockLanguages(['en-US']);
-  const save = mockSettings();
-  await mount('/settings/workspace/appearance');
-  await expect.element(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
-  languages.mockReturnValue(['zh-CN']);
-  dispatchEvent(new Event('languagechange'));
-  await expect.element(page.getByRole('heading', { name: zhHans.settings.appearance.title })).toBeVisible();
-  await expect.element(page.getByRole('button', { name: astryxHans['@astryx.codeBlock.copyCode'] })).toBeVisible();
-  languages.mockReturnValue(['fr-FR']);
-  dispatchEvent(new Event('languagechange'));
-  await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
-  await expect.element(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
-  expect(save).not.toHaveBeenCalled();
-});
-
 it('prefers native desktop languages and refreshes them on focus', async () => {
   const getPreferredLanguages = vi.fn().mockResolvedValue(['de', 'zh-SG']);
   vi.stubGlobal('foundryDesktop', { isMac: true, getPreferredLanguages });
@@ -191,25 +171,18 @@ it('prefers native desktop languages and refreshes them on focus', async () => {
   expect(save).not.toHaveBeenCalled();
 });
 
-it('localizes search, panels and the shell on live changes without a reload', async () => {
+it('localizes navigation, panels and the shell on live changes without a reload', async () => {
   await page.viewport(minimumWindowWidth, 750);
   const list = vi.spyOn(client.settings, 'list').mockResolvedValue([]);
-  const router = await mount('/settings/workspace/appearance');
-  const search = page.getByRole('combobox', { name: 'Search settings' });
-  await search.fill(ko.settings.language.nativeName);
-  await expect.element(page.getByRole('option', { name: /Language/ })).toBeVisible();
-  await userEvent.keyboard('{Enter}');
+  const router = await mount('/settings/workspace/notifications');
+  await page.getByRole('button', { name: 'Language & region', exact: true }).click();
   expect(router.state.location.pathname).toBe(path);
   const refresh = vi.mocked(client.subscribe).mock.calls[0][0];
   list.mockResolvedValue([{ key: language, value: 'zh-Hans', updatedAt: 1 }]);
   refresh();
   await expect.element(page.getByRole('heading', { name: zhHans.settings.language.title })).toBeVisible();
-  const localizedSearch = page.getByRole('combobox', { name: zhHans.settings.search.label });
-  await localizedSearch.fill('Language');
-  await expect.element(page.getByRole('option').getByText(zhHans.settings.language.label, { exact: true })).toBeVisible();
-  await localizedSearch.fill(zhHans.settings.shortcuts.toggleSidebar.label);
-  await expect.element(page.getByRole('option').getByText(zhHans.settings.shortcuts.toggleSidebar.label, { exact: true })).toBeVisible();
-  await userEvent.keyboard('{Enter}');
+  const nav = page.getByRole('navigation', { name: zhHans.settings.sections });
+  await nav.getByRole('button', { name: zhHans.settings.shortcuts.title }).click();
   await expect.element(page.getByRole('textbox', { name: zhHans.settings.shortcuts.toggleSidebar.inputLabel })).toBeVisible();
   await page.getByRole('button', { name: zhHans.common.close, exact: true }).click();
   await expect.element(page.getByRole('button', { name: zhHans.settings.title, exact: true })).toBeVisible();

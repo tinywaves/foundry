@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import type { Setting } from '@foundry/contracts';
 import { client } from '../../../../app/client';
-import { mockSettings, mount } from '../../test-utils';
+import { mockSettings, mount } from '../../dialogv2/test-utils';
 
 const notificationsPath = '/settings/workspace/notifications';
 

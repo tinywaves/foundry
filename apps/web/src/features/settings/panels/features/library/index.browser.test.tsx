@@ -370,16 +370,23 @@ it('discards an unfinished switch and keeps the saved model when a write fails',
     remoteAvailable: true,
   }));
   await mount(path);
+  const gateway = providers.getByRole('button', { name: provider.name });
+  const second = providers.getByRole('button', { name: other.name });
   await selector.click();
-  await userEvent.keyboard('{ArrowDown}{Enter}');
+  await expect.element(gateway).toHaveFocus();
+  await userEvent.keyboard('{ArrowDown}');
+  await expect.element(second).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
   const option = modelsList.getByRole('button', { name: /Different/ });
   await expect.element(option).toBeVisible();
   await expect.element(selector).toHaveTextContent('Gateway / Example');
   await userEvent.keyboard('{Escape}');
+  await expect.element(selector).toHaveFocus();
   await expect.element(selector).toHaveTextContent('Gateway / Example');
   expect(save).not.toHaveBeenCalled();
   await selector.click();
-  await page.getByRole('button', { name: 'Second' }).click();
+  await expect.element(gateway).toHaveAttribute('aria-pressed', 'true');
+  await second.click();
   await option.click();
   await expect.element(page.getByText(/Could not save the setting/)).toBeVisible();
   await expect.element(selector).toHaveTextContent('Gateway / Example');

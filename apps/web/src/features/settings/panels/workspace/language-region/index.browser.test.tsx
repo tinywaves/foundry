@@ -126,6 +126,7 @@ it('switches languages in place using autonyms and preserves the current URL', a
     expect(router.state.location.pathname).toBe(path);
     expect(save).toHaveBeenLastCalledWith({ key: language, value: locale });
     const control = page.getByRole('combobox', { name: copy.label, exact: true });
+    await expect.element(page.getByRole('heading', { name: copy.label, exact: true })).toBeVisible();
     await expect.element(control).toHaveTextContent(copy.nativeName);
     await control.click();
   }

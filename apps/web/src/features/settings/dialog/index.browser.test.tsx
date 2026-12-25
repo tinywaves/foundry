@@ -26,6 +26,8 @@ it.each([
   await expect.element(navigation.getByRole('button').nth(2)).toHaveTextContent('Keyboard shortcuts');
   await expect.element(navigation.getByRole('button').nth(3)).toHaveTextContent('Language & region');
   expect(navigation.getByRole('button', { name: 'Language & region' }).all()).toHaveLength(1);
+  await expect.element(navigation.getByRole('button').nth(4)).toHaveTextContent('Advanced');
+  expect(navigation.getByRole('button', { name: 'Advanced', exact: true }).all()).toHaveLength(1);
   const appearance = navigation.getByRole('button', { name: 'Appearance' });
   await expect.element(navigation.getByRole('button').first()).toHaveTextContent('Appearance');
   await expect.element(appearance).toHaveAttribute('aria-current', 'page');
@@ -36,9 +38,9 @@ it.each([
   expect(appearance.element().matches(':focus-visible')).toBe(true);
   const choices = dialog.getByRole('combobox', { name: 'Color theme' });
   await expect.element(choices).toBeVisible();
-  await navigation.getByRole('button', { name: 'Advanced' }).click();
+  await navigation.getByRole('button', { name: 'Home', exact: true }).click();
   await expect.element(choices).not.toBeInTheDocument();
-  await expect.element(navigation.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-current', 'true');
+  await expect.element(navigation.getByRole('button', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'true');
   await expect.element(appearance).not.toHaveAttribute('aria-current');
   await appearance.click();
   await expect.element(appearance).toHaveAttribute('aria-current', 'page');
@@ -75,15 +77,15 @@ it('opens Notifications from Workspace and returns to Appearance on back', async
   await expect.element(notifications).not.toHaveAttribute('aria-current');
 });
 
-it('preserves the pending Workspace link for Advanced', async () => {
+it('opens Advanced directly at its existing Workspace URL', async () => {
   mockSettings();
   const path = '/settings/workspace/advanced';
   const router = await mount(path);
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await expect.element(dialog).toBeVisible();
   expect(router.state.location.pathname).toBe(path);
-  expect(dialog.element().querySelector('[aria-current]')).toBeNull();
-  await expect.element(dialog.getByRole('combobox')).not.toBeInTheDocument();
+  await expect.element(dialog.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-current', 'page');
+  await expect.element(dialog.getByRole('switch', { name: 'Use system proxy' })).toBeVisible();
 });
 
 it('redirects a known panel under the wrong group to Appearance', async () => {
@@ -147,4 +149,10 @@ it.each(['zh-Hans', 'zh-Hant', 'ja', 'ko'] as const)('localizes Workspace panels
   await expect.element(shortcuts).toHaveAttribute('aria-current', 'page');
   await expect.element(page.getByRole('button', { name: settings.shortcuts.toggleSidebar.inputLabel })).toBeVisible();
   await expect.element(page.getByRole('button', { name: settings.shortcuts.clear })).toBeVisible();
+  const advanced = navigation.getByRole('button', { name: settings.advanced.title, exact: true });
+  await advanced.click();
+  await expect.element(advanced).toHaveAttribute('aria-current', 'page');
+  await expect.element(page.getByRole('heading', { name: settings.advanced.network })).toBeVisible();
+  await expect.element(page.getByRole('switch', { name: settings.advanced.proxy.label })).toBeVisible();
+  await expect.element(page.getByText(settings.advanced.proxy.description)).toBeVisible();
 });

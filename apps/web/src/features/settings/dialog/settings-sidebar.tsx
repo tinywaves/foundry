@@ -3,7 +3,6 @@ import Home01Icon from '@hugeicons/core-free-icons/Home01Icon';
 import LinkIcon from '@hugeicons/core-free-icons/LinkIcon';
 import Message01Icon from '@hugeicons/core-free-icons/Message01Icon';
 import RecordIcon from '@hugeicons/core-free-icons/RecordIcon';
-import Settings01Icon from '@hugeicons/core-free-icons/Settings01Icon';
 import Shield01Icon from '@hugeicons/core-free-icons/Shield01Icon';
 import Tick02Icon from '@hugeicons/core-free-icons/Tick02Icon';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -20,7 +19,6 @@ const exampleItems = [
   { name: 'Audio & video', icon: RecordIcon },
   { name: 'Connected accounts', icon: LinkIcon },
   { name: 'Privacy & visibility', icon: Shield01Icon },
-  { name: 'Advanced', icon: Settings01Icon },
 ];
 
 export function SettingsSidebar({ activeItem, onSelectPanel, onSelectExample }: {

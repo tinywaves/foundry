@@ -2,15 +2,17 @@ import Globe02Icon from '@hugeicons/core-free-icons/Globe02Icon';
 import KeyboardIcon from '@hugeicons/core-free-icons/KeyboardIcon';
 import Notification01Icon from '@hugeicons/core-free-icons/Notification01Icon';
 import PaintBoardIcon from '@hugeicons/core-free-icons/PaintBoardIcon';
+import Settings01Icon from '@hugeicons/core-free-icons/Settings01Icon';
 import type { IconSvgElement } from '@hugeicons/react';
 import type { ComponentType } from 'react';
 import type { MessageKey } from '#app/i18n';
+import { AdvancedPanel } from './workspace/advanced';
 import { AppearancePanel } from './workspace/appearance';
 import { ShortcutsPanel } from './workspace/keyboard-shortcuts';
 import { LanguagePanel } from './workspace/language-region';
 import { NotificationsPanel } from './workspace/notifications';
 
-export type PanelId = 'appearance' | 'notifications' | 'shortcuts' | 'language';
+export type PanelId = 'appearance' | 'notifications' | 'shortcuts' | 'language' | 'advanced';
 
 export interface PanelConfig {
   id: PanelId;
@@ -52,6 +54,13 @@ export const PANEL_GROUPS: Array<{ id: string; label: MessageKey; panels: PanelC
         description: 'settings.language.summary',
         icon: Globe02Icon,
         component: LanguagePanel,
+      },
+      {
+        id: 'advanced',
+        label: 'settings.advanced.title',
+        description: 'settings.advanced.summary',
+        icon: Settings01Icon,
+        component: AdvancedPanel,
       },
     ],
   },

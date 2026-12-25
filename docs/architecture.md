@@ -1,6 +1,6 @@
 # Foundry architecture
 
-Foundry is a local-first desktop and browser application with the same operations available to automation. A single local HTTP server owns a data directory. The renderer and CLI never open SQLite. The desktop shell, provider list, provider editor and settings preview use shadcn/ui. In-app notifications use Sonner and desktop notifications use the native Notification API. The retained settings panels use Astryx components without the Astryx stylesheets. Web and Electron share the [minimum content width](../apps/window-size.ts). Below that width, Web shows a shadcn/ui notice. There is no separate UI package.
+Foundry is a local-first desktop and browser application with the same operations available to automation. A single local HTTP server owns a data directory. The renderer and CLI never open SQLite. The desktop shell, provider list, provider editor and settings preview use shadcn/ui. In-app notifications use Sonner and desktop notifications use the native Notification API. The retained Library settings panel uses Astryx components without the Astryx stylesheets. Web and Electron share the [minimum content width](../apps/window-size.ts). Below that width, Web shows a shadcn/ui notice. There is no separate UI package.
 
 ## Runtime and builds
 

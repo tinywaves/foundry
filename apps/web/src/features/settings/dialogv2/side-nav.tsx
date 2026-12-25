@@ -6,19 +6,10 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { SideNav, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { Heading } from '@astryxdesign/core/Text';
 import { useTranslation } from 'react-i18next';
-import { PANEL_GROUPS } from '../panels/index-temp';
-import type { PanelId } from '../panels/index-temp';
+import { libraryPanel } from '../panels/index-temp';
 import { styles } from './index.stylex';
 
-export function SettingsSideNav({
-  titleId,
-  activePanel,
-  onSelectPanel,
-}: {
-  titleId: string;
-  activePanel: PanelId;
-  onSelectPanel: (panel: PanelId) => void;
-}) {
+export function SettingsSideNav({ titleId }: { titleId: string }) {
   const { t } = useTranslation();
   return (
     <SideNav
@@ -32,23 +23,13 @@ export function SettingsSideNav({
         </HStack>
       )}
     >
-      {PANEL_GROUPS.map((group) => (
-        <SideNavSection
-          key={group.id}
-          title={t(group.label)}
-          xstyle={styles.sideNavSection}
-        >
-          {group.panels.map((panel) => (
-            <SideNavItem
-              key={panel.id}
-              label={t(panel.label)}
-              icon={<Icon icon={panel.icon} size="sm" color="primary" />}
-              isSelected={panel.id === activePanel}
-              onClick={() => onSelectPanel(panel.id)}
-            />
-          ))}
-        </SideNavSection>
-      ))}
+      <SideNavSection title={t('settings.features')} xstyle={styles.sideNavSection}>
+        <SideNavItem
+          label={t(libraryPanel.label)}
+          icon={<Icon icon={libraryPanel.icon} size="sm" color="primary" />}
+          isSelected
+        />
+      </SideNavSection>
     </SideNav>
   );
 }

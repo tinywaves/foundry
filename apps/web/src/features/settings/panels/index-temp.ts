@@ -1,50 +1,16 @@
 // Copyright (c) Meta Platforms, Inc. and affiliates.
 // Adapted from the Astryx settings-dialog template.
 
-import { AdjustmentsHorizontalIcon, BookOpenIcon } from '@heroicons/react/24/outline';
-import type { ComponentType, SVGProps } from 'react';
-import type { MessageKey } from '#app/i18n';
-import { AdvancedPanel } from './advanced';
+import { BookOpenIcon } from '@heroicons/react/24/outline';
 import { LibraryPanel } from './library';
 
-export type PanelId = 'advanced' | 'library';
-type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
-export interface PanelConfig {
-  id: PanelId;
-  label: MessageKey;
-  description: MessageKey;
-  icon: IconComponent;
-  component: ComponentType;
-}
-export const PANEL_GROUPS: Array<{ id: string; label: MessageKey; panels: PanelConfig[] }> = [
-  {
-    id: 'workspace',
-    label: 'settings.workspace',
-    panels: [
-      {
-        id: 'advanced',
-        label: 'settings.advanced.title',
-        description: 'settings.advanced.summary',
-        icon: AdjustmentsHorizontalIcon,
-        component: AdvancedPanel,
-      },
-    ],
-  },
-  {
-    id: 'features',
-    label: 'settings.features',
-    panels: [
-      {
-        id: 'library',
-        label: 'shell.navigation.library',
-        description: 'settings.library.summary',
-        icon: BookOpenIcon,
-        component: LibraryPanel,
-      },
-    ],
-  },
-];
-export function panelPath(panel: PanelId) {
-  const group = PANEL_GROUPS.find((item) => item.panels.some((entry) => entry.id === panel));
-  return `/settings/${group?.id}/${panel}`;
-}
+export const libraryPanel = {
+  module: 'features',
+  id: 'library',
+  label: 'shell.navigation.library',
+  description: 'settings.library.summary',
+  icon: BookOpenIcon,
+  component: LibraryPanel,
+} as const;
+
+export type PanelConfig = typeof libraryPanel;

@@ -60,7 +60,7 @@ export function LanguagePanel() {
 
   return (
     <div className="flex flex-col gap-5" aria-busy={save.isPending}>
-      <SettingsCard>
+      <SettingsCard title="settings.language.label">
         <PreferenceRow name="language" items={languages} {...preference(language)} />
       </SettingsCard>
       <SettingsCard title="settings.region.title">

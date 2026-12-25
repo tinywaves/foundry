@@ -13,7 +13,8 @@ can discover commands, change a setting, and read back the result as JSON.
 You see the change in every connected window without a reload.
 
 > **Early development.** You can configure providers and customize
-> Appearance, Notifications, Keyboard shortcuts, and [Language & region](apps/web/README.md#language--region).
+> Appearance, Notifications, Keyboard shortcuts, [Language & region](apps/web/README.md#language--region),
+> and the [system proxy](apps/web/README.md#advanced).
 > Foundry does not yet run agent sessions or sync across devices.
 
 ## Quick start

@@ -7,10 +7,7 @@ import type { PanelId } from '../panels';
 import { SettingsSidebar } from './settings-sidebar';
 
 // Preserve deep links during migration without importing the old panel components.
-const pendingPanelPaths = new Set([
-  'workspace/advanced',
-  'features/library',
-]);
+const pendingPanelPaths = new Set(['features/library']);
 
 export function SettingsDialog() {
   const dialogRef = useRef<HTMLDivElement>(null);

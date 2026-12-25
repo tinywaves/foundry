@@ -94,24 +94,22 @@ the draggable headers.
 
 The gear opens a shadcn/ui [sidebar-13](https://ui.shadcn.com/blocks/sidebar#sidebar-13)
 dialog with [Appearance](#appearance), [Notifications](#notifications),
-[Keyboard shortcuts](#keyboard-shortcuts) and [Language & region](#language--region)
-under **Workspace**.
+[Keyboard shortcuts](#keyboard-shortcuts), [Language & region](#language--region)
+and [Advanced](#advanced) under **Workspace**.
 Appearance opens first with Color theme and Typography.
 The remaining example items show a blank content area.
 Press **Escape** or click outside the dialog to return to the page that opened it.
 
 The sidebar reads groups, labels and icons from the [panel registry](src/features/settings/panels/index.ts).
-Existing links to other panels keep their URLs and open the dialog without
-selecting a panel. Use the
-[CLI](../cli/README.md) for the remaining settings. Their controls are still
-available in [dialogv2](src/features/settings/dialogv2/) tests through the
-[temporary registry](src/features/settings/panels/index-temp.ts), which starts
-with Advanced.
+The existing [Library link](http://127.0.0.1:5173/settings/features/library)
+opens the dialog without selecting a panel. Use the [CLI](../cli/README.md)
+to change Library settings during the migration. The
+[temporary registry](src/features/settings/panels/index-temp.ts) keeps only
+Library for [dialogv2](src/features/settings/dialogv2/) tests.
 
 ## Library settings
 
-Open **Settings → Features → [Library](http://127.0.0.1:5173/settings/features/library)**.
-The panel loads models from all enabled providers in parallel so **Sites**
+The retained Library panel loads models from all enabled providers in parallel so **Sites**
 can show the saved model name before you open the **Use model** picker.
 Selecting a provider lists model names on the right and refreshes the
 cached list in the background. Long names end in an ellipsis when they
@@ -291,7 +289,7 @@ and `#app/theme/use-theme`.
 | Change the sidebar header | [Navigation](src/components/shell/navigation/index.tsx) and [Settings button](src/components/shell/navigation/settings-button.tsx) |
 | Change the settings preview | [Dialog](src/features/settings/dialog/index.tsx) and [settings sidebar](src/features/settings/dialog/settings-sidebar.tsx) |
 | Migrate a settings panel | Register it in [panels/index.ts](src/features/settings/panels/index.ts), remove its pending path from the [dialog](src/features/settings/dialog/index.tsx) and remove any matching example from the [sidebar](src/features/settings/dialog/settings-sidebar.tsx). |
-| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/workspace/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/workspace/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/workspace/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
+| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/workspace/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/workspace/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/workspace/language-region/index.tsx) or [Advanced](src/features/settings/panels/workspace/advanced/index.tsx) |
 | Translate the interface | [Language catalogs](src/app/i18n/locales/), [provider](src/app/i18n/language-provider.tsx), [locale hook](src/app/i18n/use-locale.ts) and [language matching](src/app/i18n/utils/match-language.ts) |
 | Change fonts and previews | [Typography previews](src/features/settings/panels/workspace/appearance/typography/font-previews.tsx), [font families](src/lib/font-family.ts), [font settings](src/app/theme/use-fonts.ts) and [fonts](src/app/theme/fonts.css) |
 | Change the layout of settings cards or rows | [Shared components](src/features/settings/shared/) |
@@ -375,7 +373,7 @@ The Web bundle includes the [shadcn license](public/licenses/shadcn.txt).
 
 ## Astryx templates
 
-Some controls in the retained panels still use Astryx.
+The retained Library panel still uses Astryx.
 The app does not load the Astryx stylesheets or the Neutral theme provider. The retained
 [settings dialog](src/features/settings/dialogv2/index.tsx) adapts the
 [Astryx template](https://astryx.atmeta.com/templates?preview=settings-dialog).

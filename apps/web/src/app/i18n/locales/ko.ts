@@ -1,3 +1,4 @@
+import { settingsTitles } from '../../../../../settings-titles';
 import type { Messages } from '../types';
 
 export const ko: Messages = {
@@ -7,7 +8,7 @@ export const ko: Messages = {
     retry: '다시 시도',
   },
   settings: {
-    title: '설정',
+    title: settingsTitles.ko,
     workspace: '워크스페이스',
     features: '기능',
     advanced: {

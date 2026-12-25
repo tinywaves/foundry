@@ -1,3 +1,4 @@
+import { settingsTitles } from '../../../../../settings-titles';
 import type { Messages } from '../types';
 
 export const ja: Messages = {
@@ -7,7 +8,7 @@ export const ja: Messages = {
     retry: '再試行',
   },
   settings: {
-    title: '設定',
+    title: settingsTitles.ja,
     workspace: 'ワークスペース',
     features: '機能',
     advanced: {

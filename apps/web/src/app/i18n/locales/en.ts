@@ -1,3 +1,5 @@
+import { settingsTitles } from '../../../../../settings-titles';
+
 export const en = {
   common: {
     system: 'System',
@@ -5,7 +7,7 @@ export const en = {
     retry: 'Retry',
   },
   settings: {
-    title: 'Settings',
+    title: settingsTitles.en,
     workspace: 'Workspace',
     features: 'Features',
     advanced: {

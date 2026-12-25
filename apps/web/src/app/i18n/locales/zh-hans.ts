@@ -1,3 +1,4 @@
+import { settingsTitles } from '../../../../../settings-titles';
 import type { Messages } from '../types';
 
 export const zhHans: Messages = {
@@ -7,7 +8,7 @@ export const zhHans: Messages = {
     retry: '重试',
   },
   settings: {
-    title: '设置',
+    title: settingsTitles['zh-Hans'],
     workspace: '工作区',
     features: '功能',
     advanced: {

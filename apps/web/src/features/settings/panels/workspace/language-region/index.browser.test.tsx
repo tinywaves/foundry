@@ -102,6 +102,8 @@ it('opens regional settings and keeps the saved preview after a failed change', 
 
 it('switches languages in place using autonyms and preserves the current URL', async () => {
   await page.viewport(minimumWindowWidth, 600);
+  const setMenuLocale = vi.fn();
+  vi.stubGlobal('foundryDesktop', { isMac: true, setMenuLocale });
   const save = mockSettings();
   const router = await mount(path);
   const selector = page.getByRole('combobox', { name: 'Language', exact: true });
@@ -123,6 +125,7 @@ it('switches languages in place using autonyms and preserves the current URL', a
     await option.click();
     await expect.element(page.getByRole('region', { name: copy.title })).toBeVisible();
     expect(document.documentElement.lang).toBe(locale);
+    expect(setMenuLocale).toHaveBeenLastCalledWith(locale);
     expect(router.state.location.pathname).toBe(path);
     expect(save).toHaveBeenLastCalledWith({ key: language, value: locale });
     const control = page.getByRole('combobox', { name: copy.label, exact: true });
@@ -135,6 +138,7 @@ it('switches languages in place using autonyms and preserves the current URL', a
   menu.element().scrollTop = 0;
   await page.getByRole('option', { name: ko.common.system }).click();
   await expect.element(selector).toHaveTextContent('System');
+  expect(setMenuLocale).toHaveBeenLastCalledWith('en');
   expect(save).toHaveBeenLastCalledWith({ key: language, value: 'system' });
 });
 
@@ -164,16 +168,20 @@ it('resolves system preferences per window and never persists the fallback', asy
 
 it('prefers native desktop languages and refreshes them on focus', async () => {
   const getPreferredLanguages = vi.fn().mockResolvedValue(['de', 'zh-SG']);
-  vi.stubGlobal('foundryDesktop', { isMac: true, getPreferredLanguages });
+  const setMenuLocale = vi.fn();
+  vi.stubGlobal('foundryDesktop', { isMac: true, getPreferredLanguages, setMenuLocale });
   const save = mockSettings();
   await mount(path);
   await expect.element(page.getByRole('region', { name: zhHans.settings.language.title })).toBeVisible();
+  expect(setMenuLocale).toHaveBeenLastCalledWith('zh-Hans');
   getPreferredLanguages.mockResolvedValue(['ja-JP']);
   dispatchEvent(new Event('focus'));
   await expect.element(page.getByRole('region', { name: ja.settings.language.title })).toBeVisible();
+  expect(setMenuLocale).toHaveBeenLastCalledWith('ja');
   getPreferredLanguages.mockRejectedValue(new Error('Unavailable'));
   dispatchEvent(new Event('focus'));
   await expect.element(page.getByRole('region', { name: 'Language & region' })).toBeVisible();
+  expect(setMenuLocale).toHaveBeenLastCalledWith('en');
   expect(save).not.toHaveBeenCalled();
 });
 

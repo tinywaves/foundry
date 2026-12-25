@@ -79,6 +79,10 @@ the operating system's preferred languages in order. The window checks
 them again on focus. If the native list is unavailable, the renderer uses
 its browser preferences. An explicit choice applies to Web and Desktop.
 
+On macOS, the menu bar follows the window's language without a restart,
+including changes made in another client. Commands added by macOS itself,
+such as window tiling controls, use the system language.
+
 For **Time zone**, **System** keeps the [live preview](../web/README.md#language--region)
 on the device’s time zone even when that zone is absent from the menu.
 

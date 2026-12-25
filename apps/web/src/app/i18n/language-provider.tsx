@@ -13,6 +13,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
     const previous = document.documentElement.lang;
     document.documentElement.lang = locale;
+    const desktop = (globalThis as Window & typeof globalThis).foundryDesktop;
+    desktop?.setMenuLocale?.(locale);
     return () => {
       document.documentElement.lang = previous;
     };

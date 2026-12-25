@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { MenuLocale } from './menu/labels';
 
 // eslint-disable-next-line n/prefer-global/process -- Sandboxed preloads cannot import node:process.
 const isMac = process.platform === 'darwin';
@@ -25,6 +26,7 @@ contextBridge.exposeInMainWorld('foundryDesktop', {
   getPreferredLanguages: () => ipcRenderer.invoke('foundry:preferred-languages'),
   ...(isMac && {
     onOpenSettings,
+    setMenuLocale: (locale: MenuLocale) => ipcRenderer.send('foundry:menu-locale', locale),
     setSettingsShortcutEnabled: (isEnabled: boolean) => ipcRenderer.send('foundry:settings-shortcut', isEnabled),
   }),
 });

@@ -1,3 +1,4 @@
+import { settingsTitles } from '../../../../../settings-titles';
 import type { Messages } from '../types';
 
 export const zhHant: Messages = {
@@ -7,7 +8,7 @@ export const zhHant: Messages = {
     retry: '重試',
   },
   settings: {
-    title: '設定',
+    title: settingsTitles['zh-Hant'],
     workspace: '工作區',
     features: '功能',
     advanced: {

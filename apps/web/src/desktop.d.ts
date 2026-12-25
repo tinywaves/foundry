@@ -3,6 +3,7 @@ interface Window {
     isMac: boolean;
     getPreferredLanguages: () => Promise<string[]>;
     onOpenSettings?: (listener: () => void) => () => void;
+    setMenuLocale?: (locale: import('./app/i18n/types').Locale) => void;
     setSettingsShortcutEnabled?: (isEnabled: boolean) => void;
   };
 }

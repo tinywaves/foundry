@@ -1,8 +1,7 @@
+import AccessibilityIcon from '@hugeicons/core-free-icons/AccessibilityIcon';
 import Globe02Icon from '@hugeicons/core-free-icons/Globe02Icon';
 import Home01Icon from '@hugeicons/core-free-icons/Home01Icon';
-import KeyboardIcon from '@hugeicons/core-free-icons/KeyboardIcon';
 import LinkIcon from '@hugeicons/core-free-icons/LinkIcon';
-import Menu09Icon from '@hugeicons/core-free-icons/Menu09Icon';
 import Message01Icon from '@hugeicons/core-free-icons/Message01Icon';
 import RecordIcon from '@hugeicons/core-free-icons/RecordIcon';
 import Settings01Icon from '@hugeicons/core-free-icons/Settings01Icon';
@@ -15,11 +14,10 @@ import { PANEL_GROUPS } from '../panels';
 import type { PanelConfig, PanelId } from '../panels';
 
 const exampleItems = [
-  { name: 'Navigation', icon: Menu09Icon },
   { name: 'Home', icon: Home01Icon },
   { name: 'Messages & media', icon: Message01Icon },
   { name: 'Language & region', icon: Globe02Icon },
-  { name: 'Accessibility', icon: KeyboardIcon },
+  { name: 'Accessibility', icon: AccessibilityIcon },
   { name: 'Mark as read', icon: Tick02Icon },
   { name: 'Audio & video', icon: RecordIcon },
   { name: 'Connected accounts', icon: LinkIcon },

@@ -86,6 +86,7 @@ export const ja: Messages = {
       summary: 'Foundry のキーボードショートカットをカスタマイズします。',
       record: 'キーを押してください…',
       unassigned: '未割り当て',
+      clear: 'ショートカットをクリア',
       reset: 'デフォルトに戻す',
       toggleSidebar: {
         label: 'サイドバーの切り替え',

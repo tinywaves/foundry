@@ -86,6 +86,7 @@ export const zhHans: Messages = {
       summary: '自定义 Foundry 的键盘快捷键。',
       record: '请按下快捷键…',
       unassigned: '未分配',
+      clear: '清除快捷键',
       reset: '恢复默认值',
       toggleSidebar: {
         label: '切换侧边栏',

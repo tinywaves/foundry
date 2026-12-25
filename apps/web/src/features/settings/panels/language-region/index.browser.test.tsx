@@ -83,7 +83,7 @@ it('opens regional settings and keeps the saved preview after a failed change', 
     { key: timeZone, value: 'Asia/Shanghai', updatedAt: 1 },
   ]);
   vi.spyOn(client.settings, 'set').mockRejectedValue(new Error('Offline'));
-  const router = await mount('/settings/workspace/shortcuts');
+  const router = await mount('/settings/workspace/advanced');
   const nav = page.getByRole('navigation', { name: zhHans.settings.sections });
   await nav.getByRole('button', { name: zhHans.settings.language.title }).click();
   expect(router.state.location.pathname).toBe(path);
@@ -174,7 +174,7 @@ it('prefers native desktop languages and refreshes them on focus', async () => {
 it('localizes navigation, panels and the shell on live changes without a reload', async () => {
   await page.viewport(minimumWindowWidth, 750);
   const list = vi.spyOn(client.settings, 'list').mockResolvedValue([]);
-  const router = await mount('/settings/workspace/shortcuts');
+  const router = await mount('/settings/workspace/advanced');
   await page.getByRole('button', { name: 'Language & region', exact: true }).click();
   expect(router.state.location.pathname).toBe(path);
   const refresh = vi.mocked(client.subscribe).mock.calls[0][0];
@@ -182,23 +182,13 @@ it('localizes navigation, panels and the shell on live changes without a reload'
   refresh();
   await expect.element(page.getByRole('heading', { name: zhHans.settings.language.title })).toBeVisible();
   const nav = page.getByRole('navigation', { name: zhHans.settings.sections });
-  await nav.getByRole('button', { name: zhHans.settings.shortcuts.title }).click();
-  await expect.element(page.getByRole('textbox', { name: zhHans.settings.shortcuts.toggleSidebar.inputLabel })).toBeVisible();
+  await nav.getByRole('button', { name: zhHans.settings.advanced.title }).click();
+  await expect.element(page.getByRole('switch', { name: zhHans.settings.advanced.proxy.label })).toBeVisible();
   await page.getByRole('button', { name: zhHans.common.close, exact: true }).click();
   await expect.element(page.getByRole('button', { name: zhHans.settings.title, exact: true })).toBeVisible();
   list.mockResolvedValue([]);
   refresh();
   await expect.element(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
-});
-
-it('opens keyboard shortcuts from the Japanese settings sidebar', async () => {
-  await page.viewport(minimumWindowWidth, 720);
-  vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: language, value: 'ja', updatedAt: 1 }]);
-  await mount(path);
-  const nav = page.getByRole('navigation', { name: ja.settings.sections });
-  const { shortcuts } = ja.settings;
-  await nav.getByRole('button', { name: shortcuts.title }).click();
-  await expect.element(page.getByRole('textbox', { name: shortcuts.toggleSidebar.inputLabel })).toBeVisible();
 });
 
 it('retries a failed load and keeps the previous language when saving fails', async () => {

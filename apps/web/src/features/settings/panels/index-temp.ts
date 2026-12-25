@@ -4,17 +4,15 @@
 import {
   AdjustmentsHorizontalIcon,
   BookOpenIcon,
-  CommandLineIcon as KeyboardIcon,
   GlobeAltIcon as GlobeIcon,
 } from '@heroicons/react/24/outline';
 import type { ComponentType, SVGProps } from 'react';
 import type { MessageKey } from '#app/i18n';
 import { AdvancedPanel } from './advanced';
-import { ShortcutsPanel } from './keyboard-shortcuts';
 import { LanguagePanel } from './language-region';
 import { LibraryPanel } from './library';
 
-export type PanelId = 'shortcuts' | 'language' | 'advanced' | 'library';
+export type PanelId = 'language' | 'advanced' | 'library';
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 export interface PanelConfig {
   id: PanelId;
@@ -28,13 +26,6 @@ export const PANEL_GROUPS: Array<{ id: string; label: MessageKey; panels: PanelC
     id: 'workspace',
     label: 'settings.workspace',
     panels: [
-      {
-        id: 'shortcuts',
-        label: 'settings.shortcuts.title',
-        description: 'settings.shortcuts.summary',
-        icon: KeyboardIcon,
-        component: ShortcutsPanel,
-      },
       {
         id: 'language',
         label: 'settings.language.title',

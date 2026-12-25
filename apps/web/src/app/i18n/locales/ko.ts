@@ -86,6 +86,7 @@ export const ko: Messages = {
       summary: 'Foundry의 키보드 단축키를 맞춤 설정합니다.',
       record: '단축키를 누르세요…',
       unassigned: '지정되지 않음',
+      clear: '단축키 지우기',
       reset: '기본값으로 재설정',
       toggleSidebar: {
         label: '사이드바 전환',

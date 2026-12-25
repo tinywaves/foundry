@@ -22,6 +22,8 @@ it.each([
   await expect.element(navigation.getByRole('heading', { name: 'Workspace' })).toBeVisible();
   await expect.element(navigation.getByRole('heading', { name: 'Features' })).not.toBeInTheDocument();
   expect(navigation.element().querySelector('input')).toBeNull();
+  await expect.element(navigation.getByRole('button', { name: 'Navigation', exact: true })).not.toBeInTheDocument();
+  await expect.element(navigation.getByRole('button').nth(2)).toHaveTextContent('Keyboard shortcuts');
   const appearance = navigation.getByRole('button', { name: 'Appearance' });
   await expect.element(navigation.getByRole('button').first()).toHaveTextContent('Appearance');
   await expect.element(appearance).toHaveAttribute('aria-current', 'page');
@@ -71,7 +73,7 @@ it('opens Notifications from Workspace and returns to Appearance on back', async
   await expect.element(notifications).not.toHaveAttribute('aria-current');
 });
 
-it.each(['shortcuts', 'language', 'advanced'])('preserves the pending Workspace link for %s', async (panel) => {
+it.each(['language', 'advanced'])('preserves the pending Workspace link for %s', async (panel) => {
   mockSettings();
   const path = `/settings/workspace/${panel}`;
   const router = await mount(path);
@@ -138,4 +140,9 @@ it.each(['zh-Hans', 'zh-Hant', 'ja', 'ko'] as const)('localizes Workspace panels
   await expect.element(page.getByRole('heading', { name: settings.notifications.desktop.title })).toBeVisible();
   await expect.element(page.getByRole('combobox', { name: settings.notifications.position.label }))
     .toHaveTextContent(settings.notifications.position.topCenter);
+  const shortcuts = navigation.getByRole('button', { name: settings.shortcuts.title });
+  await shortcuts.click();
+  await expect.element(shortcuts).toHaveAttribute('aria-current', 'page');
+  await expect.element(page.getByRole('button', { name: settings.shortcuts.toggleSidebar.inputLabel })).toBeVisible();
+  await expect.element(page.getByRole('button', { name: settings.shortcuts.clear })).toBeVisible();
 });

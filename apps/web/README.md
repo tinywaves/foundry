@@ -93,8 +93,9 @@ the draggable headers.
 ## Settings preview
 
 The gear opens a shadcn/ui [sidebar-13](https://ui.shadcn.com/blocks/sidebar#sidebar-13)
-dialog with [Appearance](#appearance) and [Notifications](#notifications)
-under **Workspace**. Appearance opens first with Color theme and Typography.
+dialog with [Appearance](#appearance), [Notifications](#notifications) and
+[Keyboard shortcuts](#keyboard-shortcuts) under **Workspace**.
+Appearance opens first with Color theme and Typography.
 The remaining example items show a blank content area.
 Press **Escape** or click outside the dialog to return to the page that opened it.
 
@@ -104,7 +105,7 @@ selecting a panel. Use the
 [CLI](../cli/README.md) for the remaining settings. Their controls are still
 available in [dialogv2](src/features/settings/dialogv2/) tests through the
 [temporary registry](src/features/settings/panels/index-temp.ts), which starts
-with Keyboard shortcuts. Only the new dialog registers Appearance and Notifications.
+with Language & region.
 
 ## Library settings
 
@@ -218,11 +219,16 @@ the expanded sidebar between 220px and 420px. When the divider has focus,
 use the arrow keys, Home or End.
 
 In [Keyboard shortcuts](http://127.0.0.1:5173/settings/workspace/shortcuts),
-focus the shortcut field and press a new combination to save it immediately.
-Clearing the field removes the binding and keeps the field ready for a new
-shortcut. Press Escape or move focus away to stop recording. An empty field
-then shows **Unassigned**. The reset button appears only when the binding
-differs from the default. Changes apply to connected Web and Desktop windows.
+each key appears in a separate [Kbd](https://ui.shadcn.com/docs/components/kbd).
+Click the keycaps or tab to them and press a new combination to save it
+immediately. Press Escape or move focus away to stop recording without
+closing Settings.
+
+Select **Clear shortcut** or press Backspace or Delete while recording to
+remove the binding. You can immediately record a replacement or press Escape
+to leave the shortcut **Unassigned**. **Reset to default** appears only when
+the binding differs from the default. Changes apply to connected Web and
+Desktop windows.
 
 ## Language & region
 
@@ -284,7 +290,7 @@ and `#app/theme/use-theme`.
 | Change the sidebar header | [Navigation](src/components/shell/navigation/index.tsx) and [Settings button](src/components/shell/navigation/settings-button.tsx) |
 | Change the settings preview | [Dialog](src/features/settings/dialog/index.tsx) and [settings sidebar](src/features/settings/dialog/settings-sidebar.tsx) |
 | Migrate a settings panel | Register it in [panels/index.ts](src/features/settings/panels/index.ts), remove its pending path from the [dialog](src/features/settings/dialog/index.tsx) and remove any matching example from the [sidebar](src/features/settings/dialog/settings-sidebar.tsx). |
-| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/workspace/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
+| Change a panel | [Appearance](src/features/settings/panels/workspace/appearance/index.tsx), [Notifications](src/features/settings/panels/workspace/notifications/index.tsx), [Keyboard shortcuts](src/features/settings/panels/workspace/keyboard-shortcuts/index.tsx), [Language & region](src/features/settings/panels/language-region/index.tsx) or [Advanced](src/features/settings/panels/advanced/index.tsx) |
 | Translate the interface | [Language catalogs](src/app/i18n/locales/), [provider](src/app/i18n/language-provider.tsx), [locale hook](src/app/i18n/use-locale.ts) and [language matching](src/app/i18n/utils/match-language.ts) |
 | Change fonts and previews | [Typography previews](src/features/settings/panels/workspace/appearance/typography/font-previews.tsx), [font families](src/lib/font-family.ts), [font settings](src/app/theme/use-fonts.ts) and [fonts](src/app/theme/fonts.css) |
 | Change the layout of settings cards or rows | [Shared components](src/features/settings/shared/) |

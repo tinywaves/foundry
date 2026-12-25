@@ -84,6 +84,7 @@ export const en = {
       summary: 'Customize keyboard shortcuts for Foundry.',
       record: 'Press a shortcut…',
       unassigned: 'Unassigned',
+      clear: 'Clear shortcut',
       reset: 'Reset to default',
       toggleSidebar: {
         label: 'Toggle sidebar',

@@ -86,6 +86,7 @@ export const zhHant: Messages = {
       summary: '自訂 Foundry 的鍵盤快速鍵。',
       record: '請按下快速鍵…',
       unassigned: '未指派',
+      clear: '清除快速鍵',
       reset: '還原預設值',
       toggleSidebar: {
         label: '切換側邊欄',

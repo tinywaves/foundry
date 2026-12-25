@@ -1,12 +1,14 @@
+import KeyboardIcon from '@hugeicons/core-free-icons/KeyboardIcon';
 import Notification01Icon from '@hugeicons/core-free-icons/Notification01Icon';
 import PaintBoardIcon from '@hugeicons/core-free-icons/PaintBoardIcon';
 import type { IconSvgElement } from '@hugeicons/react';
 import type { ComponentType } from 'react';
 import type { MessageKey } from '#app/i18n';
 import { AppearancePanel } from './workspace/appearance';
+import { ShortcutsPanel } from './workspace/keyboard-shortcuts';
 import { NotificationsPanel } from './workspace/notifications';
 
-export type PanelId = 'appearance' | 'notifications';
+export type PanelId = 'appearance' | 'notifications' | 'shortcuts';
 
 export interface PanelConfig {
   id: PanelId;
@@ -34,6 +36,13 @@ export const PANEL_GROUPS: Array<{ id: string; label: MessageKey; panels: PanelC
         description: 'settings.notifications.summary',
         icon: Notification01Icon,
         component: NotificationsPanel,
+      },
+      {
+        id: 'shortcuts',
+        label: 'settings.shortcuts.title',
+        description: 'settings.shortcuts.summary',
+        icon: KeyboardIcon,
+        component: ShortcutsPanel,
       },
     ],
   },

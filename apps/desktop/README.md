@@ -56,8 +56,8 @@ Foundry also checks at startup, every hour and on resume if an hour has
 passed. Checks run silently and never start a download. If a check fails,
 any previously found update stays available.
 
-In **Settings → Advanced → Software Update**, **Include beta versions**
-defaults to on for beta builds and off for stable builds. Turning it off
+In **Settings → Advanced → Software updates**, **Include beta releases in update checks**
+defaults to off, even on beta builds. With this setting off, Foundry
 keeps the current installation until a newer stable release is available.
 Changing the switch or the [CLI setting](../cli/README.md#beta-updates)
 triggers a new check in the running app.

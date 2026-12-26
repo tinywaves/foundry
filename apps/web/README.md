@@ -271,9 +271,9 @@ in the selected zone.
 ## Advanced
 
 Open [Advanced](http://127.0.0.1:5173/settings/workspace/advanced) under
-**Workspace**. Desktop shows [Software Update](../desktop/README.md#software-updates)
-above Network. Its only setting, **Include beta versions**, controls manual
-and automatic checks. To check immediately, use **Check for Updates…** in
+**Workspace**. Desktop shows [Software updates](../desktop/README.md#software-updates)
+above Network. **Include beta releases in update checks** applies to both
+manual and automatic checks. To check immediately, use **Check for Updates…** in
 the desktop menu. To download an available update, use the icon next to Settings.
 If saving this switch fails, it keeps its previous value and reports the
 error through in-app notifications when enabled.

@@ -99,8 +99,8 @@ pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
 
 ## Beta updates
 
-**Include beta versions** controls [Desktop updates](../desktop/README.md#software-updates).
-Reset restores the build default, on for beta builds and off for stable builds.
+**Include beta releases in update checks** controls [Desktop updates](../desktop/README.md#software-updates).
+Reset restores the default value of `off` on all builds.
 This preference does not change the installed npm package.
 
 ```sh

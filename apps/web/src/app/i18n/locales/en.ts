@@ -7,9 +7,9 @@ export const en = {
     retry: 'Retry',
   },
   updates: {
-    title: 'Software Update',
-    beta: 'Include beta versions',
-    betaDescription: 'Check for beta releases in addition to stable versions.',
+    title: 'Software updates',
+    beta: 'Include beta releases in update checks',
+    betaDescription: 'When enabled, Foundry checks for both stable and beta releases.',
     notes: 'What’s new',
     install: 'Update to v{{version}} and restart',
     updating: 'Updating Foundry',

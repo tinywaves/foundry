@@ -9,8 +9,8 @@ export const zhHans: Messages = {
   },
   updates: {
     title: '软件更新',
-    beta: '检查 Beta 版本',
-    betaDescription: '检查更新时同时包含正式版和 Beta 版。',
+    beta: '更新检查是否包括 Beta 版',
+    betaDescription: '开启后，Foundry 会同时检查正式版和 Beta 版更新。',
     notes: '更新内容',
     install: '更新至 v{{version}} 并重启',
     updating: '正在更新 Foundry',

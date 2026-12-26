@@ -9,8 +9,8 @@ export const ko: Messages = {
   },
   updates: {
     title: '소프트웨어 업데이트',
-    beta: '베타 버전 포함',
-    betaDescription: '안정 버전과 함께 베타 버전도 확인합니다.',
+    beta: '업데이트 확인 시 베타 버전 포함',
+    betaDescription: '이 옵션을 켜면 Foundry가 안정 버전과 베타 버전을 모두 확인합니다.',
     notes: '변경 사항',
     install: 'v{{version}} 버전으로 업데이트 후 재시작',
     updating: 'Foundry 업데이트 중',

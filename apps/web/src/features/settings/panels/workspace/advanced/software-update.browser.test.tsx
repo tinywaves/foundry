@@ -8,7 +8,8 @@ import { minimumWindowWidth, mockSettings, mount } from '../../../test-utils';
 
 const advanced = '/settings/workspace/advanced';
 const target = { version: '12.0.0-beta.16', size: 100_000_000 };
-const beta = page.getByRole('switch', { name: 'Include beta versions' });
+const heading = page.getByRole('heading', { name: 'Software updates', exact: true });
+const beta = page.getByRole('switch', { name: 'Include beta releases in update checks' });
 const panel = page.getByRole('region', { name: 'Advanced' });
 const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
 
@@ -33,18 +34,21 @@ it('keeps browser-only clients free of desktop update controls', async () => {
   await mount(advanced);
   await expect.element(panel.getByText('Network')).toBeVisible();
   await expect.element(beta).not.toBeInTheDocument();
-  await expect.element(page.getByText('Software Update')).not.toBeInTheDocument();
+  await expect.element(heading).not.toBeInTheDocument();
 });
 
-it.each([minimumWindowWidth, 1280])('keeps only the beta preference in Software Update at %ipx', async (width) => {
+it.each([minimumWindowWidth, 1280])('keeps only the beta preference in Software updates at %ipx', async (width) => {
   await page.viewport(width, 600);
   const { updates, publish } = desktop();
   mockSettings();
   const router = await mount(advanced);
+  await expect.element(heading).toBeVisible();
   await expect.element(beta).toBeEnabled();
+  await expect.element(beta).not.toBeChecked();
+  expect(updates.configure).toHaveBeenCalledExactlyOnceWith(false, false);
   const row = beta.element().closest('[role="listitem"]')!;
   expect(row.parentElement?.querySelectorAll('[role="listitem"]')).toHaveLength(1);
-  expect(row.textContent).toContain('Check for beta releases in addition to stable versions.');
+  expect(row.textContent).toContain('When enabled, Foundry checks for both stable and beta releases.');
   await expect.element(panel.getByRole('switch', { name: 'Use system proxy' })).toBeVisible();
   publish({ status: 'available', ...target, canInstall: true });
   await expect.element(beta).toBeEnabled();

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { version } from '../../../package.json';
 import { providerId } from './providers';
 
 export const settingsPath = '/api/v1/settings';
@@ -106,7 +105,7 @@ export const definitions = {
     ],
     defaultValue: 'YYYY-MM-DD HH:mm:ss',
   },
-  [betaUpdates]: version.includes('-beta.') ? enabled : disabled,
+  [betaUpdates]: disabled,
   [systemProxy]: disabled,
   [sitesModel]: modelSetting,
 } as const satisfies Record<SettingKey, { defaultValue: string } & (

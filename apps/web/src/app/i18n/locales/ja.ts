@@ -9,8 +9,8 @@ export const ja: Messages = {
   },
   updates: {
     title: 'ソフトウェアアップデート',
-    beta: 'ベータ版を含める',
-    betaDescription: '安定版に加えてベータ版も確認します。',
+    beta: 'アップデートの確認にベータ版を含める',
+    betaDescription: 'オンにすると、Foundry は安定版とベータ版の両方を確認します。',
     notes: '変更内容',
     install: 'v{{version}} に更新して再起動',
     updating: 'Foundry を更新中',

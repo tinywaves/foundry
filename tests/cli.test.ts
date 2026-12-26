@@ -10,7 +10,6 @@ import { expect, it } from 'vitest';
 import type { TestContext } from 'vitest';
 import {
   betaUpdates,
-  definitions,
   inAppDuration,
   inAppPosition,
   interfaceFont,
@@ -76,7 +75,7 @@ it('discovers supported commands offline and rejects removed commands', async (c
       defaultValue: 'top-center',
     },
     { key: systemProxy, choices: ['on', 'off'], defaultValue: 'off' },
-    { key: betaUpdates, choices: ['on', 'off'], defaultValue: pkg.version.includes('-beta.') ? 'on' : 'off' },
+    { key: betaUpdates, choices: ['on', 'off'], defaultValue: 'off' },
     { key: language, choices: ['system', 'zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'], defaultValue: 'system' },
     {
       key: timeZone,
@@ -236,14 +235,12 @@ it('persists and resets the notification duration', async (context) => {
 
 it.for([systemProxy, betaUpdates] as const)('validates, persists and resets %s', { timeout: cliTimeout }, async (key, context) => {
   const { cli } = await openCli(context);
-  const fallback = definitions[key].defaultValue;
-  const value = fallback === 'on' ? 'off' : 'on';
   await expect(cli('settings', 'set', key, 'true', '--json'))
     .rejects
     .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
-  await cli('settings', 'set', key, value, '--json');
-  expect(await cli('settings', 'get', key, '--json')).toMatchObject({ data: { value } });
-  expect(await cli('settings', 'reset', key, '--json')).toMatchObject({ data: { value: fallback, updatedAt: null } });
+  await cli('settings', 'set', key, 'on', '--json');
+  expect(await cli('settings', 'get', key, '--json')).toMatchObject({ data: { value: 'on' } });
+  expect(await cli('settings', 'reset', key, '--json')).toMatchObject({ data: { value: 'off', updatedAt: null } });
 });
 
 it('validates, persists and resets the interface language', async (context) => {

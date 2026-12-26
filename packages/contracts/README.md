@@ -123,7 +123,7 @@ milliseconds regardless of the display format.
 
 | Key | Choices | Default |
 | --- | --- | --- |
-| `workspace.advanced.software-update.include-beta` | `on`, `off` | `on` for beta builds, otherwise `off` |
+| `workspace.advanced.software-update.include-beta` | `on`, `off` | `off` |
 | `workspace.advanced.network.use-system-proxy` | `on`, `off` | `off` |
 
 The beta setting includes newer beta releases alongside stable releases in Desktop.

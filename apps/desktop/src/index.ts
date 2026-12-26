@@ -3,6 +3,7 @@ import { ensureServer, serverURL } from '@foundry/runtime';
 import { app, dialog } from 'electron';
 import { author, license, version as applicationVersion } from '../../../package.json';
 import { installApplicationMenu } from './menu';
+import { installUpdates } from './updates';
 import { createWindow } from './window';
 
 app.setName('Foundry');
@@ -25,7 +26,8 @@ async function start() {
     await ensureServer(url);
   }
   const window = createWindow(url, isDevelopment);
-  installApplicationMenu(window, url, isDevelopment);
+  const checkForUpdates = installUpdates(window, url);
+  installApplicationMenu(window, url, isDevelopment, checkForUpdates);
   await window.loadURL(url);
   if (devPort) {
     process.send?.('ready');

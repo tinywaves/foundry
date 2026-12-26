@@ -8,6 +8,7 @@ import { useSidebar } from '#hooks/use-sidebar';
 import { useSettings } from '#app/data/settings';
 import { panelPath } from '../../../features/settings/panels';
 import { MainMenu } from './main-menu';
+import { UpdateButton } from './update-button';
 import { SettingsButton } from './settings-button';
 import { minimumSidebarWidth, SidebarRail } from './sidebar-rail';
 
@@ -87,6 +88,7 @@ export function Navigation() {
               draggable={false}
               className="mr-auto ml-1 size-6 rounded-md select-none"
             />
+            <UpdateButton />
             <SettingsButton onClick={openSettings} />
             <SidebarTrigger
               aria-controls="app-sidebar"

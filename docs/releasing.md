@@ -34,6 +34,37 @@ public. Stable releases update npm latest and GitHub Latest. Versions ending
 in `-alpha.N`, `-beta.N`, or `-rc.N` use the matching npm channel and GitHub
 pre-release status. Start N at 1.
 
+## macOS updates
+
+To enable one-click updates, generate a dedicated Ed25519 key pair once with
+[Sparkle](https://sparkle-project.org/documentation/). Use
+`bin/generate_keys --account foundry` from the Sparkle distribution on a
+trusted Mac. Back up the private key securely. Configure GitHub Actions with
+these values before building the first release that supports updates.
+
+| GitHub Actions setting | Value |
+| --- | --- |
+| Repository variable `FOUNDRY_SPARKLE_PUBLIC_KEY` | Base64 public key from `bin/generate_keys --account foundry -p` |
+| Repository secret `FOUNDRY_SPARKLE_PRIVATE_KEY` | Contents of a private export from `bin/generate_keys --account foundry -x <private-file>` |
+
+Keep the private export outside the checkout. Reuse the same key for both
+architectures and future releases. With the public key set, `pnpm pack:desktop`
+verifies the pinned Sparkle archive, builds the [native helper](../apps/desktop/native/updater.m)
+and embeds the framework and public key before ad hoc signing. CI provides
+the private key only to `node scripts/sign-desktop.ts`, which signs the final
+DMG and checks its signature against the public key. Publish each DMG with
+its matching `.dmg.sig` and the release checksums. A missing private key or
+mismatched key pair fails the signing step.
+
+Install the first Sparkle-enabled build manually. Builds made without the
+public key keep manual installation. Sparkle-enabled builds only offer
+updates with a matching signature asset. The [desktop updater](../apps/desktop/src/updates/sparkle.ts)
+serves the selected file and a single-entry appcast over a temporary loopback
+connection after download. Sparkle verifies the signature before extraction.
+The macOS build number uses `12.0.0b2` for `12.0.0-beta.2` so successive
+betas compare correctly. Release tags and display versions stay unchanged.
+The [first launch instructions](../README.md#desktop-code-signing) still apply.
+
 ## Inspect or recover
 
 - `pnpm build:npm` prepares `dist/npm`. `pnpm pack:desktop` builds installers

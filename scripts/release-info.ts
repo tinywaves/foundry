@@ -19,3 +19,9 @@ export function isNewerVersion(next: string, current: string) {
     ? Boolean(previous) && (!pre || pre.localeCompare(previous, 'en', { numeric: true }) > 0)
     : order > 0;
 }
+
+// Sparkle stops comparing versions at the first dash. Keep beta builds
+// ordered before the corresponding stable build, e.g. 12.0.0b2 < 12.0.0.
+export function macBuildVersion(version: string) {
+  return version.replace('-beta.', 'b');
+}

@@ -7,6 +7,16 @@ export const zhHans: Messages = {
     close: '关闭',
     retry: '重试',
   },
+  updates: {
+    title: '软件更新',
+    beta: '检查 Beta 版本',
+    betaDescription: '检查更新时同时包含正式版和 Beta 版。',
+    notes: '更新内容',
+    install: '更新至 v{{version}} 并重启',
+    updating: '正在更新 Foundry',
+    download: '下载 v{{version}} 并在文件夹中显示',
+    cancel: '取消',
+  },
   settings: {
     title: settingsTitles['zh-Hans'],
     workspace: '工作区',

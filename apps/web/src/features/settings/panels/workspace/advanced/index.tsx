@@ -6,6 +6,7 @@ import { Switch } from '#components/ui/switch';
 import { SettingsCard } from '../../../shared/settings-card';
 import { SettingsRow } from '../../../shared/settings-row';
 import { useSaveSetting } from '../../../shared/use-save-setting';
+import { SoftwareUpdate } from './software-update';
 
 export function AdvancedPanel() {
   const { t } = useTranslation();
@@ -25,22 +26,28 @@ export function AdvancedPanel() {
     );
   }
   return (
-    <SettingsCard title="settings.advanced.network">
-      <SettingsRow
-        title="settings.advanced.proxy.label"
-        description="settings.advanced.proxy.description"
-        control={(
-          <Switch
-            aria-label={t('settings.advanced.proxy.label')}
-            checked={query.data[systemProxy] === 'on'}
-            disabled={save.isPending}
-            onCheckedChange={(checked) => save.mutate({ key: systemProxy, value: checked ? 'on' : 'off' })}
-          />
-        )}
-        detail={save.isError && query.data[inAppEnabled] === 'off' && (
-          <p role="alert" className="text-destructive">{t('settings.saveError')}</p>
-        )}
-      />
-    </SettingsCard>
+    <div className="flex flex-col gap-5">
+      <SoftwareUpdate />
+      <SettingsCard title="settings.advanced.network">
+        <SettingsRow
+          title="settings.advanced.proxy.label"
+          description="settings.advanced.proxy.description"
+          control={(
+            <Switch
+              aria-label={t('settings.advanced.proxy.label')}
+              checked={query.data[systemProxy] === 'on'}
+              disabled={save.isPending}
+              onCheckedChange={(checked) => save.mutate({
+                key: systemProxy,
+                value: checked ? 'on' : 'off',
+              })}
+            />
+          )}
+          detail={save.isError && query.data[inAppEnabled] === 'off' && (
+            <p role="alert" className="text-destructive">{t('settings.saveError')}</p>
+          )}
+        />
+      </SettingsCard>
+    </div>
   );
 }

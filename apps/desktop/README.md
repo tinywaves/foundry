@@ -48,6 +48,40 @@ On macOS, choose **Foundry → About Foundry** to see the project version,
 license and copyright. Local builds show the same Foundry version as the
 installer, even when launched with the development copy of Electron.
 
+## Software updates
+
+Choose **Foundry → Check for Updates…** on macOS or **Help → Check for Updates…**
+on Windows and Linux to check once without leaving the current page.
+Foundry also checks at startup, every hour and on resume if an hour has
+passed. Checks run silently and never start a download. If a check fails,
+any previously found update stays available.
+
+In **Settings → Advanced → Software Update**, **Include beta versions**
+defaults to on for beta builds and off for stable builds. Turning it off
+keeps the current installation until a newer stable release is available.
+Changing the switch or the [CLI setting](../cli/README.md#beta-updates)
+triggers a new check in the running app.
+
+When an update is available, a download icon appears to the left of Settings.
+Hover over the icon or focus it with the keyboard to reveal the **What’s new**
+link for that version. Opening the link leaves the app unchanged.
+
+Save your work before selecting the icon. Foundry downloads the matching
+installer from [GitHub Releases](https://github.com/tinywaves/foundry/releases)
+and verifies its size and SHA-256 checksum. A ring shows download progress.
+Hover over or focus the ring to cancel.
+
+On macOS, [Sparkle-enabled builds](../../docs/releasing.md#macos-updates)
+also verify the Ed25519 signature, install the update and restart automatically.
+You can cancel until Foundry starts quitting. Other builds reveal the verified
+installer in the file manager for manual installation.
+See the [code signing notes](../../README.md#desktop-code-signing).
+
+Cancellation or failure restores the icon. Each attempt waits for the
+previous attempt to finish cleaning up and downloads a fresh installer.
+The updater records errors in `logs/updater-YYYY-MM-DD.log` in the Foundry
+home without showing an alert.
+
 ## Settings
 
 On macOS, choose **Foundry → Settings…** or press **Command+,** to open

@@ -6,6 +6,16 @@ export const en = {
     close: 'Close',
     retry: 'Retry',
   },
+  updates: {
+    title: 'Software Update',
+    beta: 'Include beta versions',
+    betaDescription: 'Check for beta releases in addition to stable versions.',
+    notes: 'What’s new',
+    install: 'Update to v{{version}} and restart',
+    updating: 'Updating Foundry',
+    download: 'Download v{{version}} and show in folder',
+    cancel: 'Cancel',
+  },
   settings: {
     title: settingsTitles.en,
     workspace: 'Workspace',

@@ -7,6 +7,16 @@ export const ko: Messages = {
     close: '닫기',
     retry: '다시 시도',
   },
+  updates: {
+    title: '소프트웨어 업데이트',
+    beta: '베타 버전 포함',
+    betaDescription: '안정 버전과 함께 베타 버전도 확인합니다.',
+    notes: '변경 사항',
+    install: 'v{{version}} 버전으로 업데이트 후 재시작',
+    updating: 'Foundry 업데이트 중',
+    download: 'v{{version}} 다운로드 후 폴더에 표시',
+    cancel: '취소',
+  },
   settings: {
     title: settingsTitles.ko,
     workspace: '워크스페이스',

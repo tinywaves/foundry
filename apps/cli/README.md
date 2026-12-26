@@ -97,6 +97,18 @@ pnpm dev:cli settings set workspace.language-region.region.time-format 'DD/MM/YY
 pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
 ```
 
+## Beta updates
+
+**Include beta versions** controls [Desktop updates](../desktop/README.md#software-updates).
+Reset restores the build default, on for beta builds and off for stable builds.
+This preference does not change the installed npm package.
+
+```sh
+pnpm dev:cli settings set workspace.advanced.software-update.include-beta on --json
+pnpm dev:cli settings get workspace.advanced.software-update.include-beta --json
+pnpm dev:cli settings reset workspace.advanced.software-update.include-beta --json
+```
+
 ## System proxy
 
 Enable the [system proxy](../../packages/core/README.md#system-proxy) for Foundry's

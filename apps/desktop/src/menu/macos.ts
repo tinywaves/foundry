@@ -2,12 +2,8 @@ import { Menu } from 'electron';
 import type { BrowserWindow, WebFrameMain } from 'electron';
 import { settingsTitles } from '../../../settings-titles';
 import { hideDeveloperTools } from './dev-tools';
-import { menuLabels } from './labels';
+import { isMenuLocale, menuLabels } from './labels';
 import type { MenuLocale } from './labels';
-
-function isMenuLocale(value: unknown): value is MenuLocale {
-  return typeof value === 'string' && Object.hasOwn(menuLabels, value);
-}
 
 function menuKey(item: Electron.MenuItem) {
   if (item.role) {
@@ -34,13 +30,22 @@ function localizeMenu(menu: Electron.Menu, labels: Record<string, string>) {
   }
 }
 
-function buildMacMenu(window: BrowserWindow, isShortcutEnabled: boolean, locale: MenuLocale) {
+function buildMacMenu(
+  window: BrowserWindow,
+  isShortcutEnabled: boolean,
+  locale: MenuLocale,
+  checkForUpdates: () => void,
+) {
   const labels = menuLabels[locale];
   const menu = Menu.buildFromTemplate([
     {
       role: 'appMenu',
       submenu: [
         { role: 'about' },
+        {
+          label: labels.checkForUpdates,
+          click: checkForUpdates,
+        },
         { type: 'separator' },
         {
           label: `${settingsTitles[locale]}…`,
@@ -69,14 +74,19 @@ function buildMacMenu(window: BrowserWindow, isShortcutEnabled: boolean, locale:
   return menu;
 }
 
-export function installMacMenu(window: BrowserWindow, origin: string, isDevelopment: boolean) {
+export function installMacMenu(
+  window: BrowserWindow,
+  origin: string,
+  isDevelopment: boolean,
+  checkForUpdates: () => void,
+) {
   let isShortcutEnabled = true;
   let locale: MenuLocale = 'en';
   function isMainFrame(frame: WebFrameMain | null) {
     return frame === window.webContents.mainFrame && frame.origin === origin;
   }
   function applyMenu() {
-    const menu = buildMacMenu(window, isShortcutEnabled, locale);
+    const menu = buildMacMenu(window, isShortcutEnabled, locale, checkForUpdates);
     if (!isDevelopment) {
       hideDeveloperTools(menu);
     }
@@ -91,7 +101,11 @@ export function installMacMenu(window: BrowserWindow, origin: string, isDevelopm
     applyMenu();
   });
   window.webContents.ipc.on('foundry:settings-shortcut', ({ senderFrame }, isEnabled: unknown) => {
-    if (isEnabled === isShortcutEnabled || typeof isEnabled !== 'boolean' || !isMainFrame(senderFrame)) {
+    if (
+      isEnabled === isShortcutEnabled
+      || typeof isEnabled !== 'boolean'
+      || !isMainFrame(senderFrame)
+    ) {
       return;
     }
     // macOS reads accelerators when Electron installs the menu.

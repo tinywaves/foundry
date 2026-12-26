@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { version } from '../../../package.json';
 import { providerId } from './providers';
 
 export const settingsPath = '/api/v1/settings';
@@ -16,6 +17,7 @@ export const toggleSidebarShortcut = 'workspace.keyboard-shortcuts.default.toggl
 export const language = 'workspace.language-region.language.language';
 export const timeZone = 'workspace.language-region.region.time-zone';
 export const timeFormat = 'workspace.language-region.region.time-format';
+export const betaUpdates = 'workspace.advanced.software-update.include-beta';
 export const systemProxy = 'workspace.advanced.network.use-system-proxy';
 export const sitesModel = 'features.library.sites.model';
 export const settingKey = z.enum([
@@ -33,6 +35,7 @@ export const settingKey = z.enum([
   language,
   timeZone,
   timeFormat,
+  betaUpdates,
   systemProxy,
   sitesModel,
 ]);
@@ -103,6 +106,7 @@ export const definitions = {
     ],
     defaultValue: 'YYYY-MM-DD HH:mm:ss',
   },
+  [betaUpdates]: version.includes('-beta.') ? enabled : disabled,
   [systemProxy]: disabled,
   [sitesModel]: modelSetting,
 } as const satisfies Record<SettingKey, { defaultValue: string } & (

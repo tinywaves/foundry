@@ -7,6 +7,16 @@ export const zhHant: Messages = {
     close: '關閉',
     retry: '重試',
   },
+  updates: {
+    title: '軟體更新',
+    beta: '檢查 Beta 版本',
+    betaDescription: '檢查更新時同時包含正式版和 Beta 版。',
+    notes: '更新內容',
+    install: '更新至 v{{version}} 並重新啟動',
+    updating: '正在更新 Foundry',
+    download: '下載 v{{version}} 並在資料夾中顯示',
+    cancel: '取消',
+  },
   settings: {
     title: settingsTitles['zh-Hant'],
     workspace: '工作區',

@@ -5,7 +5,13 @@ import process from 'node:process';
 import { createRequire } from 'node:module';
 import { build } from 'electron-builder';
 import { pkg, root, stageDistribution } from './distribution';
+import { macBuildVersion } from './release-info';
+import { bundleSparkle } from './sparkle';
 
+const publicKey = process.platform === 'darwin' && process.env.FOUNDRY_SPARKLE_PUBLIC_KEY;
+if (publicKey && !(/^[A-Z0-9+/]{43}=$/i).test(publicKey)) {
+  throw new Error('Invalid Sparkle public key');
+}
 const { output, dependencies } = stageDistribution('desktop');
 const requireDesktop = createRequire(path.join(root, 'apps/desktop/package.json'));
 const electronVersion = requireDesktop('electron/package.json').version;
@@ -43,12 +49,24 @@ await build({
       identity: '-',
       icon: path.join(root, 'apps/desktop/assets/foundry.icns'),
       target: 'dmg',
+      ...(publicKey && {
+        bundleVersion: macBuildVersion(pkg.version),
+        extendInfo: {
+          SUPublicEDKey: publicKey,
+          SUEnableAutomaticChecks: false,
+          SUVerifyUpdateBeforeExtraction: true,
+          SUAllowsKeyRotationBeforeExtraction: false,
+        },
+      }),
       category: 'public.app-category.developer-tools',
     },
     win: { target: 'nsis' },
     linux: { target: ['AppImage', 'deb'], category: 'Development' },
     afterPack({ appOutDir, packager }) {
       const name = packager.appInfo.productFilename;
+      if (publicKey) {
+        bundleSparkle(path.join(appOutDir, `${name}.app/Contents`));
+      }
       const executable = process.platform === 'darwin'
         ? path.join(appOutDir, `${name}.app/Contents/MacOS`, name)
         : path.join(appOutDir, process.platform === 'win32' ? `${name}.exe` : manifest.name);

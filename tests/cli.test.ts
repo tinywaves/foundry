@@ -9,6 +9,8 @@ import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 import type { TestContext } from 'vitest';
 import {
+  betaUpdates,
+  definitions,
   inAppDuration,
   inAppPosition,
   interfaceFont,
@@ -66,6 +68,7 @@ it('discovers supported commands offline and rejects removed commands', async (c
   expect(timeZone).toBe('workspace.language-region.region.time-zone');
   expect(timeFormat).toBe('workspace.language-region.region.time-format');
   expect(systemProxy).toBe('workspace.advanced.network.use-system-proxy');
+  expect(betaUpdates).toBe('workspace.advanced.software-update.include-beta');
   for (const { key, choices, defaultValue } of [
     {
       key: inAppPosition,
@@ -73,6 +76,7 @@ it('discovers supported commands offline and rejects removed commands', async (c
       defaultValue: 'top-center',
     },
     { key: systemProxy, choices: ['on', 'off'], defaultValue: 'off' },
+    { key: betaUpdates, choices: ['on', 'off'], defaultValue: pkg.version.includes('-beta.') ? 'on' : 'off' },
     { key: language, choices: ['system', 'zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'], defaultValue: 'system' },
     {
       key: timeZone,
@@ -230,15 +234,17 @@ it('persists and resets the notification duration', async (context) => {
   expect(await cli('settings', 'reset', inAppDuration, '--json')).toMatchObject({ data: { value: '3', updatedAt: null } });
 }, cliTimeout);
 
-it('validates, persists and resets the system proxy switch', async (context) => {
+it.for([systemProxy, betaUpdates] as const)('validates, persists and resets %s', { timeout: cliTimeout }, async (key, context) => {
   const { cli } = await openCli(context);
-  await expect(cli('settings', 'set', systemProxy, 'true', '--json'))
+  const fallback = definitions[key].defaultValue;
+  const value = fallback === 'on' ? 'off' : 'on';
+  await expect(cli('settings', 'set', key, 'true', '--json'))
     .rejects
     .toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
-  await cli('settings', 'set', systemProxy, 'on', '--json');
-  expect(await cli('settings', 'get', systemProxy, '--json')).toMatchObject({ data: { value: 'on' } });
-  expect(await cli('settings', 'reset', systemProxy, '--json')).toMatchObject({ data: { value: 'off', updatedAt: null } });
-}, cliTimeout);
+  await cli('settings', 'set', key, value, '--json');
+  expect(await cli('settings', 'get', key, '--json')).toMatchObject({ data: { value } });
+  expect(await cli('settings', 'reset', key, '--json')).toMatchObject({ data: { value: fallback, updatedAt: null } });
+});
 
 it('validates, persists and resets the interface language', async (context) => {
   const { cli } = await openCli(context);

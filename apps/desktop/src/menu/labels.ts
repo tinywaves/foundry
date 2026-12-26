@@ -4,6 +4,7 @@ export type MenuLocale = keyof typeof settingsTitles;
 
 const en = {
   about: 'About Foundry',
+  checkForUpdates: 'Check for Updates…',
   services: 'Services',
   hide: 'Hide Foundry',
   hideothers: 'Hide Others',
@@ -46,6 +47,7 @@ export const menuLabels = {
   'en': en,
   'zh-Hans': {
     about: '关于 Foundry',
+    checkForUpdates: '检查更新…',
     services: '服务',
     hide: '隐藏 Foundry',
     hideothers: '隐藏其他',
@@ -85,6 +87,7 @@ export const menuLabels = {
   },
   'zh-Hant': {
     about: '關於 Foundry',
+    checkForUpdates: '檢查更新…',
     services: '服務',
     hide: '隱藏 Foundry',
     hideothers: '隱藏其他',
@@ -124,6 +127,7 @@ export const menuLabels = {
   },
   'ja': {
     about: 'Foundry について',
+    checkForUpdates: 'アップデートを確認…',
     services: 'サービス',
     hide: 'Foundry を非表示',
     hideothers: 'ほかを非表示',
@@ -163,6 +167,7 @@ export const menuLabels = {
   },
   'ko': {
     about: 'Foundry에 관하여',
+    checkForUpdates: '업데이트 확인…',
     services: '서비스',
     hide: 'Foundry 가리기',
     hideothers: '기타 가리기',
@@ -201,3 +206,7 @@ export const menuLabels = {
     front: '모두 앞으로 가져오기',
   },
 } satisfies Record<MenuLocale, typeof en>;
+
+export function isMenuLocale(value: unknown): value is MenuLocale {
+  return typeof value === 'string' && Object.hasOwn(menuLabels, value);
+}

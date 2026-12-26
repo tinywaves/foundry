@@ -7,6 +7,16 @@ export const ja: Messages = {
     close: '閉じる',
     retry: '再試行',
   },
+  updates: {
+    title: 'ソフトウェアアップデート',
+    beta: 'ベータ版を含める',
+    betaDescription: '安定版に加えてベータ版も確認します。',
+    notes: '変更内容',
+    install: 'v{{version}} に更新して再起動',
+    updating: 'Foundry を更新中',
+    download: 'v{{version}} をダウンロードしてフォルダで表示',
+    cancel: 'キャンセル',
+  },
   settings: {
     title: settingsTitles.ja,
     workspace: 'ワークスペース',

@@ -123,9 +123,12 @@ milliseconds regardless of the display format.
 
 | Key | Choices | Default |
 | --- | --- | --- |
+| `workspace.advanced.software-update.include-beta` | `on`, `off` | `on` for beta builds, otherwise `off` |
 | `workspace.advanced.network.use-system-proxy` | `on`, `off` | `off` |
 
-Only the switch is stored. Foundry reads the [proxy settings](../core/README.md#system-proxy)
+The beta setting includes newer beta releases alongside stable releases in Desktop.
+Download progress stays in the desktop process. For the proxy, only the switch
+is stored. Foundry reads the [proxy settings](../core/README.md#system-proxy)
 from the server host for outbound HTTP and HTTPS requests.
 
 ## Schemas

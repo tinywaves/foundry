@@ -271,7 +271,15 @@ in the selected zone.
 ## Advanced
 
 Open [Advanced](http://127.0.0.1:5173/settings/workspace/advanced) under
-**Workspace**. In **Network**, turn on **Use system proxy** to apply the
+**Workspace**. Desktop shows [Software Update](../desktop/README.md#software-updates)
+above Network. Its only setting, **Include beta versions**, controls manual
+and automatic checks. To check immediately, use **Check for Updates…** in
+the desktop menu. To download an available update, use the icon next to Settings.
+If saving this switch fails, it keeps its previous value and reports the
+error through in-app notifications when enabled.
+Browser windows do not display desktop update controls or download installers.
+
+In **Network**, turn on **Use system proxy** to apply the
 [server host's proxy settings](../../packages/core/README.md#system-proxy)
 to Foundry's outbound HTTP and HTTPS requests. The switch defaults to off. Changing it in Web,
 Desktop or the CLI refreshes open model lists and draft previews.

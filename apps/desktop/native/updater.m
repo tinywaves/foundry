@@ -1,5 +1,6 @@
 #import <AppKit/AppKit.h>
 #import <Sparkle/Sparkle.h>
+#import "../../../packages/logging/native/updater-log.h"
 
 // Electron handles consent, download progress and cancellation. This process
 // stays alive while Sparkle quits Foundry and replaces the application.
@@ -24,7 +25,7 @@
     if (![item.versionString isEqualToString:self.version] ||
         ![item.fileURL.absoluteString isEqualToString:expected.absoluteString] ||
         ![item.installationType isEqualToString:@"application"]) {
-        NSLog(@"Unexpected update target");
+        FoundryUpdateLog(@"update.target.invalid", @"error", @{});
         reply(SPUUserUpdateChoiceSkip);
         return;
     }
@@ -32,17 +33,17 @@
 }
 
 - (void)showUpdateNotFoundWithError:(NSError *)error acknowledgement:(void (^)(void))acknowledge {
-    NSLog(@"No matching update (%ld)", (long)error.code);
+    FoundryUpdateLog(@"update.target.missing", @"warn", @{@"nativeCode": @(error.code)});
     acknowledge();
 }
 
 - (void)showUpdaterError:(NSError *)error acknowledgement:(void (^)(void))acknowledge {
-    NSLog(@"Update failed (%@ %ld) %@", error.domain, (long)error.code, error.localizedDescription);
+    FoundryUpdateLog(@"update.sparkle.failed", @"error", @{@"nativeCode": @(error.code)});
     acknowledge();
 }
 
 - (void)showDownloadDidStartExtractingUpdate {
-    NSLog(@"Verifying signature and extracting update");
+    FoundryUpdateLog(@"update.extracting", @"info", @{});
 }
 
 - (void)showReadyToInstallAndRelaunch:(void (^)(SPUUserUpdateChoice))reply {
@@ -56,24 +57,24 @@
         BOOL approved = !error && [(NSHTTPURLResponse *)response statusCode] == 204;
         dispatch_async(dispatch_get_main_queue(), ^{
             self.requestedRelaunch = approved;
-            NSLog(@"%@", approved ? @"Ready to relaunch" : @"Installation cancelled before relaunch");
+            FoundryUpdateLog(approved ? @"update.relaunch.ready" : @"update.relaunch.cancelled", @"info", @{});
             reply(approved ? SPUUserUpdateChoiceInstall : SPUUserUpdateChoiceSkip);
         });
     }] resume];
 }
 
 - (void)showInstallingUpdateWithApplicationTerminated:(BOOL)terminated retryTerminatingApplication:(void (^)(void))retry {
-    NSLog(@"Installing update, application terminated = %d", terminated);
+    FoundryUpdateLog(@"update.replacing", @"info", @{@"terminated": @(terminated)});
 }
 
 - (void)showUpdateInstalledAndRelaunched:(BOOL)relaunched acknowledgement:(void (^)(void))acknowledge {
-    NSLog(@"Update installed, relaunched = %d", relaunched);
+    FoundryUpdateLog(@"update.installed", relaunched ? @"info" : @"error", @{@"relaunched": @(relaunched)});
     acknowledge();
     exit(relaunched ? EXIT_SUCCESS : EXIT_FAILURE);
 }
 
 - (void)updater:(SPUUpdater *)updater didFinishUpdateCycleForUpdateCheck:(SPUUpdateCheck)check error:(NSError *)error {
-    NSLog(@"Update cycle ended (%ld)", (long)error.code);
+    FoundryUpdateLog(@"update.ended", error ? @"error" : @"info", @{@"nativeCode": @(error.code)});
     // Final replacement may fail after Foundry has already quit. Reopen
     // the original app when Sparkle has left it in place.
     if (error && self.requestedRelaunch) {
@@ -86,7 +87,7 @@
         [NSWorkspace.sharedWorkspace openApplicationAtURL:app.bundleURL
                                            configuration:NSWorkspaceOpenConfiguration.configuration
                                        completionHandler:^(NSRunningApplication *application, NSError *launchError) {
-            NSLog(@"Reopening Foundry after failed installation (%ld)", (long)launchError.code);
+            FoundryUpdateLog(@"update.recovery", launchError ? @"error" : @"info", @{@"nativeCode": @(launchError.code)});
             exit(EXIT_FAILURE);
         }];
         return;
@@ -108,7 +109,7 @@
 
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
-        if (argc != 3) return EXIT_FAILURE;
+        if (argc != 6) return EXIT_FAILURE;
         NSURL *feed = [NSURL URLWithString:@(argv[1])];
         if (![feed.scheme isEqualToString:@"http"] || ![feed.host isEqualToString:@"127.0.0.1"]) return EXIT_FAILURE;
         NSString *helpers = @(argv[0]).stringByStandardizingPath.stringByDeletingLastPathComponent;
@@ -120,7 +121,7 @@ int main(int argc, const char *argv[]) {
         SPUUpdater *updater = [[SPUUpdater alloc] initWithHostBundle:app applicationBundle:app userDriver:driver delegate:driver];
         NSError *error = nil;
         if (![updater startUpdater:&error]) {
-            NSLog(@"Could not start Sparkle (%ld) %@", (long)error.code, error.localizedDescription);
+            FoundryUpdateLog(@"update.sparkle.start.failed", @"error", @{@"nativeCode": @(error.code)});
             return EXIT_FAILURE;
         }
         [updater checkForUpdates];

@@ -5,11 +5,12 @@
   "dependencies": {
     "@foundry/contracts": "workspace:*",
     "@foundry/core": "workspace:*",
+    "@foundry/logging": "workspace:*",
     "@foundry/runtime": "workspace:*",
     "@hono/node-server": "2.1.11",
     "better-sqlite3": "catalog:database",
     "hono": "5.0.2",
-    "pino": "10.4.0",
+    "pino": "catalog:logging",
     "undici": "catalog:network"
   },
   "scripts": {

@@ -4,7 +4,7 @@ import { ServiceError } from '../../infra/service-error';
 import { credentialStore } from './credentials';
 import { validateIcon } from './icon';
 import { availableModels } from './models';
-import type { ModelLogger } from './models';
+import type { Log } from '@foundry/logging';
 import type { createProvidersRepository, ProviderRow } from './repository';
 
 function describe(row: ProviderRow): Provider {
@@ -38,10 +38,11 @@ export function createProvidersService(
   publish: (event: ServerEvent) => void,
   getReferencedProviderId: () => string | undefined,
   isProxyEnabled: () => boolean,
-  logger?: ModelLogger,
+  log?: Log,
 ) {
-  const vault = credentialStore(keyFile);
+  const vault = credentialStore(keyFile, log);
   function find(id: string) {
+    log?.('providers.read', { providerId: id });
     return requireProvider(repository.get(id));
   }
   function requireUnused(id: string) {
@@ -73,6 +74,7 @@ export function createProvidersService(
     const row = previous
       ? repository.update(id, fields)
       : repository.insert({ ...fields, id });
+    log?.('providers.changed', { providerId: id, action: previous ? 'update' : 'create' });
     publish({ type: 'providers.changed', id });
     return describe(row);
   }
@@ -80,7 +82,7 @@ export function createProvidersService(
   let recent: { id: string; updatedAt: number; expiresAt: number; shouldUseProxy: boolean; ids: Set<string> } | undefined;
   async function discover(row: ProviderRow) {
     const shouldUseProxy = isProxyEnabled();
-    const result = await availableModels(row, vault.read(row), { shouldUseProxy, logger });
+    const result = await availableModels(row, vault.read(row), { shouldUseProxy, log });
     recent = {
       id: row.id,
       shouldUseProxy,
@@ -100,8 +102,10 @@ export function createProvidersService(
     }
     if (recent?.id === id && recent.updatedAt === row.updatedAt && recent.expiresAt > Date.now()
       && recent.shouldUseProxy === isProxyEnabled() && recent.ids.has(modelId)) {
+      log?.('models.cache.hit', { providerId: id });
       return true;
     }
+    log?.('models.cache.miss', { providerId: id });
     const { models } = await discover(row);
     const current = repository.get(id);
     return Boolean(current?.enabled && current.updatedAt === row.updatedAt
@@ -123,16 +127,19 @@ export function createProvidersService(
         requireUnused(id);
       }
       if (repository.setEnabled(id, isEnabled)) {
+        log?.('providers.changed', { providerId: id, action: 'toggle' });
         publish({ type: 'providers.changed', id });
       } else {
         // A skipped write is a no-op only if the provider still exists.
         find(id);
+        log?.('providers.unchanged', { providerId: id, action: 'toggle' });
       }
       return { id, enabled: isEnabled };
     },
     delete(id: string) {
       requireUnused(id);
       const removed = requireProvider(repository.remove(id));
+      log?.('providers.changed', { providerId: id, action: 'delete' });
       publish({ type: 'providers.changed', id });
       return removed;
     },
@@ -140,7 +147,7 @@ export function createProvidersService(
       const previous = input.providerId ? find(input.providerId) : undefined;
       const apiKey = resolveKey(input, previous);
       const source = { id: input.providerId, protocol: input.protocol, baseUrl: input.baseUrl, models: [] };
-      return availableModels(source, apiKey, { shouldUseProxy: isProxyEnabled(), logger, signal });
+      return availableModels(source, apiKey, { shouldUseProxy: isProxyEnabled(), log, signal });
     },
     models(id: string) {
       const row = find(id);

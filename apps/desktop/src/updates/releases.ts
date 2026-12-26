@@ -1,3 +1,4 @@
+import type { Log } from '@foundry/logging';
 import { isNewerVersion } from '../../../../scripts/release-info';
 import type { Installer } from '../../../desktop-updates';
 
@@ -45,14 +46,14 @@ async function publicRelease(
   const html = await latest.text();
   const tag = (/<meta property="og:url" content="(?:https:\/\/github\.com)?\/tinywaves\/foundry\/releases\/tag\/([^"]+)"/).exec(html)?.[1];
   if (!tag || !latest.ok || !tagPattern.test(tag) || tag.includes('-')) {
-    throw new Error('Invalid stable release');
+    throw Object.assign(new Error('Invalid stable release'), { code: 'INVALID_RELEASE' });
   }
   let version = tag.slice(1);
   if (shouldIncludeBeta) {
     const feed = await request(`${releasesURL}.atom`, signal);
     const text = await feed.text();
     if (!feed.ok || !text.includes('<entry>')) {
-      throw new Error('Invalid release feed');
+      throw Object.assign(new Error('Invalid release feed'), { code: 'INVALID_RELEASE' });
     }
     for (const [, candidate] of text.matchAll(/<id>tag:github.com,2008:Repository\/\d+\/(v[^<]+)<\/id>/g)) {
       if (tagPattern.test(candidate) && isNewerVersion(candidate.slice(1), version)) {
@@ -67,13 +68,13 @@ async function publicRelease(
   if (requiresSignature) {
     const signature = await request(`${url}.sig`, signal, 'HEAD');
     if (!signature.ok) {
-      throw new Error('Missing Sparkle signature');
+      throw Object.assign(new Error('Missing Sparkle signature'), { code: 'MISSING_SIGNATURE' });
     }
   }
   const asset = await request(url, signal, 'HEAD');
   const size = Number(asset.headers.get('content-length'));
   if (!asset.ok || !Number.isSafeInteger(size) || size <= 0) {
-    throw new Error('Missing release installer');
+    throw Object.assign(new Error('Missing release installer'), { code: 'INVALID_RELEASE' });
   }
   return { version, size };
 }
@@ -85,17 +86,19 @@ export async function findUpdate(
   suffix: string,
   shouldIncludeBeta: boolean,
   requiresSignature = false,
+  log?: Log,
 ): Promise<Installer | undefined> {
   if (!suffix) {
     throw new Error('Unsupported desktop platform');
   }
   const response = await request(shouldIncludeBeta ? `${api}?per_page=100` : `${api}/latest`, signal);
   if (response.status === 403 || response.status === 429) {
+    log?.('update.fallback', { status: response.status });
     await response.body?.cancel();
     return publicRelease(request, signal, current, suffix, shouldIncludeBeta, requiresSignature);
   }
   if (!response.ok) {
-    throw new Error('Could not check for updates');
+    throw Object.assign(new Error('Could not check for updates'), { code: 'CHECK_FAILED' });
   }
   const data = await response.json();
   const releases: Release[] = shouldIncludeBeta ? data : [data];

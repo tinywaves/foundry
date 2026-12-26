@@ -11,7 +11,9 @@
     "electron": "^45.7.0"
   },
   "dependencies": {
-    "@foundry/runtime": "workspace:*"
+    "@foundry/logging": "workspace:*",
+    "@foundry/runtime": "workspace:*",
+    "pino": "catalog:logging"
   },
   "description": "Foundry Electron desktop application"
 }

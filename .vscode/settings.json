@@ -9,11 +9,13 @@
     "favicons",
     "llms",
     "nsis",
+    "pino",
     "prek",
     "shiki",
     "toggledevtools",
     "tsdown",
     "unbuilt",
+    "undici",
     "unstub",
     "vitest"
   ],

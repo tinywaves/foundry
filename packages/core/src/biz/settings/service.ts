@@ -7,6 +7,8 @@ import {
   settingResponse,
 } from '@foundry/contracts';
 import type { SettingKey, SettingChange, SettingsEvent } from '@foundry/contracts';
+import type { Log } from '@foundry/logging';
+import { elapsed } from '@foundry/logging';
 import { listFonts } from '../../infra/fonts';
 import type { createSettingsRepository } from './repository';
 
@@ -14,8 +16,10 @@ export function createSettingsService(
   repository: ReturnType<typeof createSettingsRepository>,
   publish: (event: SettingsEvent) => void,
   hasModel: (providerId: string, modelId: string) => Promise<boolean>,
+  log?: Log,
 ) {
   function get(key: SettingKey) {
+    log?.('settings.read', { key });
     const saved = repository.get(key);
     if (key === interfaceFont && (saved?.value === 'serif' || saved?.value === 'mono')) {
       return settingResponse.parse({ key, value: definitions[key].defaultValue, updatedAt: null });
@@ -26,12 +30,19 @@ export function createSettingsService(
       updatedAt: saved?.updatedAt ?? null,
     });
   }
+  async function fonts() {
+    const started = performance.now();
+    const result = await listFonts();
+    log?.('fonts.listed', { durationMs: elapsed(started), count: result.length });
+    return result;
+  }
   return {
     get,
-    fonts: listFonts,
+    fonts,
     list: () => settingKey.options.map((key) => get(key)),
     async set(input: SettingChange) {
       const change = settingChange.parse(input);
+      log?.('settings.validating', { key: change.key });
       const definition = definitions[change.key];
       if ('source' in definition && change.value !== definition.defaultValue) {
         if (definition.source === 'provider-models') {
@@ -40,22 +51,28 @@ export function createSettingsService(
             return null;
           }
         } else {
-          const families = await listFonts();
+          const families = await fonts();
           if (!families.includes(change.value)) {
             return null;
           }
         }
       }
       const current = repository.get(change.key);
-      if (current?.value !== change.value) {
+      if (current?.value === change.value) {
+        log?.('settings.unchanged', { key: change.key, action: 'set' });
+      } else {
         repository.save(change);
+        log?.('settings.changed', { key: change.key, action: 'set' });
         publish({ type: 'settings.changed', key: change.key });
       }
       return get(change.key);
     },
     reset(key: SettingKey) {
       if (repository.reset(key)) {
+        log?.('settings.changed', { key, action: 'reset' });
         publish({ type: 'settings.changed', key });
+      } else {
+        log?.('settings.unchanged', { key, action: 'reset' });
       }
       return get(key);
     },

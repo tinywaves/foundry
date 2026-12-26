@@ -2,14 +2,13 @@ import path from 'node:path';
 import { definitions, systemProxy } from '@foundry/contracts';
 import { createProvidersRepository } from './biz/providers/repository';
 import { createProvidersService } from './biz/providers/service';
-import type { ModelLogger } from './biz/providers/models';
 import { openDatabase } from './infra/database/connection';
 import type { DatabaseOptions } from './infra/database/connection';
 import { createEvents } from './infra/events';
 import { createSettingsRepository } from './biz/settings/repository';
 import { createSettingsService } from './biz/settings/service';
 
-export async function createCore(options: DatabaseOptions & { logger?: ModelLogger }) {
+export async function createCore(options: DatabaseOptions) {
   const db = await openDatabase(options);
   const events = createEvents();
   const key = path.join(path.dirname(options.database), 'providers.key');
@@ -20,11 +19,11 @@ export async function createCore(options: DatabaseOptions & { logger?: ModelLogg
     events.publish,
     settings.getSitesProviderId,
     () => (settings.get(systemProxy)?.value ?? definitions[systemProxy].defaultValue) === 'on',
-    options.logger,
+    options.log,
   );
   return {
     providers,
-    settings: createSettingsService(settings, events.publish, providers.hasModel),
+    settings: createSettingsService(settings, events.publish, providers.hasModel, options.log),
     subscribe: events.subscribe,
     close: () => db.$client.close(),
   };

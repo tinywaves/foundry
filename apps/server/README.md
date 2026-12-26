@@ -51,6 +51,7 @@ The default base URL is `http://127.0.0.1:11112` in development and
 | PUT | `/api/v1/settings/:key` | Saved setting. Send only `{"value":"dark"}` for the dark theme. |
 | DELETE | `/api/v1/settings/:key` | Default value with `updatedAt: null` |
 | GET | `/api/v1/events` | Server-sent events for committed changes |
+| POST | `/api/v1/diagnostics` | Submit [Web diagnostics](#logs) from the same origin |
 
 Send JSON for provider POST and PUT requests. Web reads provider icons locally
 and includes the encoded image in the provider configuration. Provider writes publish
@@ -65,34 +66,23 @@ read the current value again when they receive the event.
 
 ## Logs
 
-The server appends JSON lines to `logs/server-YYYY-MM-DD.log` under
-`FOUNDRY_HOME`. Both the filename and the ISO 8601 timestamp use UTC.
-The date changes at midnight UTC without a restart. Older files remain on disk.
+Server writes [local application logs](../../packages/logging/README.md)
+alongside the CLI, Desktop and updater. Use the response headers
+`X-Foundry-Trace-Id` and `X-Foundry-Request-Id` to find related records.
+Server accepts a UUID v4 trace ID from a client and generates a fresh ID
+when it is missing or invalid. Each HTTP request gets a distinct request ID.
 
-Set `FOUNDRY_LOG_LEVEL` before launching the server to choose a minimum
-level. The default is `info`.
-
-| Level | Events |
-| --- | --- |
-| `debug` | API request method, route template, status and duration |
-| `info` | Server lifecycle and committed setting or provider changes |
-| `warn` | Remote model discovery fallback |
-| `error` | Failed requests with a 5xx status |
-| `fatal` | Database initialization or server startup failures |
-
-Model discovery warnings include the protocol, upstream host, elapsed
-milliseconds, error code, and the provider ID and upstream HTTP status
-when available. With the system proxy enabled, `viaProxy` reports whether
-the request used a proxy once a route was selected. Proxy configuration
-errors are logged without proxy addresses or credentials.
-Cancelling a preview does not generate a warning.
-Logs exclude request bodies, headers, setting values, remote URL paths,
-response bodies and raw exception messages.
+`POST /api/v1/diagnostics` accepts [Web diagnostics](../../packages/contracts/src/diagnostics.ts)
+from the same origin only. The endpoint accepts up to eight typed events per
+JSON array, 4 KiB per request and 60 requests per 10 seconds across windows.
+It returns 204 on success. Invalid payloads, origins, sizes and rates return
+400, 403, 413 and 429 respectively. Reports never trigger live updates.
+There is no HTTP endpoint for reading logs.
 
 ## Errors
 
 API errors include `error.code` and `error.message`. Check the
-[server log](../../packages/runtime/README.md#local-data) for diagnostics.
+[application log](../../packages/logging/README.md) for diagnostics.
 
 | Status | Code | Cause |
 | --- | --- | --- |

@@ -1,11 +1,12 @@
 import { Hono } from 'hono';
-import { eventsPath, providersPath, serverIdentity, settingsPath } from '@foundry/contracts';
+import { diagnosticsPath, eventsPath, providersPath, serverIdentity, settingsPath } from '@foundry/contracts';
 import type { Core } from '@foundry/core';
-import type { Logger } from 'pino';
+import type { Logger } from '@foundry/logging/node';
 import { ServiceError } from '@foundry/core';
 import { providersRoutes } from './routes/providers';
 import { localRequests } from './middleware/local';
 import { logRequests } from './middleware/log';
+import { diagnosticsRoutes } from './routes/diagnostics';
 import { eventStream } from './routes/events';
 import { settingsRoutes } from './routes/settings';
 
@@ -22,7 +23,10 @@ export function createApp(core: Core, logger?: Logger) {
   app.onError((error, c) => error instanceof ServiceError
     ? c.json({ error: { code: error.code, message: error.message } }, error.status)
     : c.json({ error: { code: 'INTERNAL_ERROR', message: 'Request failed' } }, 500));
-  app.get(eventsPath, (c) => eventStream(c, core));
+  if (logger) {
+    app.route(diagnosticsPath, diagnosticsRoutes(logger));
+  }
+  app.get(eventsPath, (c) => eventStream(c, core, logger));
   app.route(providersPath, providersRoutes(core.providers));
   app.route(settingsPath, settingsRoutes(core.settings));
   app.all('/api/*', (c) => c.json(

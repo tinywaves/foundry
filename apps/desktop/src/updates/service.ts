@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
+import type { Logger } from '@foundry/logging/node';
+import { elapsed } from '@foundry/logging';
 import type { Installer, UpdateState } from '../../../desktop-updates';
 import { downloadInstaller } from './download';
 import { findUpdate } from './releases';
@@ -21,10 +24,12 @@ interface Options {
     signal: AbortSignal,
     canRelaunch: () => Promise<boolean>,
   ) => Promise<void>;
-  log: (event: string, error?: unknown) => void;
+  logger: Logger;
 }
 
 export function createUpdates(options: Options) {
+  const { logger } = options;
+  let activeTrace = logger.current();
   let shouldIncludeBeta: boolean | undefined;
   let shouldUseProxy = false;
   let state: UpdateState = { status: 'idle' };
@@ -35,9 +40,6 @@ export function createUpdates(options: Options) {
   let timer: ReturnType<typeof setInterval> | undefined;
 
   function publish(next: UpdateState) {
-    if (next.status !== state.status) {
-      options.log('version' in next ? `${next.status} ${next.version}` : next.status);
-    }
     state = next;
     options.publish(state);
   }
@@ -48,11 +50,17 @@ export function createUpdates(options: Options) {
       : { status: 'idle' });
   }
 
-  async function check() {
+  function check() {
+    return logger.run({ traceId: randomUUID() }, checkForUpdates);
+  }
+
+  async function checkForUpdates() {
     if (shouldIncludeBeta === undefined || active) {
       return;
     }
-    options.log(`Checking for updates from ${options.current}`);
+    activeTrace = logger.current();
+    const started = performance.now();
+    logger.log('update.checking');
     lastCheck = Date.now();
     clearInterval(timer);
     timer = setInterval(() => void check(), hour);
@@ -66,13 +74,15 @@ export function createUpdates(options: Options) {
         options.suffix,
         shouldIncludeBeta,
         Boolean(options.install),
+        logger.log,
       );
       if (!signal.aborted) {
+        logger.log('update.checked', { durationMs: elapsed(started), targetVersion: update?.version, size: update?.size });
         offer(update);
       }
     } catch (error) {
       if (!signal.aborted) {
-        options.log('Check failed', error);
+        logger.log('update.check.failed', { durationMs: elapsed(started) }, error);
       }
     } finally {
       if (!signal.aborted) {
@@ -81,9 +91,18 @@ export function createUpdates(options: Options) {
     }
   }
 
-  function stop() {
-    active?.abort();
+  function abort() {
+    if (!active) {
+      return;
+    }
+
+    logger.run(activeTrace, () => logger.log('update.cancelled'));
+    active.abort();
     active = undefined;
+  }
+
+  function stop() {
+    abort();
     clearInterval(timer);
   }
 
@@ -123,10 +142,14 @@ export function createUpdates(options: Options) {
     const previous = pending;
     const attempt = Promise.withResolvers<undefined>();
     pending = attempt.promise;
-    active?.abort();
+    abort();
+    activeTrace = logger.current();
+    const started = performance.now();
     active = new AbortController();
     const { signal } = active;
     const target: Installer = { version, size: state.size };
+    const fields = { targetVersion: version, size: target.size };
+    logger.log('update.downloading', fields);
     const progress = (received: number) => {
       if (!signal.aborted) {
         publish({ ...target, status: 'updating', received, canCancel: true });
@@ -147,16 +170,16 @@ export function createUpdates(options: Options) {
         options.suffix,
         target,
         progress,
-        () => options.log(`Checking checksum for ${version}`),
+        () => logger.log('update.verifying', fields),
       );
       signal.throwIfAborted();
       if (!options.install) {
-        options.log(`Revealing verified installer for ${version}`);
         options.reveal(file);
+        logger.log('update.revealed', { ...fields, durationMs: elapsed(started) });
         offer(target);
         return;
       }
-      options.log(`Starting Sparkle for ${version}`);
+      logger.log('update.installing', fields);
       await options.install(file, target, request, signal, async () => {
         // Sparkle has its own verified copy. Stop accepting cancellation
         // only when we authorize the helper to quit and replace the app.
@@ -164,6 +187,7 @@ export function createUpdates(options: Options) {
         if (signal.aborted || active?.signal !== signal) {
           return false;
         }
+        logger.log('update.approved', { ...fields, durationMs: elapsed(started) });
         publish({ ...target, status: 'updating', received: target.size, canCancel: false });
         return true;
       });
@@ -171,10 +195,10 @@ export function createUpdates(options: Options) {
       try {
         await clearStaging();
       } catch (error_) {
-        options.log('Update cleanup failed', error_);
+        logger.log('update.cleanup.failed', fields, error_);
       }
       if (!signal.aborted) {
-        options.log('Update failed', error);
+        logger.log('update.failed', { ...fields, durationMs: elapsed(started) }, error);
         offer(target);
       }
     } finally {
@@ -196,9 +220,7 @@ export function createUpdates(options: Options) {
     if (state.status !== 'updating' || !state.canCancel) {
       return;
     }
-    options.log('Update cancelled');
-    active?.abort();
-    active = undefined;
+    abort();
     offer(state);
   }
 
@@ -208,7 +230,7 @@ export function createUpdates(options: Options) {
     },
     configure,
     check,
-    install,
+    install: (version: string) => logger.run({ traceId: randomUUID() }, () => install(version)),
     cancel,
     resume: () => {
       if (Date.now() - lastCheck >= hour) {

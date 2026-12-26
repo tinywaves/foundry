@@ -3,9 +3,9 @@ import { runCli } from './command';
 
 configureDevelopment();
 await runCli(
-  async (url) => {
+  async (url, logger) => {
     const { startWeb } = await import('../../../scripts/web');
-    return startWeb(url);
+    return startWeb({ api: url, logger });
   },
   new URL('../../server/src/dev.ts', import.meta.url),
 );

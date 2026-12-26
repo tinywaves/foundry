@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@foundry/contracts": "workspace:*",
+    "@foundry/logging": "workspace:*",
     "better-sqlite3": "catalog:database",
     "drizzle-orm": "catalog:database",
     "undici": "catalog:network"

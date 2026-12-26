@@ -101,6 +101,7 @@ the app from opening.
 | [Contracts](packages/contracts/README.md) | Look up setting keys, allowed values, and API schemas. |
 | [Client](packages/client/README.md) | Call the API from TypeScript and subscribe to changes. |
 | [Core](packages/core/README.md) | Trace a write, inspect the SQLite schema, or generate a migration. |
+| [Logging](packages/logging/README.md) | Find local logs and trace requests, model discovery, startup and desktop updates. |
 | [Runtime](packages/runtime/README.md) | Find local files and understand which process owns the server. |
 
 The [architecture guide](docs/architecture.md) explains the module boundaries

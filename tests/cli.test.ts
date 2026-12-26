@@ -23,7 +23,7 @@ import {
   toggleSidebarShortcut,
 } from '../packages/contracts/src';
 import { temporaryDatabase } from './fixture';
-import { serverLogFile } from '../packages/core/src';
+import { logFile } from '../packages/logging/src/node';
 
 const execute = promisify(execFile);
 const cliTimeout = 20_000;
@@ -165,7 +165,7 @@ it('persists and resets the color theme across temporary server processes withou
   await expect(cli('settings', 'set', colorTheme, 'invalid', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_SETTING') });
   expect(await cli('settings', 'reset', colorTheme, '--json')).toMatchObject({ data: { value: 'system', updatedAt: null } });
   expect(readdirSync(options.runtime)).toEqual([]);
-  const logs = readFileSync(serverLogFile(options.logs), 'utf8');
+  const logs = readFileSync(logFile(options.logs), 'utf8');
   expect(logs).toContain('settings.changed');
   expect(logs).not.toContain('dark');
 }, cliTimeout);
@@ -199,7 +199,21 @@ it('includes the saved API key only in provider detail output in both CLI format
     data: { name: 'Gateway', protocol: 'openai-responses', hasApiKey: true, icon },
   });
   expect(edited).not.toHaveProperty('data.apiKey');
-  expect(readFileSync(serverLogFile(options.logs), 'utf8')).not.toContain('sensitive-key');
+  const logs = readFileSync(logFile(options.logs), 'utf8');
+  expect(logs).not.toMatch(/sensitive-key|provider\.json|Gateway|data:image/);
+  const entries = logs.trim().split('\n').map((line) => JSON.parse(line));
+  const edit = entries.find(({ command }) => command === 'providers edit');
+  expect(edit).toMatchObject({ source: 'cli', event: 'cli.started' });
+  const trace = entries.filter(({ traceId }) => traceId === edit.traceId);
+  const requests = trace.filter(({ client, event }) => client === 'cli' && event === 'request.completed');
+  expect(requests.map(({ method }) => method)).toEqual(['GET', 'PUT']);
+  expect(requests[0].requestId).not.toBe(requests[1].requestId);
+  expect(trace).toContainEqual(expect.objectContaining({
+    event: 'providers.changed',
+    providerId: id,
+    requestId: requests[1].requestId,
+  }));
+  expect(trace).toContainEqual(expect.objectContaining({ source: 'server', event: 'server.ready' }));
   await expect(cli('providers', 'get', 'unknown', '--json')).rejects.toMatchObject({
     code: 1,
     stdout: expect.stringContaining('INVALID_PROVIDER_ID'),

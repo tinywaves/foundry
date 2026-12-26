@@ -1,3 +1,4 @@
+import type { Logger } from '@foundry/logging/node';
 import process from 'node:process';
 import { defineCommand, runCommand, runMain } from 'citty';
 import { version } from '../../../package.json';
@@ -7,7 +8,7 @@ import { providers } from './commands/providers';
 import { web } from './commands/web';
 import { settings } from './commands/settings';
 
-export async function runCli(startWeb: (url: string) => Promise<string>, devEntry?: URL) {
+export async function runCli(startWeb: (url: string, logger: Logger) => Promise<string>, devEntry?: URL) {
   const subCommands = {
     web: web(startWeb),
     providers: providers(devEntry),

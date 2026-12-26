@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import type { TestContext } from 'vitest';
+import { createLogger } from '@foundry/logging/node';
 import { macBuildVersion } from '../../../../scripts/release-info';
 import type { UpdateState } from '../../../desktop-updates';
 import { findUpdate, installerSuffix } from './releases';
@@ -75,7 +76,7 @@ async function setup({ onTestFinished }: TestContext, install?: Install) {
   const log = vi.fn();
   const updates = createUpdates({
     install,
-    log,
+    logger: { ...createLogger(directory, 'desktop'), log },
     current,
     directory,
     suffix,
@@ -127,7 +128,7 @@ it('ignores stale beta requests and recovers after a check failure', async (cont
   request.mockReturnValueOnce(stale.promise).mockResolvedValueOnce(new Response(null, { status: 503 }));
   updates.configure(true, false);
   updates.configure(false, false);
-  await vi.waitFor(() => expect(log).toHaveBeenCalledWith('Check failed', expect.any(Error)));
+  await vi.waitFor(() => expect(log).toHaveBeenCalledWith('update.check.failed', expect.any(Object), expect.any(Error)));
   expect(updates.state.status).toBe('idle');
   expect(request.mock.calls[0][1].aborted).toBe(true);
   stale.resolve(Response.json([release(target)]));
@@ -148,7 +149,7 @@ it('checks silently without clearing the previous offer or starting a download',
   expect(updates.state).toBe(previous);
   pending.resolve(new Response(null, { status: 503 }));
   await manual;
-  expect(log).toHaveBeenCalledWith('Check failed', expect.any(Error));
+  expect(log).toHaveBeenCalledWith('update.check.failed', expect.any(Object), expect.any(Error));
   expect(states).toEqual([previous]);
   request.mockResolvedValueOnce(Response.json([release('12.0.0')]));
   await updates.check();
@@ -257,7 +258,7 @@ it('discards previous installers and starts each one-click attempt with a fresh 
     expect(updates.state).toMatchObject({ status: 'available', version: target, canInstall: true });
     expect(states.slice(-3).map(({ status }) => status)).toEqual(['updating', 'updating', 'available']);
     expect(states.at(-3)).toMatchObject({ received: 0 });
-    expect(log).toHaveBeenCalledWith('Update failed', error);
+    expect(log).toHaveBeenCalledWith('update.failed', expect.objectContaining({ targetVersion: target }), error);
   }
   expect(new Set(install.mock.calls.map(([file]) => file)).size).toBe(2);
   expect(reveal).not.toHaveBeenCalled();

@@ -14,7 +14,7 @@ async function verifyInstaller(file: string, checksum: string, signal: AbortSign
     hash.update(chunk);
   }
   if (hash.digest('hex') !== checksum) {
-    throw new Error('Installer checksum mismatch');
+    throw Object.assign(new Error('Installer checksum mismatch'), { code: 'CHECKSUM_MISMATCH' });
   }
 }
 
@@ -32,19 +32,19 @@ export async function downloadInstaller(
   const name = installerName(version, suffix);
   const sums = await request(`${base}/SHA256SUMS`, signal);
   if (!sums.ok) {
-    throw new Error('Missing release checksums');
+    throw Object.assign(new Error('Missing release checksums'), { code: 'MISSING_CHECKSUM' });
   }
   const body = await sums.text();
   const line = body.split(/\r?\n/).find((entry) => entry.slice(64) === `  ${name}`);
   const checksum = line?.slice(0, 64);
   if (!checksum || !(/^[\da-f]{64}$/).test(checksum)) {
-    throw new Error('Invalid installer checksum');
+    throw Object.assign(new Error('Invalid installer checksum'), { code: 'INVALID_CHECKSUM' });
   }
 
   const partial = path.join(directory, 'download.part');
   const response = await request(`${base}/${name}`, signal);
   if (!response.ok || !response.body) {
-    throw new Error('Could not download installer');
+    throw Object.assign(new Error('Could not download installer'), { code: 'DOWNLOAD_FAILED' });
   }
   let received = 0;
   let percent = 0;
@@ -52,7 +52,7 @@ export async function downloadInstaller(
     for await (const chunk of stream) {
       received += chunk.byteLength;
       if (received > size) {
-        throw new Error('Installer exceeds release size');
+        throw Object.assign(new Error('Installer exceeds release size'), { code: 'INVALID_INSTALLER_SIZE' });
       }
       const next = Math.floor(received / size * 100);
       if (next !== percent) {
@@ -64,7 +64,7 @@ export async function downloadInstaller(
   }
   await pipeline(response.body, track, createWriteStream(partial, { flags: 'wx', mode: 0o600 }), { signal });
   if (received !== size) {
-    throw new Error('Incomplete installer');
+    throw Object.assign(new Error('Incomplete installer'), { code: 'INVALID_INSTALLER_SIZE' });
   }
   verifying();
   await verifyInstaller(partial, checksum, signal);

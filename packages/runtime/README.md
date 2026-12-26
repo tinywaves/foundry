@@ -29,14 +29,14 @@ at startup.
 ## Local data
 
 [getPaths](src/paths.ts) resolves the following locations under
-`FOUNDRY_HOME`. The server creates files as needed.
+`FOUNDRY_HOME`. The applications create files as needed.
 
 | Path | Contents |
 | --- | --- |
 | `data/foundry.db` | SQLite settings, providers, and migration history |
 | `data/providers.key` | Local encryption key created on the first provider credential write |
 | `backups/` | [Database backups](../core/README.md#database-migrations) before upgrades |
-| `logs/server-YYYY-MM-DD.log` | [Structured server logs](../../apps/server/README.md#logs) by UTC date |
+| `logs/foundry-YYYY-MM-DD.log` | [Shared application logs](../logging/README.md) by UTC date |
 | `runtime/server-<port>.json` | Process ID, URL, and start time of a running server |
 
 ## Server lifecycle

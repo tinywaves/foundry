@@ -242,6 +242,10 @@ catalogs:
     drizzle-orm:
       specifier: 0.45.4
       version: 0.45.4
+  logging:
+    pino:
+      specifier: 10.4.0
+      version: 10.4.0
   network:
     undici:
       specifier: 7.30.5
@@ -272,6 +276,10 @@ catalogs:
     vitest-browser-react:
       specifier: 2.3.0
       version: 2.3.0
+  validation:
+    zod:
+      specifier: ^4.3.5
+      version: 4.6.7
 
 importers:
 
@@ -337,6 +345,9 @@ importers:
       '@foundry/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@foundry/logging':
+        specifier: workspace:*
+        version: link:../../packages/logging
       '@foundry/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
@@ -346,12 +357,21 @@ importers:
       open:
         specifier: ^11.0.0
         version: 11.0.4
+      pino:
+        specifier: catalog:logging
+        version: 10.4.0
 
   apps/desktop:
     dependencies:
+      '@foundry/logging':
+        specifier: workspace:*
+        version: link:../../packages/logging
       '@foundry/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
+      pino:
+        specifier: catalog:logging
+        version: 10.4.0
     devDependencies:
       electron:
         specifier: ^45.7.0
@@ -365,6 +385,9 @@ importers:
       '@foundry/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@foundry/logging':
+        specifier: workspace:*
+        version: link:../../packages/logging
       '@foundry/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
@@ -378,7 +401,7 @@ importers:
         specifier: 5.0.2
         version: 5.0.2
       pino:
-        specifier: 10.4.0
+        specifier: catalog:logging
         version: 10.4.0
       undici:
         specifier: catalog:network
@@ -395,6 +418,9 @@ importers:
       '@foundry/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@foundry/logging':
+        specifier: workspace:*
+        version: link:../../packages/logging
       '@hugeicons/core-free-icons':
         specifier: 4.5.1
         version: 4.5.1
@@ -465,11 +491,14 @@ importers:
       '@foundry/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@foundry/logging':
+        specifier: workspace:*
+        version: link:../logging
 
   packages/contracts:
     dependencies:
       zod:
-        specifier: ^4.3.5
+        specifier: catalog:validation
         version: 4.6.7
 
   packages/core:
@@ -477,6 +506,9 @@ importers:
       '@foundry/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@foundry/logging':
+        specifier: workspace:*
+        version: link:../logging
       better-sqlite3:
         specifier: catalog:database
         version: 13.2.0
@@ -494,11 +526,26 @@ importers:
         specifier: catalog:database
         version: 0.31.11
 
+  packages/logging:
+    dependencies:
+      '@foundry/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      pino:
+        specifier: catalog:logging
+        version: 10.4.0
+      zod:
+        specifier: catalog:validation
+        version: 4.6.7
+
   packages/runtime:
     dependencies:
       '@foundry/client':
         specifier: workspace:*
         version: link:../client
+      '@foundry/logging':
+        specifier: workspace:*
+        version: link:../logging
 
 packages:
 

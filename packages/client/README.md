@@ -10,6 +10,12 @@ The [launcher](../runtime/README.md#server-lifecycle) uses
 `assertCompatibleServer(origin)` to check the HTTP `Server` header on
 `HEAD /` before reusing a running process.
 
+The optional second argument to `createClient` accepts `{ client: 'cli', traceId }`
+for a whole command or `{ client: 'web', report }` for browser diagnostics.
+The [transport](src/transport.ts) validates responses and reports browser-only
+failures with [safe request metadata](../logging/README.md). An EventSource
+uses a trace ID in the query string across reconnects.
+
 ## Read and change settings
 
 This example runs inside a workspace package that depends on

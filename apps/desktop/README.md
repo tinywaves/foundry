@@ -79,8 +79,9 @@ See the [code signing notes](../../README.md#desktop-code-signing).
 
 Cancellation or failure restores the icon. Each attempt waits for the
 previous attempt to finish cleaning up and downloads a fresh installer.
-The updater records errors in `logs/updater-YYYY-MM-DD.log` in the Foundry
-home without showing an alert.
+Desktop and the macOS installation helper record update steps and failures
+in the [shared application log](../../packages/logging/README.md) without
+showing an alert. Search for `update.*` events with the same `traceId`.
 
 ## Settings
 
@@ -134,4 +135,4 @@ The OS controls whether alerts appear and whether sound is available.
 - The [main process](src/index.ts) creates a sandboxed window with context isolation and Node integration disabled in the renderer.
 - The window blocks new windows and navigation to other origins. Closing the last window quits the app.
 
-For a startup error, check the [ports and server log](../../packages/runtime/README.md#configuration).
+For a startup error, check the [ports](../../packages/runtime/README.md#configuration) and [application log](../../packages/logging/README.md).

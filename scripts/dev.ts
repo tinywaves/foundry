@@ -5,7 +5,7 @@ import { startWeb } from './web';
 
 configureDevelopment();
 const mode = process.argv[2];
-const url = await startWeb(undefined, mode === 'all');
+const url = await startWeb({ shouldOpen: mode === 'all' });
 if (mode === 'desktop' || mode === 'all') {
   const desktop = fork(new URL('desktop.ts', import.meta.url), [], {
     execArgv: ['--import', 'tsx'],

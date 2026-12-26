@@ -135,7 +135,8 @@ from the server host for outbound HTTP and HTTPS requests.
 
 | Source | Exports | Purpose |
 | --- | --- | --- |
-| [Server](src/server.ts) | `serverIdentity`, `serverLogFields`, `serverLogLevel` | Identify the HTTP server and validate structured log fields. |
+| [Server](src/server.ts) | `serverIdentity` | Identify the HTTP server. |
+| [Diagnostics](src/diagnostics.ts) | `traceHeader`, `requestHeader`, `webDiagnostic`, `diagnosticsBatch` | Correlate requests and validate local Web reports. |
 | [Settings](src/settings.ts) | `settingKey`, `settingValue`, `settingChange` | Validate a key, a PUT body, or a complete change. |
 | [Settings](src/settings.ts) | `settingResponse`, `settingsResponse` | Validate one effective setting or a list. |
 | [Providers](src/providers.ts) | `providerInput`, `providerSummary`, `providerResponse`, `providerDetail`, `providerPreview`, `providerModels` | Configure providers and discover models. |

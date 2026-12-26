@@ -16,6 +16,7 @@ Each application builds into its own dist directory. Build dependencies before l
 ## Dependency boundaries
 
 - packages/contracts publishes Zod schemas, stable identifiers, paths and event types. Browser-safe code only.
+- packages/logging owns event levels, safe fields, error codes, trace context and local log writers. Its browser entry point sends bounded diagnostics to Server.
 - packages/client owns HTTP transport, response validation, structured errors and event subscriptions. Both CLI and UI use this SDK.
 - packages/runtime owns home paths, server discovery, startup and lifecycle. It checks compatibility through the shared client.
 - packages/core composes services in create-core.ts. Organize domain code under biz/<feature>, including its repository. Put shared infrastructure under infra, including SQLite and events.
@@ -34,9 +35,12 @@ Web subscribes directly to the event stream. Each connection refreshes
 the provider list and settings. EventSource handles transient interruptions.
 The client reopens a permanently closed stream after five seconds.
 
-Server writes [structured logs](../apps/server/README.md#logs) by UTC date.
-Core reports recoverable failures where it handles them. Propagated failures
-preserve their cause for Server to log once at the request boundary.
+CLI, Desktop, Server and the native updater append to the same
+[structured log](../packages/logging/README.md) by UTC date. Web reports
+through a same-origin endpoint. A trace follows each operation across
+processes. The server assigns each request its own ID and scopes asynchronous
+Core work to that request. Core reports handled failures at the fallback.
+Propagated failures preserve their cause for Server to log once at the request boundary.
 
 ## Settings and storage
 

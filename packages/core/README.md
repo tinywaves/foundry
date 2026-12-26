@@ -9,7 +9,7 @@ these operations through the [HTTP client](../client/README.md).
 ## Service lifecycle
 
 [createCore](src/create-core.ts) receives the database, backup and migration
-paths and an optional logger. It opens the database and exposes `providers`,
+paths and an optional [`log` function](../logging/README.md#adding-diagnostics). It opens the database and exposes `providers`,
 `settings`, `subscribe` and `close`. The server calls `close()` on shutdown.
 
 Keep each feature's service and repository together in [biz](src/biz).

@@ -1,40 +1,38 @@
+import type { Context } from 'hono';
 import { Hono } from 'hono';
+import { ServiceError } from '@foundry/core';
 import type { Core } from '@foundry/core';
 import { settingKey, settingChange, settingValue } from '@foundry/contracts';
+
+function requireKey(c: Context) {
+  const key = settingKey.safeParse(c.req.param('key'));
+  if (!key.success) {
+    throw new ServiceError('SETTING_NOT_FOUND', 'Unknown setting', 404);
+  }
+  return key.data;
+}
 
 export function settingsRoutes(service: Core['settings']) {
   const routes = new Hono();
   routes.get('/', (c) => c.json(service.list()));
   routes.get('/fonts', async (c) => c.json(await service.fonts()));
-  const unknownKey = { error: { code: 'SETTING_NOT_FOUND', message: 'Unknown setting' } };
-  routes.get('/:key', (c) => {
-    const key = settingKey.safeParse(c.req.param('key'));
-    return key.success ? c.json(service.get(key.data)) : c.json(unknownKey, 404);
-  });
+  routes.get('/:key', (c) => c.json(service.get(requireKey(c))));
   routes.put('/:key', async (c) => {
-    const key = settingKey.safeParse(c.req.param('key'));
-    if (!key.success) {
-      return c.json(unknownKey, 404);
-    }
+    const key = requireKey(c);
     let body: unknown;
     try {
       body = await c.req.json();
     } catch {
-      return c.json({ error: { code: 'INVALID_JSON', message: 'Expected a JSON body' } }, 400);
+      throw new ServiceError('INVALID_JSON', 'Expected a JSON body', 400);
     }
     const value = settingValue.safeParse(body);
-    const change = settingChange.safeParse({ key: key.data, value: value.data?.value });
+    const change = settingChange.safeParse({ key, value: value.data?.value });
     const saved = change.success ? await service.set(change.data) : null;
-    return saved
-      ? c.json(saved)
-      : c.json(
-          { error: { code: 'INVALID_SETTING', message: 'Invalid value for this setting' } },
-          400,
-        );
+    if (!saved) {
+      throw new ServiceError('INVALID_SETTING', 'Invalid value for this setting', 400);
+    }
+    return c.json(saved);
   });
-  routes.delete('/:key', (c) => {
-    const key = settingKey.safeParse(c.req.param('key'));
-    return key.success ? c.json(service.reset(key.data)) : c.json(unknownKey, 404);
-  });
+  routes.delete('/:key', (c) => c.json(service.reset(requireKey(c))));
   return routes;
 }

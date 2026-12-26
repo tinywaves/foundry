@@ -30,6 +30,7 @@
     "@base-ui/react": "1.10.0",
     "@foundry/client": "workspace:*",
     "@foundry/contracts": "workspace:*",
+    "@foundry/logging": "workspace:*",
     "@hugeicons/core-free-icons": "4.5.1",
     "@hugeicons/react": "1.1.11",
     "@tanstack/react-hotkeys": "0.38.0",

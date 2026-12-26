@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import process from 'node:process';
 import { text } from 'node:stream/consumers';
-import { ApiError, createClient } from '@foundry/client';
+import type { createClient } from '@foundry/client';
+import { ApiError } from '@foundry/client';
 import { providerId, providerInput } from '@foundry/contracts';
 import type { Provider } from '@foundry/contracts';
-import { ensureServer, serverURL } from '@foundry/runtime';
+import { runWithClient } from './operation';
 import { failure, output } from './output';
 
 export const file = { type: 'string', required: true, description: 'Provider JSON file or - for stdin' } as const;
@@ -46,18 +47,11 @@ export function providersRunner(devEntry?: URL) {
     args: { port?: string; json?: boolean },
     action: (client: ProvidersClient) => Promise<unknown>,
   ) => {
-    let child;
     try {
-      const url = serverURL(args.port);
-      child = await ensureServer(url, devEntry);
-      const data = await action(createClient(url).providers);
+      const data = await runWithClient(args.port, devEntry, (client) => action(client.providers));
       output(data, args.json, JSON.stringify(data, null, 2));
     } catch (error) {
       failure(error, args.json, 'PROVIDERS_FAILED');
-    } finally {
-      if (child?.connected) {
-        child.disconnect();
-      }
     }
   };
 }

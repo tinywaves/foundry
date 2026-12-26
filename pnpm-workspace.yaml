@@ -19,6 +19,9 @@ catalogs:
     drizzle-kit: 0.31.11
     drizzle-orm: 0.45.4
 
+  logging:
+    pino: 10.4.0
+
   network:
     undici: 7.30.5
 
@@ -33,6 +36,9 @@ catalogs:
     playwright: 1.66.0
     vitest: 5.1.2
     vitest-browser-react: 2.3.0
+
+  validation:
+    zod: ^4.3.5
 
 allowBuilds:
   better-sqlite3: false

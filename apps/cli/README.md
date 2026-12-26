@@ -160,6 +160,12 @@ pnpm dev:cli providers list --json
 Discovery reports `remoteAvailable: false` when only custom models are
 available after a failed remote request.
 
+## Diagnostics
+
+Run a command and find its `cli.started` event in the [local application log](../../packages/logging/README.md).
+Use the same `traceId` to inspect server discovery, requests and the command
+result. Offline discovery and help do not need a server or create log files.
+
 ## JSON output
 
 Use `--json` with `providers` and `settings`. For scripts that parse stdout, run

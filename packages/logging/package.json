@@ -1,0 +1,17 @@
+{
+  "name": "@foundry/logging",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts",
+    "./node": "./src/node.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@foundry/contracts": "workspace:*",
+    "pino": "catalog:logging",
+    "zod": "catalog:validation"
+  },
+  "description": "Local structured diagnostics for Foundry"
+}

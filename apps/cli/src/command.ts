@@ -4,6 +4,7 @@ import { defineCommand, runCommand, runMain } from 'citty';
 import { version } from '../../../package.json';
 import { failure } from './lib/output';
 import { manifest, settingSchema } from './lib/discovery';
+import { data } from './commands/data';
 import { providers } from './commands/providers';
 import { web } from './commands/web';
 import { settings } from './commands/settings';
@@ -11,6 +12,7 @@ import { settings } from './commands/settings';
 export async function runCli(startWeb: (url: string, logger: Logger) => Promise<string>, devEntry?: URL) {
   const subCommands = {
     web: web(startWeb),
+    data: data(devEntry),
     providers: providers(devEntry),
     settings: settings(devEntry),
   };

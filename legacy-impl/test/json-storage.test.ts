@@ -99,11 +99,28 @@ it('completes an interrupted committed file transaction before reads', async () 
   storage.close();
   try {
     const changes = [{ file: path.join('agents', 'chatgpt.json'), value: record }];
-    await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes }));
+    await writeFile(path.join(directory, '.transaction.json'), JSON.stringify({ changes, agentInstructions: [] }));
     const reopened = openFoundryStorage(directory);
     expect(reopened.get('agents', record.id)).toEqual(record);
     expect(existsSync(path.join(reopened.path, '.transaction.json'))).toBe(false);
     reopened.close();
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+it.each(['tree', 'agentInstructions'])('rejects retired %s operations before replaying any writes', async (operation) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'foundry-json-retired-'));
+  try {
+    const journal = path.join(directory, '.transaction.json');
+    const file = path.join('agents', 'chatgpt.json');
+    const change = { file, value: defaultAgentRecord('chatgpt') };
+    const pending = JSON.stringify(operation === 'tree'
+      ? { changes: [change, { file: 'instructions', tree: [] }] }
+      : { changes: [change], agentInstructions: [{ agentId: 'chatgpt', contents: [], enabled: false }] });
+    await writeFile(journal, pending);
+    expect(() => openFoundryStorage(directory)).toThrow('Unsupported storage recovery journal');
+    expect(existsSync(path.join(directory, file))).toBe(false);
+    expect(await readFile(journal, 'utf8')).toBe(pending);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import SQLite from 'better-sqlite3';
-import { assert, expect, it } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
 import { monospaceFont, providerInput, settingAddress } from '@foundry/contracts';
 import { temporaryDatabase } from '../../../../../tests/fixture';
 import { createCore } from '../../create-core';
@@ -78,6 +78,37 @@ it('retains the encrypted provider key across a switch change and soft deletion'
   const deleted = select.get(id);
   assert.isDefined(deleted);
   expect(deleted).toEqual({ ...disabled, updated_at: expect.any(Number), deleted_at: deleted.updated_at });
+});
+
+it('rolls back both tables without publishing if a restore fails after replacement starts', async ({ onTestFinished }) => {
+  const { options, dispose } = temporaryDatabase();
+  onTestFinished(dispose);
+  const core = await createCore(options);
+  const db = new SQLite(options.database);
+  onTestFinished(() => {
+    db.close();
+    core.close();
+  });
+  const password = 'test password';
+  await core.settings.set({ key: monospaceFont, value: 'system' });
+  const { archive } = await core.backup.create(password);
+  core.settings.reset(monospaceFont);
+  const { id } = core.providers.create(providerInput.parse({
+    name: 'Local',
+    protocol: 'ollama',
+    baseUrl: 'http://localhost:11434',
+    apiKey: 'local-key',
+  }));
+  const before = core.providers.get(id);
+  const { revision } = await core.backup.inspect({ archive, password });
+  const changed = vi.fn();
+  core.subscribe(changed);
+  db.exec('CREATE TRIGGER fail_restore BEFORE INSERT ON settings BEGIN SELECT RAISE(ABORT, \'restore interrupted\'); END');
+  await expect(core.backup.restore({ archive, password, revision })).rejects.toThrow(/restore interrupted|insert into "settings"/i);
+  expect(core.providers.get(id)).toEqual(before);
+  expect(core.settings.get(monospaceFont).updatedAt).toBeNull();
+  expect(db.prepare('SELECT deleted_at FROM settings').get()).toEqual({ deleted_at: expect.any(Number) });
+  expect(changed).not.toHaveBeenCalled();
 });
 
 it(

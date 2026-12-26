@@ -1,13 +1,14 @@
 import { interfaceFont, monospaceFont } from '@foundry/contracts';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '#components/ui/button';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '#components/ui/select';
 import { fontFamily } from '#lib/font-family';
 import { client } from '#app/data/client';
-import { saveSetting, useSetting } from '#app/data/settings';
+import { useSetting } from '#app/data/settings';
 import { SettingsCard } from '../../../../shared/settings-card';
 import { SettingsRow } from '../../../../shared/settings-row';
+import { useSaveSetting } from '../../../../shared/use-save-setting';
 import { InterfaceFontPreview, MonospaceFontPreview } from './font-previews';
 
 const fontKeys = { interfaceFont, monospaceFont } as const;
@@ -20,7 +21,7 @@ function FontRow({ name, fonts, loading }: {
   const { t } = useTranslation();
   const key = fontKeys[name];
   const current = useSetting(key);
-  const save = useMutation({ mutationFn: saveSetting, scope: { id: key } });
+  const save = useSaveSetting({ id: key });
   const choices = ['system', ...(fonts ?? [])];
   const isMissing = !choices.includes(current);
   if (isMissing) {
@@ -79,12 +80,7 @@ function FontRow({ name, fonts, loading }: {
           </SelectContent>
         </Select>
       )}
-      detail={(
-        <>
-          {save.isError && <p role="alert" className="text-destructive">{t('settings.saveError')}</p>}
-          {key === interfaceFont ? <InterfaceFontPreview /> : <MonospaceFontPreview />}
-        </>
-      )}
+      detail={key === interfaceFont ? <InterfaceFontPreview /> : <MonospaceFontPreview />}
     />
   );
 }

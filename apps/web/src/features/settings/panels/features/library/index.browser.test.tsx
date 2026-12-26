@@ -133,7 +133,7 @@ it('retries loading settings and applies model changes from another window', asy
   await expect.element(selector).toHaveTextContent('Select model');
 });
 
-it('prevents duplicate clears and reports a failed reset inline when notifications are off', async () => {
+it('prevents duplicate clears and keeps a failed reset retryable with notifications off', async () => {
   const write = Promise.withResolvers<Setting>();
   vi.spyOn(client.settings, 'list').mockResolvedValue([selection, { key: inAppEnabled, value: 'off', updatedAt: 1 }]);
   const reset = vi.spyOn(client.settings, 'reset').mockReturnValueOnce(write.promise).mockResolvedValue({ key: sitesModel, value: 'none', updatedAt: null });
@@ -146,12 +146,11 @@ it('prevents duplicate clears and reports a failed reset inline when notificatio
   await expect.element(selector).toHaveAttribute('aria-disabled', 'true');
   await expect.element(clear).not.toBeInTheDocument();
   write.reject(new Error('Offline'));
-  const alert = page.getByRole('alert');
-  await expect.element(alert).toHaveTextContent('Could not save the setting. Please try again.');
+  await expect.element(clear).toBeVisible();
+  await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   await expect.element(selector).toHaveTextContent('Gateway / Example');
   await clear.click();
   await expect.element(selector).toHaveTextContent('Select model');
-  await expect.element(alert).not.toBeInTheDocument();
   expect(reset).toHaveBeenCalledTimes(2);
 });
 

@@ -148,7 +148,7 @@ it('syncs both channels without requesting permission and keeps the controls usa
   expect([...selects].map((item) => getComputedStyle(item).width)).toEqual(['192px', '192px', '192px']);
 });
 
-it('shows inline save errors when in-app messages are disabled', async () => {
+it('keeps a failed save silent when in-app messages are disabled', async () => {
   vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: inAppEnabled, value: 'off', updatedAt: 1 }]);
   const write = Promise.withResolvers<Setting>();
   vi.spyOn(client.settings, 'set').mockReturnValue(write.promise);
@@ -159,9 +159,9 @@ it('shows inline save errors when in-app messages are disabled', async () => {
   await userEvent.keyboard(' ');
   await expect.element(inApp).toBeDisabled();
   write.reject(new Error('Offline'));
-  await expect.element(page.getByRole('alert')).toHaveTextContent('Could not save the setting. Please try again.');
-  await expect.element(inApp).not.toBeChecked();
   await expect.element(inApp).toBeEnabled();
+  await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+  await expect.element(inApp).not.toBeChecked();
 });
 
 it('sends the silent macOS confirmation only after enabling desktop notifications succeeds', async () => {

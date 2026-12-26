@@ -5,13 +5,13 @@ import { useState } from 'react';
 import type { ComponentProps } from 'react';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '#components/ui/input-group';
 
-type KeyInputProps = Omit<ComponentProps<typeof InputGroupInput>, 'type' | 'defaultValue' | 'value'> & {
+type PasswordInputProps = Omit<ComponentProps<typeof InputGroupInput>, 'type' | 'defaultValue' | 'value'> & {
   value: string;
   showLabel: string;
   hideLabel: string;
 };
 
-export function KeyInput({ value, disabled, showLabel, hideLabel, ...props }: KeyInputProps) {
+export function PasswordInput({ value, disabled, showLabel, hideLabel, ...props }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
   if (visible && !value) {
     setVisible(false);

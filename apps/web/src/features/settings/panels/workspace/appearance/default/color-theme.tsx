@@ -5,6 +5,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '#components/ui/select';
 import { useTheme } from '#app/theme/use-theme';
+import { useNotifications } from '../../../../../notifications/use-notifications';
 import { SettingsRow } from '../../../../shared/settings-row';
 
 const choices = [
@@ -15,7 +16,8 @@ const choices = [
 
 export function ColorTheme() {
   const { t } = useTranslation();
-  const { theme, setTheme, isSaving, isError } = useTheme();
+  const { theme, setTheme, isSaving } = useTheme();
+  const notifications = useNotifications();
   const items = choices.map(({ value, label, icon }) => ({
     value,
     label: (
@@ -40,7 +42,7 @@ export function ColorTheme() {
           value={theme}
           onValueChange={(value) => {
             if (value) {
-              setTheme(value);
+              setTheme(value, () => notifications.inApp({ type: 'error', body: t('settings.saveError') }));
             }
           }}
         >
@@ -58,7 +60,6 @@ export function ColorTheme() {
           </SelectContent>
         </Select>
       )}
-      detail={isError && <p role="alert" className="text-destructive">{t('settings.saveError')}</p>}
     />
   );
 }

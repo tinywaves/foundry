@@ -91,9 +91,6 @@ export function NotificationsPanel() {
           )}
         />
       </SettingsCard>
-      {save.isError && !isInAppEnabled && (
-        <p role="alert" className="text-destructive">{t('settings.saveError')}</p>
-      )}
     </div>
   );
 }

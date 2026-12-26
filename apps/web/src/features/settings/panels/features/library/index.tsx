@@ -1,4 +1,4 @@
-import { inAppEnabled, parseModelSelection, sitesModel } from '@foundry/contracts';
+import { parseModelSelection, sitesModel } from '@foundry/contracts';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '#app/data/settings';
 import { ModelSelector } from '#components/model-selector/index';
@@ -46,9 +46,6 @@ export function LibraryPanel() {
               }
             }}
           />
-        )}
-        detail={save.isError && query.data[inAppEnabled] === 'off' && (
-          <p role="alert" className="text-destructive">{t('settings.saveError')}</p>
         )}
       />
     </SettingsCard>

@@ -191,16 +191,16 @@ it('keeps shortcut edits retryable when loading or saving fails', async () => {
   await expect.element(field).toHaveAccessibleDescription(defaultLabel);
 });
 
-it('keeps the previous keycaps and shows inline errors when in-app messages are off', async () => {
+it('keeps the previous keycaps without inline errors when in-app messages are off', async () => {
   vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: inAppEnabled, value: 'off', updatedAt: 1 }]);
   vi.spyOn(client.settings, 'set').mockRejectedValue(new Error('Offline'));
   await mount(shortcutsPath);
   const shortcut = page.getByRole('button', { name: 'Toggle sidebar shortcut' });
   await shortcut.click();
   await userEvent.keyboard(custom);
-  await expect.element(page.getByRole('alert')).toHaveTextContent('Could not save the setting. Please try again.');
   await expect.element(shortcut).toHaveAccessibleDescription(defaultLabel);
   await expect.element(shortcut).toBeEnabled();
+  await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 });
 
 it('ignores the sidebar shortcut while the window is too small', async () => {

@@ -9,7 +9,7 @@ these operations through the [HTTP client](../client/README.md).
 ## Service lifecycle
 
 [createCore](src/create-core.ts) receives the database, backup and migration
-paths and an optional [`log` function](../logging/README.md#adding-diagnostics). It opens the database and exposes `providers`,
+paths and an optional [`log` function](../logging/README.md#adding-diagnostics). It opens the database and exposes `backup`, `providers`,
 `settings`, `subscribe` and `close`. The server calls `close()` on shutdown.
 
 Keep each feature's service and repository together in [biz](src/biz).
@@ -40,6 +40,24 @@ decrypts the stored key.
 The provider service checks the size and [image format](../contracts/README.md#providers)
 when saving an icon. It checks raster signatures and the root element and namespace of SVG
 files. The original bytes are preserved.
+
+## Portable backups
+
+The [backup service](src/biz/backup/service.ts) reads active providers and saved
+settings in one transaction. Explicitly saved defaults count as settings.
+Reset and deleted rows, logs, caches and the local credential key stay out of
+the archive. Provider IDs, custom models, icons, credentials and timestamps
+travel together. Restore encrypts credentials with the destination's local key.
+
+The [archive](src/biz/backup/archive.ts) uses a versioned header, scrypt and
+AES-256-GCM. Inspection authenticates and validates the snapshot offline.
+The preview revision binds it to the current records. Restore checks that
+revision again under the SQLite write lock before replacing both tables.
+
+For a nonempty workspace, restore first writes an encrypted copy to
+`backups/before-restore-*.foundry` using the incoming backup's password.
+A failed copy prevents replacement. An insert failure rolls back both tables.
+Only a committed restore clears the model cache and publishes `backup.restored`.
 
 ## System proxy
 

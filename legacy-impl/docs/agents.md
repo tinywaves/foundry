@@ -136,7 +136,7 @@ capability contract and implementation once, with agent-specific configuration
 declared in each adapter.
 
 The registry drives CLI help and listing, API metadata, instruction file
-resolution and deletion cleanup, backup support checks, and Web cards.
+resolution and deletion cleanup, and Web cards.
 `GET /api/agents` and `agents list` include a `capabilities` object with
 home-relative display paths. Existing top-level instruction fields remain for
 compatibility. Every registered agent has an instruction file path and appears
@@ -150,8 +150,8 @@ from the registry through `app/web/plugins/agent-icons.ts`; there is no second W
 agent/icon list. Unknown icon identifiers from a mismatched server use the
 generic bot mark.
 
-The existing IDs `chatgpt` and `claude-code` remain stable so stored assignments,
-CLI commands and backups keep working. The Skills capability supplies the
+The existing IDs `chatgpt` and `claude-code` remain stable so stored assignments
+and CLI commands keep working. The Skills capability supplies the
 destination used when editing or deleting library Skills. Every edit refreshes
 links only for assigned agents; rename updates saved names and removes matching
 old entries, and deletion clears saved assignments and explicitly unlinks
@@ -274,12 +274,6 @@ named objects. The current record format is:
 The fixed agent definitions supply names, icons, and file paths; the record
 stores only mutable capability state. Legacy hashed filenames migrate to the
 registry ID on the next storage operation, preserving the existing record.
-Instruction state is included in encrypted backup export and replacement import.
-Skill sources and assignment state remain local and survive backup import.
-External Agent instruction files are excluded from backups. After file import,
-the user chooses whether to apply imported configuration. Applying writes the
-managed blocks and Skill links; declining clears saved configuration while
-preserving external files and links. See [data export and import](data-export.md).
 Timestamps are Unix epoch milliseconds, not ISO strings.
 
 The record remains agent-centric because ordering is per agent. Putting the
@@ -337,4 +331,4 @@ directory uses `0700` on POSIX.
 - `app/web/src/features/agents/`: browser adapter, query state, cards, and icons
 - `app/web/src/features/instructions/`: instruction list, page, dialog, and drag source
 - `test/agents.test.ts`: service, file, API, and block cleanup behavior
-- `test/agent-adapters.test.ts`: registration across CLI, API, cleanup and backups
+- `test/agent-adapters.test.ts`: registration across CLI, API and cleanup

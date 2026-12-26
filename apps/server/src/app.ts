@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
-import { diagnosticsPath, eventsPath, providersPath, serverIdentity, settingsPath } from '@foundry/contracts';
+import { backupPath, diagnosticsPath, eventsPath, providersPath, serverIdentity, settingsPath } from '@foundry/contracts';
 import type { Core } from '@foundry/core';
 import type { Logger } from '@foundry/logging/node';
 import { ServiceError } from '@foundry/core';
+import { backupRoutes } from './routes/backup';
 import { providersRoutes } from './routes/providers';
 import { localRequests } from './middleware/local';
 import { logRequests } from './middleware/log';
@@ -27,6 +28,7 @@ export function createApp(core: Core, logger?: Logger) {
     app.route(diagnosticsPath, diagnosticsRoutes(logger));
   }
   app.get(eventsPath, (c) => eventStream(c, core, logger));
+  app.route(backupPath, backupRoutes(core.backup));
   app.route(providersPath, providersRoutes(core.providers));
   app.route(settingsPath, settingsRoutes(core.settings));
   app.all('/api/*', (c) => c.json(

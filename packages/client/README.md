@@ -35,6 +35,10 @@ handles [server startup](../runtime/README.md#server-lifecycle).
 
 | Method | Result |
 | --- | --- |
+| `backup.summary()` | Provider and saved setting counts |
+| `backup.create(password)` | Encrypted archive, timestamp, app version and counts |
+| `backup.inspect({ archive, password })` | Comparison, removed providers and a revision for restore |
+| `backup.restore({ archive, password, revision })` | Restored counts and the recovery file path or null |
 | `providers.list()` | [Provider summaries](../contracts/README.md#providers) with icons, connection settings, custom model counts and the read-only `inUse` flag |
 | `providers.get(id)` | Provider details including the decrypted API key or null |
 | `providers.create(input)`, `providers.update(id, input)` | Saved provider without secrets |
@@ -58,7 +62,7 @@ saved value again.
 In a browser, `client.subscribe(refresh)` opens an `EventSource` and
 returns a function that closes it. The [subscription](src/events.ts)
 calls `refresh` on initial connection, on reconnect, and on each valid
-`settings.changed` or `providers.changed` event. The callback receives the event
+`settings.changed`, `providers.changed` or `backup.restored` event. The callback receives the event
 on changes and no arguments on connection.
 
 EventSource handles transient disconnects. If a proxy closes the stream
@@ -69,7 +73,7 @@ and provider queries on each connection.
 ## Errors
 
 The [transport](src/transport.ts) rejects redirects and sets a five-second
-default timeout. Model discovery allows 20 seconds. A structured API error becomes an `ApiError`
+default timeout. Model discovery allows 20 seconds and backup POST requests allow 60 seconds. A structured API error becomes an `ApiError`
 with `code` and `message`. A non-JSON HTTP failure uses `HTTP_ERROR`.
 Network errors and response validation failures can also reject the call.
 See the [connectivity tests](../../tests/connectivity.test.ts) for examples.

@@ -2,8 +2,8 @@
 
 [Foundry](../../README.md) · [Settings reference](../../packages/contracts/README.md#appearance-settings) · [Server lifecycle](../../packages/runtime/README.md#server-lifecycle)
 
-Use the CLI to launch the Web UI or manage providers and settings
-from a terminal or an agent. Run the examples from the repository root.
+Use the CLI to launch the Web UI, back up and restore data, or manage providers
+and settings from a terminal or an agent. Run the examples from the repository root.
 
 Run `foundry --version` or `foundry -v` to print the installed version offline.
 
@@ -28,6 +28,9 @@ server on `11112`. The built and installed CLI use `11111`.
 | Command | Behavior |
 | --- | --- |
 | `web [--no-open]` | Start or reuse Web and print the URL. Use `--no-open` to skip opening a browser. |
+| `data backup [--file <path>]` | Save an encrypted backup. The output file must be new. |
+| `data inspect <file>` | Verify a backup and compare it with the current workspace without writing. |
+| `data restore <file> --confirm` | Replace all providers and saved settings with the backup. |
 | `providers list` | List provider IDs, names and usage status. |
 | `providers get <id>` | Read one provider including its saved API key. |
 | `providers add --file <path>` | Create from a JSON file. Use `-` to read stdin. |
@@ -42,8 +45,8 @@ server on `11112`. The built and installed CLI use `11111`.
 | `settings set <key> <value>` | Save a value and notify connected windows if the record changes. |
 | `settings reset <key>` | Clear the saved value and return the default. |
 
-Settings and provider commands reuse a running server or start one for the duration of
-the command. The saved values persist after that process exits.
+Data, provider and settings commands reuse a running server or start one for
+the duration of the command. The saved values persist after that process exits.
 
 Use `system` for the platform default or pass an exact family name from
 `settings fonts`. Quote names containing spaces. The example assumes
@@ -96,6 +99,22 @@ pnpm dev:cli settings set workspace.language-region.region.time-zone Asia/Singap
 pnpm dev:cli settings set workspace.language-region.region.time-format 'DD/MM/YYYY HH:mm:ss' --json
 pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
 ```
+
+## Backups
+
+```sh
+foundry data backup --file workspace.foundry
+foundry data inspect workspace.foundry
+foundry data restore workspace.foundry --confirm
+```
+
+Enter the password at the hidden prompt. For automation, supply a single
+line on stdin. Without `--file`, creation writes a timestamped `.foundry`
+file in the current directory. The [same files work in Web and Desktop](../web/README.md#backup-and-restore).
+
+Review the comparison before using `--confirm`. Restore verifies the file
+again and returns `recoveryFile` if there was existing data. Restore that
+file with the same password to recover the previous workspace.
 
 ## Beta updates
 
@@ -168,7 +187,7 @@ result. Offline discovery and help do not need a server or create log files.
 
 ## JSON output
 
-Use `--json` with `providers` and `settings`. For scripts that parse stdout, run
+Use `--json` with `data`, `providers` and `settings`. For scripts that parse stdout, run
 `pnpm build` first and invoke the built entry point directly.
 
 ```sh

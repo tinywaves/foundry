@@ -25,6 +25,8 @@
 
 ## Web component organization
 
+- Report action results in Web and Desktop through `useNotifications().inApp()`. Use `type: 'error'` for failures. Never render success or failure messages under an item or fall back to inline messages or desktop notifications when in-app notifications are off. Keep field validation, previews, loading states and retry controls next to the relevant inputs.
+- Keep notifications brief. State only the outcome and what the user can do next. Never display raw backend errors, stack traces or full file paths. Map known error codes to localized guidance and use a localized fallback specific to the operation for unknown errors.
 - Keep shared UI in `apps/web/src/components/` and feature-specific UI in `apps/web/src/features/`. Keep shell layout, navigation and title bar behavior together in `components/shell/`.
 - Split components by responsibility. Keep the parent entry point focused on composition and place private child components alongside it.
 - Use kebab-case for component files and directories. Keep a single-file component flat, such as `account-section.tsx`.

@@ -9,10 +9,6 @@ import { createSkillRoutes } from '../features/skills/routes';
 import { SkillsService } from '../features/skills/service';
 import { createEventRoutes } from '../events/routes';
 import type { FoundryStorage } from '../storage/index';
-import { DataExportService } from '../features/data-export/service';
-import { createDataExportRoutes } from '../features/data-export/routes';
-import { DataImportService } from '../features/data-import/service';
-import { createDataImportRoutes } from '../features/data-import/routes';
 import { FilePickerService } from '../features/file-picker/service';
 import { createFilePickerRoutes } from '../features/file-picker/routes';
 import { createOpenPathRoutes } from '../features/open-path/routes';
@@ -20,8 +16,6 @@ import { OpenPathService } from '../features/open-path/service';
 
 export interface ApiAppOptions {
   agentsService?: AgentsService;
-  dataExportService?: DataExportService;
-  dataImportService?: DataImportService;
   instructionsService?: InstructionsService;
   skillsService?: SkillsService;
   openPathService?: OpenPathService;
@@ -58,14 +52,6 @@ export function createApiApp(storage: FoundryStorage, options: ApiAppOptions = {
   }
   app.route('/api/file-picker', createFilePickerRoutes(options.filePickerService ?? new FilePickerService()));
   app.route('/api/open-path', createOpenPathRoutes(openPathService));
-  app.route(
-    '/api/data-import',
-    createDataImportRoutes(options.dataImportService ?? new DataImportService(storage)),
-  );
-  app.route(
-    '/api/data-export',
-    createDataExportRoutes(options.dataExportService ?? new DataExportService(storage)),
-  );
   app.route(
     '/api/agents',
     createAgentRoutes(agentsService, skillsService),

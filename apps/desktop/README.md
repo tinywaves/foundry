@@ -94,6 +94,9 @@ If you assign **Command+,** to **Toggle sidebar**, use the menu to open
 Settings. Changing or clearing the sidebar shortcut restores **Command+,**
 for Settings automatically. Browser shortcuts stay unchanged.
 
+Use **Advanced → Data** to [back up or restore](../web/README.md#backup-and-restore)
+the same workspace used by Web and the CLI.
+
 ## App icon
 
 Foundry uses a black mark on white across themes. On macOS, local launches

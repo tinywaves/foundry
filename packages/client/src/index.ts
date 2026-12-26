@@ -2,6 +2,7 @@ import { serverIdentity, traceHeader } from '@foundry/contracts';
 import type { ServerEvent } from '@foundry/contracts';
 import type { Diagnostics } from './transport';
 import { transport } from './transport';
+import { backupClient } from './resources/backup';
 import { providersClient } from './resources/providers';
 import { settingsClient } from './resources/settings';
 import { subscribe } from './events';
@@ -28,6 +29,7 @@ export async function assertCompatibleServer(base: string, traceId?: string) {
 export function createClient(base: string, diagnostics?: Diagnostics) {
   const request = transport(base, diagnostics);
   return {
+    backup: backupClient(request),
     providers: providersClient(request),
     settings: settingsClient(request),
     subscribe: (refresh: (event?: ServerEvent) => void) => subscribe(

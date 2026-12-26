@@ -76,7 +76,7 @@ button. A blank name defaults to the ID. Only custom models are saved. If a
 remote lookup fails, you can still edit and save the provider.
 
 The editor loads the saved API key with the provider details.
-[KeyInput](src/components/key-input/index.tsx) hides the key by default. Select
+[PasswordInput](src/components/password-input/index.tsx) hides the key by default. Select
 **Show API key** to reveal it. Clearing the field hides the next key you type.
 Leave the key untouched to keep it, type a replacement, or select all and
 delete to remove it on save. Changing the server origin requires replacing
@@ -135,7 +135,8 @@ with the mouse or use the arrow keys and Enter. Escape closes the menu
 without changing the theme. System follows the operating system's color scheme.
 
 The window previews the selection immediately. Changes save in order. If a
-write fails, the dialog shows an error and restores the last saved choice.
+write fails, the window restores the last saved choice and reports the
+error through in-app notifications when enabled.
 Other windows refresh when the [client](../../packages/client/README.md#live-updates)
 receives an event or reconnects.
 
@@ -197,7 +198,12 @@ Neither channel forwards messages to the other. Use `notifications.inApp`
 for all toasts, including Provider changes and errors. They share one
 [Sonner viewport](src/features/notifications/index.tsx) that follows the app
 theme and notification settings. Pass the same `id` to update an existing toast.
-Turning off in-app notifications leaves inline status and errors visible.
+Send action results through `notifications.inApp` only. Turning off in-app
+notifications suppresses these messages. Field validation, previews,
+loading states and retry controls remain available in the form.
+Keep notifications short. State the outcome and, for failures, suggest
+the next step. Map error codes to localized messages and keep raw errors,
+stack traces and full file paths out of notifications.
 
 Enabling desktop notifications requests permission when needed. Loading
 settings or syncing a change from another client never prompts. If the
@@ -283,6 +289,27 @@ In **Network**, turn on **Use system proxy** to apply the
 [server host's proxy settings](../../packages/core/README.md#system-proxy)
 to Foundry's outbound HTTP and HTTPS requests. The switch defaults to off. Changing it in Web,
 Desktop or the CLI refreshes open model lists and draft previews.
+
+### Backup and restore
+
+In **Advanced → Data**, choose **Create backup…** to download an encrypted
+`.foundry` file. It contains all providers, including their custom models,
+icons and API keys, plus all saved settings. Keep the password separately.
+Foundry cannot recover it. Files are limited to 64 MiB.
+
+Backup and restore hide passwords by default. Use the eye button in each
+field to reveal or hide its value independently.
+
+On the same or a new device, choose **Choose backup…**, enter the password
+and select **Preview backup**. Check the counts and any providers that will
+be removed. Nothing changes until you confirm. Restore replaces the entire
+workspace, including settings that return to their defaults when absent
+from the file. A change in local data requires a new preview.
+
+If this device already has data, Foundry saves a [recovery copy](../../packages/core/README.md#portable-backups)
+before replacing it. The in-app notification names the `backups` folder.
+Find the copy under `<FOUNDRY_HOME>/backups/` (by default, `~/.foundry/backups/`).
+To undo the replacement, restore that copy with the same password you just used.
 
 ## Where to make changes
 

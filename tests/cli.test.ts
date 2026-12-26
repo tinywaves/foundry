@@ -149,9 +149,17 @@ it('discovers supported commands offline and rejects removed commands', async (c
     expect(schema).toMatchObject({ oneOf: expect.arrayContaining([option]) });
   }
   await expect(cli('settings', 'set', '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_COMMAND') });
+  const { stdout: dataHelp } = await run('data', '--help');
+  const { stdout: backupHelp } = await run('data', 'backup', '--help');
+  expect(dataHelp).toContain('foundry data');
+  expect(backupHelp).toContain('data backup');
+  expect(manifest).toMatchObject({
+    commands: expect.arrayContaining(['data backup [--file <path>]', 'data inspect <file>', 'data restore <file> --confirm']),
+    dataUsage: expect.stringContaining('stdin'),
+  });
   expect(manifest).not.toHaveProperty('logUsage');
-  expect(manifest).toMatchObject({ commands: expect.not.arrayContaining([expect.stringMatching(/^(?:server|ping|pick|open)(?: |$)/)]) });
-  for (const command of ['server info', 'server logs', 'ping', 'pick file', 'open data-directory', 'open server-log']) {
+  expect(manifest).toMatchObject({ commands: expect.not.arrayContaining([expect.stringMatching(/^(?:backup|server|ping|pick|open)(?: |$)/)]) });
+  for (const command of ['backup', 'server info', 'server logs', 'ping', 'pick file', 'open data-directory', 'open server-log']) {
     await expect(cli(...command.split(' '), '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_COMMAND') });
   }
   expect(readdirSync(options.root)).toEqual([]);
@@ -326,4 +334,36 @@ it('sets and clears the Sites model through the settings commands', async (conte
   }
   expect(await cli('settings', 'reset', sitesModel, '--json')).toMatchObject({ data: { value: 'none', updatedAt: null } });
   expect(await cli('providers', 'disable', id, '--json')).toEqual({ data: { id, enabled: false } });
+}, cliTimeout);
+
+it('reads backup passwords from stdin and requires explicit confirmation to replace all data', async (context) => {
+  const { run, cli, options } = await openCli(context);
+  const password = 'test passphrase with spaces';
+  const file = path.join(options.root, 'portable copy.foundry');
+  function runData(secret: string, ...args: string[]) {
+    const result = run('data', ...args, '--json');
+    result.child.stdin!.end(`${secret}\r\n`);
+    return result;
+  }
+  await cli('settings', 'set', systemProxy, 'on', '--json');
+  const saved = await runData(password, 'backup', '--file', file);
+  expect(JSON.parse(saved.stdout)).toMatchObject({ data: { file, summary: { providers: 0, settings: 1 } } });
+  expect(saved.stdout).not.toContain('FOUNDRY.1.');
+  expect(saved.stdout).not.toContain(password);
+  await cli('settings', 'reset', systemProxy, '--json');
+  await expect(runData(password, 'backup', '--file', file)).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('BACKUP_FAILED') });
+  await expect(runData('wrong', 'inspect', file)).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('INVALID_BACKUP') });
+  const preview = await runData(password, 'inspect', file);
+  expect(JSON.parse(preview.stdout)).toMatchObject({ data: { summary: { settings: 1 }, current: { settings: 0 } } });
+  await expect(cli('data', 'restore', file, '--json')).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('CONFIRMATION_REQUIRED') });
+  expect(await cli('settings', 'get', systemProxy, '--json')).toMatchObject({ data: { value: 'off' } });
+  const result = await runData(password, 'restore', file, '--confirm');
+  expect(JSON.parse(result.stdout)).toEqual({ data: { summary: { providers: 0, settings: 1 }, recoveryFile: null } });
+  expect(await cli('settings', 'get', systemProxy, '--json')).toMatchObject({ data: { value: 'on' } });
+  const logs = readFileSync(logFile(options.logs), 'utf8');
+  expect(logs).toContain('data backup');
+  expect(logs).toContain('data inspect');
+  expect(logs).toContain('data restore');
+  expect(logs).not.toContain(password);
+  expect(logs).not.toContain('FOUNDRY.1.');
 }, cliTimeout);

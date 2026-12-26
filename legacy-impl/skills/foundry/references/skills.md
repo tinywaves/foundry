@@ -259,11 +259,7 @@ for filesystem behavior and official agent references.
 
 CLI creation supports `manual`, `local`, and `url`. The Web UI supports the
 same creation sources. Creation does not distribute the Skill;
-editing refreshes assigned agent links. Skill sources and assignments are
-included in version-4 encrypted backups with complete source files and resources.
-Import replaces source files first. A separate confirmation applies the Agent
-configuration or clears saved assignments and preserves external links.
-See [Backups](backups.md).
+editing refreshes assigned agent links.
 
 ## Web UI
 

@@ -18,10 +18,7 @@ import {
 } from './files';
 import { STORAGE_FORMAT_VERSION } from './models';
 import type { Collections } from './models';
-import { isStorageDirectory, STORAGE_DIRECTORIES } from './directories';
-import type { StorageDirectory } from './directories';
-import { getAgentDefinitions } from '../features/agents/definitions';
-import { validateAgentInstructionDocument, writeAgentInstructionDocument } from '../features/agents/external-file';
+import { STORAGE_DIRECTORIES } from './directories';
 
 const SKILL_DIRECTORY_PATTERN = new RegExp(String.raw`^${STORAGE_DIRECTORIES.skills}[/\\]([^/\\]+)$`, 'u');
 const INSTRUCTION_FILE_PATTERN = new RegExp(String.raw`^${STORAGE_DIRECTORIES.instructions}[/\\][^/\\]+\.md$`, 'u');
@@ -31,11 +28,6 @@ export interface StorageTreeEntry {
   // null denotes a directory; files contain their original bytes in base64.
   contents: string | null;
 }
-interface AgentInstructionChange {
-  agentId: string;
-  contents: string[];
-  enabled: boolean;
-}
 interface Change {
   file: string;
   value?: unknown;
@@ -44,13 +36,11 @@ interface Change {
   removeDirectory?: true;
   createDirectory?: true;
   removeEntry?: true;
-  tree?: StorageTreeEntry[];
   bytes?: string;
 }
 interface Journal {
   changes: Change[];
   skillLinks?: SkillLinkChange | SkillLinkChange[];
-  agentInstructions?: AgentInstructionChange[];
 }
 function isSkillDirectory(relative: string): boolean {
   const match = SKILL_DIRECTORY_PATTERN.exec(relative);
@@ -91,7 +81,6 @@ export class FoundryStorage {
   private textChanges: Map<string, string | null> | null = null;
   private directoryChanges: Change[] | null = null;
   private skillLinkChanges: SkillLinkChange[] = [];
-  private agentInstructionChanges: AgentInstructionChange[] = [];
   private readonly skillLinks: AgentSkillLinks;
   private closed = false;
   private lockDepth = 0;
@@ -206,6 +195,11 @@ export class FoundryStorage {
       return;
     }
     const journal = JSON.parse(readFileSync(filename, 'utf8')) as Journal;
+    // Refuse retired operations before replaying any part of a pending transaction.
+    if (journal.changes.some((change) => 'tree' in change)
+      || ('agentInstructions' in journal && (!Array.isArray(journal.agentInstructions) || journal.agentInstructions.length > 0))) {
+      throw new Error('Unsupported storage recovery journal');
+    }
     this.applyJournal(journal);
   }
 
@@ -268,10 +262,6 @@ export class FoundryStorage {
 
   private applyJournal(journal: Journal): void {
     for (const change of journal.changes) {
-      if (change.tree !== undefined) {
-        this.applyTreeChange(change);
-        continue;
-      }
       const filename = path.resolve(this.path, change.file);
       const relative = path.relative(this.path, filename);
       if (change.bytes !== undefined) {
@@ -328,67 +318,11 @@ export class FoundryStorage {
         writeJsonAtomic(filename, change.value);
       }
     }
-    const instructionChanges = journal.agentInstructions ?? [];
-    for (const change of instructionChanges) {
-      const definition = getAgentDefinitions(this.agentHomeDirectory).find(({ id }) => id === change.agentId);
-      if (!definition || typeof change.enabled !== 'boolean'
-        || !Array.isArray(change.contents) || change.contents.some((content) => typeof content !== 'string')) {
-        throw new Error('Invalid agent instruction journal');
-      }
-      writeAgentInstructionDocument(definition, change.contents, !change.enabled);
-    }
     const linkChanges = journal.skillLinks ? (Array.isArray(journal.skillLinks) ? journal.skillLinks : [journal.skillLinks]) : [];
     for (const change of linkChanges) {
       this.skillLinks.apply(change);
     }
     rmSync(path.join(this.path, '.transaction.json'), { force: true });
-    syncDirectory(this.path);
-  }
-
-  private validateTree(directory: string, entries: StorageTreeEntry[]): void {
-    if (!isStorageDirectory(directory) || !Array.isArray(entries)) {
-      throw new Error('Invalid storage replacement tree');
-    }
-    const paths = new Map<string, string | null>();
-    for (const entry of entries) {
-      if (!isSkillEntryPath(entry.path) || paths.has(entry.path)
-        || (entry.contents !== null && typeof entry.contents !== 'string')) {
-        throw new Error('Invalid storage tree entry');
-      }
-      paths.set(entry.path, entry.contents);
-    }
-    for (const filename of paths.keys()) {
-      const parts = filename.split('/');
-      for (let length = 1; length < parts.length; length++) {
-        const parent = parts.slice(0, length).join('/');
-        if (paths.has(parent) && paths.get(parent) !== null) {
-          throw new Error('File occupies a storage tree directory');
-        }
-      }
-    }
-  }
-
-  private applyTreeChange(change: Change): void {
-    const entries = change.tree!;
-    this.validateTree(change.file, entries);
-    if (Object.keys(change).some((key) => !['file', 'tree'].includes(key))) {
-      throw new Error('Invalid storage tree journal');
-    }
-    // Rebuild staging on every replay. The journal owns all bytes until replacement finishes.
-    const staging = path.join(this.path, `.replace-${change.file}`);
-    rmSync(staging, { recursive: true, force: true });
-    privateDirectory(staging);
-    for (const entry of entries) {
-      const filename = path.join(staging, ...entry.path.split('/'));
-      if (entry.contents === null) {
-        privateDirectory(filename);
-      } else {
-        writeBytesAtomic(filename, Buffer.from(entry.contents, 'base64'));
-      }
-    }
-    const destination = path.join(this.path, change.file);
-    rmSync(destination, { recursive: true, force: true });
-    renameSync(staging, destination);
     syncDirectory(this.path);
   }
 
@@ -446,32 +380,6 @@ export class FoundryStorage {
       throw new Error('Invalid Foundry record');
     }
     return structuredClone(row);
-  }
-
-  replaceTree(directory: StorageDirectory, entries: StorageTreeEntry[]): void {
-    if (!this.directoryChanges) {
-      throw new Error('Storage writes require a transaction');
-    }
-    this.validateTree(directory, entries);
-    this.directoryChanges.push({ file: directory, tree: structuredClone(entries) });
-  }
-
-  syncAgentInstructions(changes: AgentInstructionChange[]): void {
-    if (!this.changes) {
-      throw new Error('Storage writes require a transaction');
-    }
-    for (const change of changes) {
-      const definition = getAgentDefinitions(this.agentHomeDirectory).find(({ id }) => id === change.agentId);
-      if (!definition) {
-        throw new Error('Unknown agent');
-      }
-      validateAgentInstructionDocument(definition);
-    }
-    this.agentInstructionChanges.push(...structuredClone(changes));
-  }
-
-  linkedSkillNames(): string[] {
-    return this.locked(() => this.skillLinks.linkedNames());
   }
 
   all<K extends Collection>(collection: K): Array<Collections[K]> {
@@ -613,8 +521,8 @@ export class FoundryStorage {
             ? { file, value }
             : { file, text: value }),
         ];
-        if (changes.length > 0 || this.skillLinkChanges.length > 0 || this.agentInstructionChanges.length > 0) {
-          const journal: Journal = { changes, skillLinks: this.skillLinkChanges, agentInstructions: this.agentInstructionChanges };
+        if (changes.length > 0 || this.skillLinkChanges.length > 0) {
+          const journal: Journal = { changes, skillLinks: this.skillLinkChanges };
           writeJsonAtomic(path.join(this.path, '.transaction.json'), journal);
           committedResult = { value: result };
           this.applyJournal(journal);
@@ -633,7 +541,6 @@ export class FoundryStorage {
         this.textChanges = null;
         this.directoryChanges = null;
         this.skillLinkChanges = [];
-        this.agentInstructionChanges = [];
       }
     });
   }

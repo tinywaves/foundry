@@ -5,9 +5,8 @@ export type Theme = typeof definitions[typeof colorTheme]['choices'][number];
 
 export const ThemeContext = createContext<{
   theme: Theme;
-  setTheme: (theme: Theme) => void;
+  setTheme: (theme: Theme, onError: () => void) => void;
   isSaving: boolean;
-  isError: boolean;
 } | null>(null);
 ThemeContext.displayName = 'ThemeContext';
 

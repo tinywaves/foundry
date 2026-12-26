@@ -55,18 +55,17 @@ it('retries loading, receives live changes and keeps the saved value on write fa
   await expect.element(toggle).toBeChecked();
 });
 
-it('shows an inline error when notifications are off and allows retrying the change', async () => {
+it('allows retrying a failed change without inline feedback when notifications are off', async () => {
   vi.spyOn(client.settings, 'list').mockResolvedValue([{ key: inAppEnabled, value: 'off', updatedAt: 1 }]);
   const save = vi.spyOn(client.settings, 'set')
     .mockRejectedValueOnce(new Error('Offline'))
     .mockResolvedValueOnce({ key: systemProxy, value: 'on', updatedAt: 2 });
   await mount(path);
   await toggle.click();
-  const alert = page.getByRole('alert');
-  await expect.element(alert).toHaveTextContent('Could not save the setting. Please try again.');
+  await expect.element(toggle).toBeEnabled();
+  await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   await expect.element(toggle).not.toBeChecked();
   await toggle.click();
   await expect.element(toggle).toBeChecked();
-  await expect.element(alert).not.toBeInTheDocument();
   expect(save).toHaveBeenCalledTimes(2);
 });

@@ -222,8 +222,8 @@ it('retries a failed load and keeps the previous language when saving fails', as
   await page.getByRole('option', { name: ja.settings.language.nativeName }).click();
   await expect.element(selector).toBeDisabled();
   pending.reject(new Error('Offline'));
-  await expect.element(page.getByRole('alert')).toHaveTextContent('Could not save the setting. Please try again.');
   await expect.element(selector).toBeEnabled();
+  await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   await expect.element(selector).toHaveTextContent('System');
   expect(document.documentElement.lang).toBe('en');
 });

@@ -1,4 +1,4 @@
-import { inAppEnabled, systemProxy } from '@foundry/contracts';
+import { systemProxy } from '@foundry/contracts';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '#app/data/settings';
 import { Button } from '#components/ui/button';
@@ -6,6 +6,7 @@ import { Switch } from '#components/ui/switch';
 import { SettingsCard } from '../../../shared/settings-card';
 import { SettingsRow } from '../../../shared/settings-row';
 import { useSaveSetting } from '../../../shared/use-save-setting';
+import { Data } from './data';
 import { SoftwareUpdate } from './software-update';
 
 export function AdvancedPanel() {
@@ -43,11 +44,9 @@ export function AdvancedPanel() {
               })}
             />
           )}
-          detail={save.isError && query.data[inAppEnabled] === 'off' && (
-            <p role="alert" className="text-destructive">{t('settings.saveError')}</p>
-          )}
         />
       </SettingsCard>
+      <Data />
     </div>
   );
 }

@@ -79,10 +79,15 @@ export function createProvidersService(
     return describe(row);
   }
   // Reuse only the latest picker result for validation. Explicit discovery always refreshes it.
+  let generation = 0;
   let recent: { id: string; updatedAt: number; expiresAt: number; shouldUseProxy: boolean; ids: Set<string> } | undefined;
   async function discover(row: ProviderRow) {
+    const started = generation;
     const shouldUseProxy = isProxyEnabled();
     const result = await availableModels(row, vault.read(row), { shouldUseProxy, log });
+    if (started !== generation) {
+      return { models: [], remoteAvailable: false };
+    }
     recent = {
       id: row.id,
       shouldUseProxy,
@@ -155,6 +160,10 @@ export function createProvidersService(
         throw new ServiceError('PROVIDER_DISABLED', 'Provider is disabled', 409);
       }
       return discover(row);
+    },
+    resetModelCache() {
+      generation++;
+      recent = undefined;
     },
     hasModel,
   };

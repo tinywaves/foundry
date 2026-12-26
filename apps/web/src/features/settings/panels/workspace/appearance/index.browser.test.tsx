@@ -84,24 +84,27 @@ it('previews a pending write, restores the saved theme on failure and allows ret
   await chooseTheme('Dark');
   expect(save).toHaveBeenCalledTimes(1);
   write.reject(new Error('Offline'));
-  const error = page.getByRole('alert');
+  const error = page.getByRole('region', { name: /^Notifications / }).getByRole('alert');
   await expect.element(error).toHaveTextContent('Could not save the setting. Please try again.');
   await expect.element(themeSelect()).toHaveTextContent('Light');
   await expect.element(document.documentElement).toHaveClass('light');
   save.mockResolvedValue({ key: colorTheme, value: 'dark', updatedAt: 2 });
   await chooseTheme('Dark');
-  await expect.element(error).not.toBeInTheDocument();
+  await expect.element(page.getByRole('region', { name: 'Appearance' }).getByRole('alert')).not.toBeInTheDocument();
   await expect.element(themeSelect()).toHaveTextContent('Dark');
   expect(save).toHaveBeenCalledTimes(2);
 });
 
-it('clears a failed write when a reconnect confirms the requested theme', async () => {
+it('refreshes the saved theme on reconnect without repeating a failed write notification', async () => {
   const list = vi.spyOn(client.settings, 'list').mockResolvedValue([]);
   vi.spyOn(client.settings, 'set').mockRejectedValueOnce(new Error('Offline'));
   await mount(appearance);
   await chooseTheme('Dark');
+  const notifications = page.getByRole('region', { name: /^Notifications / });
+  await expect.element(notifications.getByRole('alert')).toBeVisible();
+  await notifications.getByRole('button', { name: 'Close' }).click();
   const error = page.getByRole('alert');
-  await expect.element(error).toBeVisible();
+  await expect.element(error).not.toBeInTheDocument();
 
   list.mockResolvedValue([{ key: colorTheme, value: 'dark', updatedAt: 1 }]);
   const refresh = vi.mocked(client.subscribe).mock.calls[0][0];

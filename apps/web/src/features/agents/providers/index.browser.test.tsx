@@ -260,6 +260,7 @@ it('refreshes a stale provider list after a usage conflict', async () => {
   await expect.element(toggle).toBeChecked();
   await expect.element(toggle).toBeDisabled();
   await expect.element(page.getByRole('button', { name: 'Delete Example' })).toBeDisabled();
+  await expect.element(page.getByRole('alert')).toHaveTextContent(usageTip);
 });
 
 it('keeps the draft and refreshes a stale enabled flag when another window starts using the provider', async () => {
@@ -319,7 +320,7 @@ it('switches a provider independently and restores its saved state on failure', 
   await expect.element(tooltip).toHaveTextContent('Enable Example');
   toggle.element().focus();
   await userEvent.keyboard(' ');
-  await expect.element(page.getByText('Could not change the enabled state of Example. Try again.')).toBeVisible();
+  await expect.element(page.getByRole('alert')).toHaveTextContent('Could not change the enabled state of Example. Try again.');
   expect(change).toHaveBeenLastCalledWith(summary.id, true);
   await expect.element(toggle).not.toBeChecked();
   await page.getByRole('region', { name: /^Notifications / }).getByRole('button', { name: 'Close' }).click();
@@ -358,6 +359,7 @@ it.each([1280, minimumWindowWidth])('confirms deletion by the row, supports canc
   await confirm.click();
   await expect.element(page.getByRole('heading', { name: 'No providers yet' })).toBeVisible();
   await expect.element(confirmation).not.toBeInTheDocument();
+  await expect.element(page.getByText('Deleted Example.', { exact: true })).toBeVisible();
   expect(remove).toHaveBeenCalledTimes(2);
   expect(get).not.toHaveBeenCalled();
 });

@@ -1,5 +1,7 @@
 import path from 'node:path';
 import { definitions, systemProxy } from '@foundry/contracts';
+import { createBackupRepository } from './biz/backup/repository';
+import { createBackupService } from './biz/backup/service';
 import { createProvidersRepository } from './biz/providers/repository';
 import { createProvidersService } from './biz/providers/service';
 import { openDatabase } from './infra/database/connection';
@@ -22,6 +24,10 @@ export async function createCore(options: DatabaseOptions) {
     options.log,
   );
   return {
+    backup: createBackupService(createBackupRepository(db), key, options.backups, () => {
+      providers.resetModelCache();
+      events.publish({ type: 'backup.restored' });
+    }),
     providers,
     settings: createSettingsService(settings, events.publish, providers.hasModel, options.log),
     subscribe: events.subscribe,

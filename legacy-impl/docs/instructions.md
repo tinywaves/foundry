@@ -162,14 +162,6 @@ assignments. If an affected agent is enabled, its managed block is rewritten
 with the remaining instructions; removing the final instruction also turns the
 agent off and removes the block.
 
-## Backup boundary
-
-Encrypted backups include every instruction record, including its Markdown
-content and epoch-millisecond timestamps. Import fully replaces the current
-instruction set and removes Markdown files that are absent from the backup.
-Agent assignments are included separately as agent profiles; external agent
-instruction files are not. See [Data export and import](data-export.md).
-
 ## Source map
 
 - `packages/shared/src/instructions.ts`: shared record and create-input contracts

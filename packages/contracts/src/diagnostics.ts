@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { backupPath } from './backup';
 import { providersPath } from './providers';
 import { settingsPath } from './settings';
 
@@ -9,6 +10,10 @@ export const clientHeader = 'X-Foundry-Client';
 export const traceId = z.uuidv4();
 
 export const webRequestRoute = z.enum([
+  backupPath,
+  `${backupPath}/create`,
+  `${backupPath}/inspect`,
+  `${backupPath}/restore`,
   providersPath,
   `${providersPath}/:id`,
   `${providersPath}/:id/enabled`,

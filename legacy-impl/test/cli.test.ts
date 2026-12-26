@@ -17,8 +17,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { runCommand } from 'citty';
-import type { ArgsDef, CommandDef } from 'citty';
-import { exportCommand, importBackup } from '../src/cli/commands/backups';
 import { expect, it, vi } from 'vitest';
 import { createFoundryCommand } from '../src/cli/main';
 import {
@@ -1017,50 +1015,7 @@ it('rejects unknown agents and instructions through the CLI', async () => {
   }
 });
 
-it('exports and imports agent assignments with the backup command handlers', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'foundry-cli-transfer-'));
-  stubHome(directory);
-  vi.stubEnv('FOUNDRY_PASSPHRASE', 'cli backup passphrase');
-
-  try {
-    const instruction = await runJsonCommand(['instructions', 'new', '--name', 'Backup instruction', '--content', '# CLI backup']) as { id: string };
-    await runJsonCommand(['agents', 'instructions', 'assign', 'chatgpt', '--instructions', instruction.id]);
-    await runJsonCommand(['agents', 'instructions', 'enable', 'chatgpt']);
-    await runJsonCommand(['skills', 'create', 'manual', '--name', 'backup-skill', '--description', 'CLI backup skill']);
-    await runJsonCommand(['agents', 'skills', 'assign', 'chatgpt', '--skill', 'backup-skill']);
-    const agentFile = join(directory, '.codex', 'AGENTS.md');
-    const originalDocument = await readFile(agentFile, 'utf8');
-    const skillLink = join(directory, '.agents', 'skills', 'backup-skill');
-    const originalLink = await lstat(skillLink);
-    const backupPath = join(directory, 'backup.foundry-backup');
-    const exported = await runJsonCommand(['--output', backupPath], exportCommand) as { filePath: string };
-    expect(exported).toEqual({ filePath: backupPath });
-    const backupStat = await stat(backupPath);
-    expect(backupStat.mode & 0o777).toBe(0o600);
-
-    const imported = await runJsonCommand([backupPath], importBackup) as { status: string };
-    expect(imported).toEqual({ status: 'imported' });
-    expect(await readFile(agentFile, 'utf8')).toBe(originalDocument);
-    const importedLink = await lstat(skillLink);
-    expect(importedLink.ino).toBe(originalLink.ino);
-    const agentRecord = await readFile(join(directory, '.foundry', 'agents', 'chatgpt.json'), 'utf8');
-    expect(JSON.parse(agentRecord)).toMatchObject({
-      instructions: { enabled: false, instructionIds: [] },
-      skills: { skillNames: [] },
-    });
-    await writeFile(agentFile, 'New outside text\n');
-    await unlink(skillLink);
-    expect(await runJsonCommand([backupPath, '--apply-agents'], importBackup)).toEqual({ status: 'imported' });
-    expect(await readFile(agentFile, 'utf8')).toContain('New outside text\n');
-    expect(await readFile(agentFile, 'utf8')).toContain('# CLI backup');
-    expect(await readlink(skillLink)).toBe(join(directory, '.foundry', 'skills', 'backup-skill'));
-  } finally {
-    vi.unstubAllEnvs();
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-async function runJsonCommand<T extends ArgsDef>(rawArgs: string[], command?: CommandDef<T>): Promise<unknown> {
+async function runJsonCommand(rawArgs: string[]): Promise<unknown> {
   const output: string[] = [];
   const log = vi.spyOn(console, 'log').mockImplementation((...values: unknown[]) => {
     output.push(values.map(String).join(' '));
@@ -1070,9 +1025,7 @@ async function runJsonCommand<T extends ArgsDef>(rawArgs: string[], command?: Co
   process.exitCode = undefined;
 
   try {
-    await (command
-      ? runCommand(command, { rawArgs })
-      : runCommand(createFoundryCommand(), { rawArgs }));
+    await runCommand(createFoundryCommand(), { rawArgs });
     expect(process.exitCode).toBeUndefined();
     expect(error).not.toHaveBeenCalled();
     return parseOutput(output.join('\n'));

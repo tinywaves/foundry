@@ -141,7 +141,9 @@ from the server host for outbound HTTP and HTTPS requests.
 | [Settings](src/settings.ts) | `settingResponse`, `settingsResponse` | Validate one effective setting or a list. |
 | [Providers](src/providers.ts) | `providerInput`, `providerSummary`, `providerResponse`, `providerDetail`, `providerPreview`, `providerModels` | Configure providers and discover models. |
 | [Provider actions](src/providers.ts) | `providerEnabledInput`, `providerEnabledResponse`, `providerDeleteResponse` | Change the enabled state or delete one provider. |
-| [Events](src/events.ts) | `eventsPath`, `serverEvent` | Identify a changed setting key or provider ID. |
+| [Backups](src/backup.ts) | `backupCreate`, `backupInspect`, `backupRestore` | Validate the password, encrypted archive and preview revision. |
+| [Backups](src/backup.ts) | `backupSummary`, `backupCreated`, `backupPreview`, `backupRestored` | Validate counts, archive metadata, comparison and restore results. |
+| [Events](src/events.ts) | `eventsPath`, `serverEvent` | Report a changed setting, provider or full workspace restore. |
 | [Errors](src/errors.ts) | `errorResponse` | Read a structured error code and message. |
 
 A `SettingChange` contains `key` and `value`. In an HTTP PUT request, the

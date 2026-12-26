@@ -1,11 +1,10 @@
-import { definitions, inAppEnabled, settingChange, toggleSidebarShortcut } from '@foundry/contracts';
+import { definitions, settingChange, toggleSidebarShortcut } from '@foundry/contracts';
 import Cancel01Icon from '@hugeicons/core-free-icons/Cancel01Icon';
 import Undo02Icon from '@hugeicons/core-free-icons/Undo02Icon';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { normalizeHotkey, useFormatForDisplay, useHotkeyRecorder } from '@tanstack/react-hotkeys';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSetting } from '#app/data/settings';
 import { Button } from '#components/ui/button';
 import { Kbd, KbdGroup } from '#components/ui/kbd';
 import { Tooltip, TooltipContent, TooltipTrigger } from '#components/ui/tooltip';
@@ -19,7 +18,6 @@ export function ToggleSidebar({ value }: { value: string }) {
   const { t } = useTranslation();
   const fieldRef = useRef<HTMLButtonElement>(null);
   const format = useFormatForDisplay();
-  const shouldShowInlineError = useSetting(inAppEnabled) === 'off';
   // A replacement can arrive before the clear request finishes.
   const save = useSaveSetting({ id: key });
   const isClearing = save.isPending && 'value' in save.variables && save.variables.value === 'off';
@@ -126,9 +124,6 @@ export function ToggleSidebar({ value }: { value: string }) {
             </Tooltip>
           )}
         </div>
-      )}
-      detail={save.isError && shouldShowInlineError && (
-        <p role="alert" className="text-destructive">{t('settings.saveError')}</p>
       )}
     />
   );

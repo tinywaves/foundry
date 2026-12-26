@@ -1,4 +1,4 @@
-import { definitions, inAppEnabled, language, timeFormat, timeZone } from '@foundry/contracts';
+import { definitions, language, timeFormat, timeZone } from '@foundry/contracts';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '#app/data/settings';
 import { Button } from '#components/ui/button';
@@ -72,9 +72,6 @@ export function LanguagePanel() {
           detail={<TimePreview zone={zone} format={settings[timeFormat]} />}
         />
       </SettingsCard>
-      {save.isError && settings[inAppEnabled] === 'off' && (
-        <p role="alert" className="text-destructive">{t('settings.saveError')}</p>
-      )}
     </div>
   );
 }

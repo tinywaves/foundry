@@ -1,13 +1,13 @@
 import { createRef } from 'react';
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { KeyInput } from './index';
+import { PasswordInput } from './index';
 
-it('masks the next key after the parent clears a revealed value', async () => {
+it('masks the next value after the parent clears a revealed password', async () => {
   const ref = createRef<HTMLInputElement>();
   const onChange = vi.fn();
   const tokenInput = (value: string) => (
-    <KeyInput ref={ref} value={value} onChange={onChange} aria-label="Token" showLabel="Show token" hideLabel="Hide token" />
+    <PasswordInput ref={ref} value={value} onChange={onChange} aria-label="Token" showLabel="Show token" hideLabel="Hide token" />
   );
   const view = await render(tokenInput('first'));
   const input = view.getByLabelText('Token', { exact: true });

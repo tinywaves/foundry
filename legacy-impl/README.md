@@ -40,8 +40,6 @@ assignment. `foundry agents skills batch bring-in/delete/assign/unassign`
 applies those operations to multiple entries or skill-agent pairs.
 These commands share the Web UI's services, validation, and storage transactions.
 
-The server also exposes encrypted backup APIs.
-
 ## Requirements and startup
 
 Use Node.js and pnpm versions compatible with `package.json` (currently Node.js
@@ -172,14 +170,6 @@ foundry agents instructions open chatgpt
 See [Agent orchestration](docs/agents.md) for the CLI, API, behavior, and block
 rules.
 
-## Backups
-
-The [backup API](docs/data-export.md) exports and restores Instructions, complete
-Skill trees, and Agent profiles. Imports replace the supported local files.
-External agent documents and Skill links are outside the archive.
-A separate confirmation applies imported Agent configuration or clears saved
-assignments while preserving external files and links.
-
 ## Development
 
 Run the API and Web dev servers separately:
@@ -239,7 +229,5 @@ dist/
 - [Web development](app/web/README.md) and [design rules](app/web/DESIGN.md)
 - [Instructions implementation](docs/instructions.md): Web list, view, edit, API, CLI, and file format
 - [Agent orchestration](docs/agents.md): fixed agent files, drag state, CLI/API, and managed block rules
-- [Data export and import](docs/data-export.md) covers archive validation and replacement.
 - [Foundry Skill](skills/foundry/SKILL.md): installed CLI usage for agents
-- [ADRs](docs/adr/): decisions with current backend and historical UI scope identified
 - [Chatbot research](docs/research/chatbot-api-and-persistence.md): historical proposal

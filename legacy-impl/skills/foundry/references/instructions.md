@@ -290,16 +290,6 @@ updatedAt: 1795801802798
 | Created instruction is not active in an agent | Creation does not assign or enable it | Use `agents instructions assign` and `enable` |
 | Edited content is missing from an enabled agent file | The managed block was changed outside Foundry or the agent file changed later | Run `agents instructions reapply` for that agent |
 
-## Backup boundary
-
-Encrypted backups include all instruction records, including Markdown content
-and timestamps, plus agent assignments. Import fully replaces both and removes
-stored instructions that are absent from the backup. External agent instruction
-files are excluded. Applying imported Agent configuration requires a separate
-confirmation. See
-[Encrypted backups](backups.md#overview).
-
 ## Related
 
 - [Agents](agents.md): assign, reorder, enable, disable, and reapply.
-- [Encrypted backups](backups.md): export and destructive replacement import.

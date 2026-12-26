@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { colorTheme } from '@foundry/contracts';
@@ -13,19 +13,12 @@ function initialTheme(): Theme {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const saved = useSettings().data?.[colorTheme] ?? initialTheme();
-  const { mutate, variables, isPending, isError, reset } = useMutation({
+  const { mutate, variables, isPending } = useMutation({
     scope: { id: colorTheme },
     mutationFn: (value: Theme) => saveSetting({ key: colorTheme, value }),
   });
   // Preview the latest choice while writes run in order. The cache stays authoritative.
   const theme = isPending ? variables : saved;
-
-  useEffect(() => {
-    // A reconnect can confirm a write whose response never reached this window.
-    if (isError && saved === variables) {
-      reset();
-    }
-  }, [isError, saved, variables, reset]);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -47,13 +40,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({
     theme,
-    setTheme(next: Theme) {
+    setTheme(next: Theme, onError: () => void) {
       if (next !== theme) {
-        mutate(next);
+        mutate(next, { onError });
       }
     },
     isSaving: isPending,
-    isError,
-  }), [theme, mutate, isPending, isError]);
+  }), [theme, mutate, isPending]);
   return <ThemeContext value={value}>{children}</ThemeContext>;
 }

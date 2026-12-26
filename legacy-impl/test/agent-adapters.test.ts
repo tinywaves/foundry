@@ -18,9 +18,6 @@ import type { Agent } from '@dhzh/foundry-shared';
 
 import { AgentRegistry, agentRegistry } from '../src/agents/registry';
 import { createFoundryCommand } from '../src/cli/main';
-import { parseImportData } from '../src/features/data-import/contracts';
-import { readExportFiles } from '../src/features/data-export/repository';
-import { parseImportFiles } from '../src/features/data-import/files';
 import { OpenPathService } from '../src/features/open-path/service';
 import { createApiApp } from '../src/server/api';
 import { openFoundryStorage } from '../src/storage/index';
@@ -44,7 +41,7 @@ vi.mock('../src/agents/adapters', async (importOriginal) => {
   };
 });
 
-it('connects a registered agent to CLI, API, instruction cleanup and backups', async () => {
+it('connects a registered agent to CLI, API and instruction cleanup', async () => {
   const home = await mkdtemp(path.join(tmpdir(), 'foundry-adapters-'));
   vi.stubEnv('HOME', home);
   vi.stubEnv('USERPROFILE', home);
@@ -90,15 +87,6 @@ it('connects a registered agent to CLI, API, instruction cleanup and backups', a
     await cli(['agents', 'instructions', 'assign', 'test-agent', '--instructions', `${second.id},${first.id}`]);
     await cli(['agents', 'instructions', 'reapply', 'test-agent']);
     expect(await readFile(filename, 'utf8')).toContain('# Second\n\n# First');
-
-    const exported = parseImportFiles(readExportFiles(storage));
-    expect(exported.agents).toEqual([expect.objectContaining({ id: 'test-agent', instructions: expect.objectContaining({ enabled: true }) })]);
-    expect(parseImportData({ ...exported, instructions: [first, second] }).agents).toEqual(exported.agents);
-    expect(() => parseImportData({
-      ...exported,
-      instructions: [first, second],
-      agents: [{ ...exported.agents[0], id: 'unknown-agent' }],
-    })).toThrow('Invalid agent');
 
     const firstDeletion = await app.request(`/api/instructions/${first.id}`, { method: 'DELETE' });
     expect(firstDeletion.status).toBe(204);

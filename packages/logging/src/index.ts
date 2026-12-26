@@ -50,6 +50,9 @@ const fields = {
   targetVersion: z.string().max(64).regex(/^\d+\.\d+\.\d+(?:-beta\.\d+)?$/),
   action: z.enum(['create', 'update', 'delete', 'toggle', 'set', 'reset', 'read', 'seal', 'preview', 'discover']),
   command: z.enum([
+    'data backup',
+    'data inspect',
+    'data restore',
     'providers list',
     'providers get',
     'providers add',
@@ -68,6 +71,12 @@ const fields = {
   client: z.enum(['cli', 'web', 'desktop']),
   connectionId: traceId,
   code: z.enum([
+    'INVALID_BACKUP',
+    'BACKUP_TOO_LARGE',
+    'UNSUPPORTED_BACKUP',
+    'BACKUP_CHANGED',
+    'BACKUP_FAILED',
+    'RECOVERY_FAILED',
     'INVALID_ICON',
     'INVALID_JSON',
     'INVALID_SETTING',

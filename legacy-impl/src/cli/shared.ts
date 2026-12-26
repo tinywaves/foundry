@@ -1,6 +1,4 @@
 import process from 'node:process';
-import { DataExportService } from '../features/data-export/service';
-import { DataImportService } from '../features/data-import/service';
 import { AgentsService } from '../features/agents/service';
 import { InstructionsService } from '../features/instructions/service';
 import { SkillsService } from '../features/skills/service';
@@ -13,8 +11,6 @@ import type { FoundryStorage } from '../storage/index';
 export interface CliSession {
   storage: FoundryStorage;
   agentsService: AgentsService;
-  dataExportService: DataExportService;
-  dataImportService: DataImportService;
   instructionsService: InstructionsService;
   skillsService: SkillsService;
   openPathService: OpenPathService;
@@ -31,8 +27,6 @@ export async function runCliAction(
     session = {
       storage,
       agentsService: new AgentsService(storage, instructionsService),
-      dataExportService: new DataExportService(storage),
-      dataImportService: new DataImportService(storage),
       instructionsService,
       skillsService: new SkillsService(storage),
       openPathService: new OpenPathService(),
@@ -46,18 +40,6 @@ export async function runCliAction(
   } finally {
     session?.storage.close();
   }
-}
-
-export function resolvePassphrase(value: string | undefined): string {
-  const passphrase = value ?? process.env.FOUNDRY_PASSPHRASE;
-  if (!passphrase) {
-    throw new CliInputError(
-      'PASSPHRASE_REQUIRED',
-      'Provide --passphrase or set FOUNDRY_PASSPHRASE',
-    );
-  }
-
-  return passphrase;
 }
 
 export class CliInputError extends Error {

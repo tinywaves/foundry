@@ -15,6 +15,8 @@ You see the change in every connected window without a reload.
 > **Early development.** You can configure providers and customize
 > Appearance, Notifications, Keyboard shortcuts, [Language & region](apps/web/README.md#language--region),
 > and the [system proxy](apps/web/README.md#advanced).
+> Use [Backup and Restore](apps/web/README.md#backup-and-restore) to move
+> providers and saved settings to a new device.
 > Foundry does not yet run agent sessions or sync across devices.
 
 ## Quick start

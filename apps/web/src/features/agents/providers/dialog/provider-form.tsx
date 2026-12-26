@@ -7,6 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PasswordInput } from '#components/password-input/index';
 import { Button } from '#components/ui/button';
 import { DialogFooter } from '#components/ui/dialog';
 import { Field } from '#components/ui/field';
@@ -16,7 +17,6 @@ import { Textarea } from '#components/ui/textarea';
 import { client, queryClient } from '#app/data/client';
 import type { MessageKey } from '#app/i18n';
 import { providerList } from '#app/data/provider-list';
-import { KeyInput } from '../../../../components/key-input';
 import { useNotifications } from '../../../notifications/use-notifications';
 import { protocols } from '../protocols';
 import { IconPicker } from './icon-picker';
@@ -191,7 +191,7 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
           />
         </Field>
         <Field label={t('providers.apiKey')} error={validation?.invalid.has('apiKey') ? t('providers.invalidKey') : undefined}>
-          <KeyInput
+          <PasswordInput
             value={displayedKey ?? ''}
             disabled={isBusy}
             showLabel={t('providers.showKey')}

@@ -37,6 +37,10 @@ The default base URL is `http://127.0.0.1:11112` in development and
 
 | Method | Path | Result |
 | --- | --- | --- |
+| GET | `/api/v1/backup` | Counts of providers and saved settings |
+| POST | `/api/v1/backup/create` | Send `{ password }` to receive an encrypted archive and metadata. |
+| POST | `/api/v1/backup/inspect` | Send `{ archive, password }` to get the comparison, removed provider names and revision. |
+| POST | `/api/v1/backup/restore` | Send `{ archive, password, revision }` to replace all data and get the restored counts and optional recovery path. |
 | GET | `/api/v1/providers` | List [provider summaries](../../packages/contracts/README.md#providers) without credentials |
 | POST | `/api/v1/providers` | Create a provider and return its redacted configuration (201) |
 | GET | `/api/v1/providers/:id` | Read the configuration including the decrypted API key or null. The response uses `Cache-Control: no-store`. |
@@ -52,6 +56,11 @@ The default base URL is `http://127.0.0.1:11112` in development and
 | DELETE | `/api/v1/settings/:key` | Default value with `updatedAt: null` |
 | GET | `/api/v1/events` | Server-sent events for committed changes |
 | POST | `/api/v1/diagnostics` | Submit [Web diagnostics](#logs) from the same origin |
+
+[Backup requests](src/routes/backup.ts) use JSON and carry the encrypted
+file as a string. Use the revision from inspection for the same archive.
+A committed restore emits one `backup.restored` event. Refresh both
+providers and settings when it arrives.
 
 Send JSON for provider POST and PUT requests. Web reads provider icons locally
 and includes the encoded image in the provider configuration. Provider writes publish
@@ -87,6 +96,10 @@ API errors include `error.code` and `error.message`. Check the
 | Status | Code | Cause |
 | --- | --- | --- |
 | 400 | `INVALID_JSON` or `INVALID_SETTING` | Invalid content type, malformed JSON, extra fields, or an invalid value |
+| 400 | `INVALID_BACKUP`, `UNSUPPORTED_BACKUP` | Invalid request, file or password, or an unsupported format |
+| 400, 413 | `BACKUP_TOO_LARGE` | The generated archive or request exceeds the size limit |
+| 409 | `BACKUP_CHANGED` | The archive or local data changed since the preview |
+| 500 | `BACKUP_FAILED`, `RECOVERY_FAILED` | Foundry could not create a full backup or write the recovery file |
 | 400 | `INVALID_PROVIDER`, `INVALID_PROVIDER_ID`, `INVALID_ICON`, `REENTER_CREDENTIALS` | Invalid provider input |
 | 404 | `PROVIDER_NOT_FOUND` | Unknown provider |
 | 409 | `PROVIDER_DISABLED` | Discovery is disabled |

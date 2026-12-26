@@ -55,8 +55,7 @@ Instructions, agent assignments, and agent files are three separate layers:
 - An agent assignment is an ordered list of instruction IDs. The same
   instruction can be assigned to multiple agents.
 - Assigning only changes Foundry state. The external agent file changes only
-  through `enable`, `disable`, `reapply`, or explicitly applying imported Agent
-  configuration. See [Backups](references/backups.md) for import choices.
+  through `enable`, `disable`, or `reapply`.
 - Foundry owns only its marked block in the external file. Text outside the
   block remains untouched.
 
@@ -160,7 +159,7 @@ foundry agents instructions enable chatgpt
 - Quote values containing spaces or newlines. Commands are non-interactive.
 - Run `foundry` without a command only to read help; it does not initialize
   storage or start the Web UI.
-- Keep backup passphrases and other credentials out of logs and responses.
+- Keep credentials out of logs and responses.
 
 ## Data locations
 
@@ -195,10 +194,6 @@ render it.
 
 ## Safety boundaries
 
-- Backup import is destructive and replaces supported data. Read
-  [Encrypted backups](references/backups.md) before running it.
-- Encrypted backups include instructions and agent assignments, but not the
-  external agent instruction files. Reapply enabled agents after import.
 - Deleting an instruction removes it from every agent assignment. Enabled agents
   are rewritten immediately; removing the last assigned instruction also
   disables that agent and removes its managed block.

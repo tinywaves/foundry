@@ -68,9 +68,3 @@ export function writeAgentInstructionDocument(
     : renderInstructionDocument(existing, contents);
   writeExternalTextAtomic(definition.filePath, next);
 }
-
-export function validateAgentInstructionDocument(definition: AgentDefinition): void {
-  if (existsSync(definition.filePath)) {
-    readFileSync(definition.filePath, 'utf8');
-  }
-}

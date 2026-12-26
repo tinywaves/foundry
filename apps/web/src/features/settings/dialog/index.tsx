@@ -38,6 +38,10 @@ export function SettingsDialog() {
         className="
           flex h-160 max-h-[calc(100dvh-5rem)] w-[calc(100%-5rem)] max-w-240
           gap-0 overflow-hidden p-0
+          data-nested-dialog-open:after:absolute
+          data-nested-dialog-open:after:inset-0
+          data-nested-dialog-open:after:bg-black/40
+          data-nested-dialog-open:after:backdrop-blur-xs
           *:data-[slot=dialog-close]:hidden
         "
       >

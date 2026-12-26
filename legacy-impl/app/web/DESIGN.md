@@ -76,12 +76,6 @@ Markdown source before saving.
 React Query owns server data and request state. Use skeletons for initial loading,
 disable affected controls during writes, and display failures through toasts.
 
-Export asks for a passphrase and confirmation. Import asks for the selected
-backup's passphrase and warns that supported data will be fully replaced.
-Password controls support reveal/hide. Prevent duplicate submissions and dialog
-closure during transfer. Successful import performs a full page reload without
-the hash route; data is fetched again through the normal application startup.
-
 Keep all user-facing copy in the existing four-language i18n resources. Verify
 desktop and narrow layouts, keyboard access, hover, pending, loading, and error
 states affected by a change. Remaining legacy page designs are reference only,

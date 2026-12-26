@@ -12,7 +12,6 @@ import { openFoundryStorage } from '../src/storage/index';
 import { AgentSkillLinks } from '../src/agents/skill-links';
 import { AgentsService } from '../src/features/agents/service';
 import { InstructionsService } from '../src/features/instructions/service';
-import { replaceImportedData } from '../src/features/data-import/repository';
 
 async function setup() {
   const home = await mkdtemp(path.join(os.tmpdir(), 'foundry-skills-'));
@@ -741,20 +740,6 @@ it('keeps assignments across reopening and instruction writes, and does not reli
   reloaded.delete('new-name');
   expect(reopened.get('agents', 'claude-code')?.skills?.skillNames).toEqual([]);
   expect(reopened.get('agents', 'claude-code')?.instructions.instructionIds).toEqual([instruction.id]);
-});
-
-it('preserves local skill assignments and links when importing instruction backups', async () => {
-  const { home, storage } = await setup();
-  const service = new SkillsService(storage);
-  service.create({ name: 'local-only', description: 'Not backed up' });
-  service.setAssignment('local-only', 'chatgpt', true);
-  const exported = { instructions: [], agents: storage.all('agents').map(({ id, instructions }) => ({ id, instructions })) };
-  expect(exported.agents.every((agent) => !('skills' in agent))).toBe(true);
-  replaceImportedData(storage, { ...exported, agents: [] });
-  expect(service.assignments().skills).toEqual([{ name: 'local-only', agentIds: ['chatgpt'] }]);
-  replaceImportedData(storage, exported);
-  expect(service.assignments().skills).toEqual([{ name: 'local-only', agentIds: ['chatgpt'] }]);
-  expect(await readlink(path.join(home, '.agents', 'skills', 'local-only'))).toBe(path.join(storage.path, 'skills', 'local-only'));
 });
 
 it('recovers an interrupted migration to agent ID filenames', async () => {

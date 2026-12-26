@@ -127,7 +127,7 @@ it('lets users retry discovery and replace an unavailable font without overflowi
   await expect.element(option('System')).toBeVisible();
 });
 
-it('keeps a failed font write local to its own row and accepts a retry', async () => {
+it('reports a failed font write through in-app notifications and accepts a retry', async () => {
   const write = Promise.withResolvers<Setting>();
   const save = mockSettings().mockReturnValueOnce(write.promise);
   await mount(appearance);
@@ -136,11 +136,11 @@ it('keeps a failed font write local to its own row and accepts a retry', async (
   await expect.element(face).toBeDisabled();
   await expect.element(mono).toBeEnabled();
   write.reject(new Error('Offline'));
-  await expect.element(page.getByRole('alert')).toHaveTextContent('Could not save the setting. Please try again.');
+  await expect.element(page.getByRole('region', { name: /^Notifications / }).getByRole('alert')).toHaveTextContent('Could not save the setting. Please try again.');
+  await expect.element(page.getByRole('region', { name: 'Appearance' }).getByRole('alert')).not.toBeInTheDocument();
   await expect.element(face).toHaveTextContent('System');
   await face.click();
   await option('Example Sans').click();
   await expect.element(face).toHaveTextContent('Example Sans');
-  await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   expect(save).toHaveBeenCalledTimes(2);
 });

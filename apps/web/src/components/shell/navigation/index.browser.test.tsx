@@ -252,7 +252,7 @@ it('keeps the Settings icon beside the sidebar toggle as the sidebar resizes', a
   const sidebar = page.getByRole('navigation', { name: 'Side navigation' });
   const handle = page.getByRole('separator', { name: 'Resize sidebar' });
   const width = () => sidebar.element().getBoundingClientRect().width;
-  expect(width()).toBe(220);
+  expect(width()).toBe(240);
 
   expect(sidebar.element().querySelector('[data-slot="sidebar-footer"]')).toBeNull();
   function checkAlignment() {
@@ -282,7 +282,7 @@ it('keeps the Settings icon beside the sidebar toggle as the sidebar resizes', a
   await expect.poll(width).toBe(420);
   handle.element().focus();
   await userEvent.keyboard('{Home}{ArrowLeft}');
-  await expect.poll(width).toBe(220);
+  await expect.poll(width).toBe(240);
 });
 
 it('clears the macOS controls and previews the hidden sidebar without moving content', async ({ onTestFinished }) => {

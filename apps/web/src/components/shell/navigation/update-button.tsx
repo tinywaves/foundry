@@ -83,11 +83,11 @@ export function UpdateButton() {
                     icon={Cancel01Icon}
                     aria-hidden="true"
                     className="
-                      absolute size-3 opacity-0
+                      absolute size-2.5 opacity-0
                       group-hover/button:opacity-100
                       group-focus-visible/button:opacity-100
                     "
-                    strokeWidth={2}
+                    strokeWidth={4}
                   />
                 )}
               </span>

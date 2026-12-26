@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export const minimumSidebarWidth = 220;
+export const minimumSidebarWidth = 240;
 const maximumSidebarWidth = 420;
 
 export function SidebarRail({ width, onResize }: { width: number; onResize: (width: number) => void }) {

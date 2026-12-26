@@ -216,8 +216,8 @@ Click **Collapse sidebar** to hide the entire sidebar. Hover over the left
 edge of the window to preview it without moving the page. On macOS the
 hover area starts below the window controls. Click **Expand sidebar** to
 keep it open, or tab to **Show sidebar** and press Enter when the sidebar
-is hidden. Drag the right edge to resize
-the expanded sidebar between 220px and 420px. When the divider has focus,
+is hidden. The sidebar opens at 240px. Drag the right edge to resize it
+between 240px and 420px. When the divider has focus,
 use the arrow keys, Home or End.
 
 In [Keyboard shortcuts](http://127.0.0.1:5173/settings/workspace/shortcuts),

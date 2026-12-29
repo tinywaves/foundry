@@ -154,7 +154,8 @@ it.each([local.id, remote.id])('keeps long source names inside the trigger width
 it.each([
   [minimumWindowWidth, 'left'],
   [1152, 'left'],
-  [1280, 'right'],
+  // At 1280px the system font can make the submenu too wide for the right side.
+  [1440, 'right'],
 ] as const)('aligns the source menu at %ipx and opens the Cloudflare D1 SQLite Database submenu on the %s', async (width, side) => {
   await page.viewport(width, 600);
   mockSettings();

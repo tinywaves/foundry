@@ -22,7 +22,7 @@ version where applicable. These examples show how discovery resolves paths.
 Optional fields are `enabled` (default true), `description`, `website`, `icon`
 (Base64 image data URL or null), `models` (custom entries with a unique
 `modelId` and optional `name`), and `apiKey`. Blank model names default to
-the trimmed model ID. A detail read returns the decrypted `apiKey` or null.
+the trimmed model ID. A detail read returns the saved `apiKey` or null.
 Create and update responses indicate key presence with `hasApiKey`. On edit,
 omit `apiKey` to retain it or send null to clear it.
 
@@ -141,6 +141,7 @@ from the server host for outbound HTTP and HTTPS requests.
 | [Settings](src/settings.ts) | `settingResponse`, `settingsResponse` | Validate one effective setting or a list. |
 | [Providers](src/providers.ts) | `providerInput`, `providerSummary`, `providerResponse`, `providerDetail`, `providerPreview`, `providerModels` | Configure providers and discover models. |
 | [Provider actions](src/providers.ts) | `providerEnabledInput`, `providerEnabledResponse`, `providerDeleteResponse` | Change the enabled state or delete one provider. |
+| [Data sources](src/data-sources.ts) | `sourceAction`, `sourceEdit`, `sourceDetail`, `sourceStatus`, `d1Credentials`, `d1Databases` | Validate connection operations and Cloudflare D1 SQLite Database discovery. Only a single connection detail includes its saved token. |
 | [Backups](src/backup.ts) | `backupCreate`, `backupInspect`, `backupRestore` | Validate the password, encrypted archive and preview revision. |
 | [Backups](src/backup.ts) | `backupSummary`, `backupCreated`, `backupPreview`, `backupRestored` | Validate counts, archive metadata, comparison and restore results. |
 | [Events](src/events.ts) | `eventsPath`, `serverEvent` | Report a changed setting, provider or full workspace restore. |

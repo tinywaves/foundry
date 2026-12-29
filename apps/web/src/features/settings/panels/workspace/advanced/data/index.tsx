@@ -4,6 +4,7 @@ import Upload01Icon from '@hugeicons/core-free-icons/Upload01Icon';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SourcePicker } from '../../../../../data-sources';
 import { Button } from '#components/ui/button';
 import { Input } from '#components/ui/input';
 import { useNotifications } from '../../../../../notifications/use-notifications';
@@ -18,6 +19,11 @@ export function Data() {
   const [dialog, setDialog] = useState<'create' | File>();
   return (
     <SettingsCard title="settings.advanced.data.title">
+      <SettingsRow
+        title="sources.title"
+        description="sources.description"
+        control={<SourcePicker />}
+      />
       <SettingsRow
         title="settings.advanced.data.backup"
         description="settings.advanced.data.backupDescription"

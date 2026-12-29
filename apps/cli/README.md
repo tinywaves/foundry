@@ -28,6 +28,16 @@ server on `11112`. The built and installed CLI use `11111`.
 | Command | Behavior |
 | --- | --- |
 | `web [--no-open]` | Start or reuse Web and print the URL. Use `--no-open` to skip opening a browser. |
+| `data source list` | Show the active source, saved connections and any startup problem. |
+| `data source get <id>` | Read one connection, including its saved API token when applicable. |
+| `data source d1-databases --file <path\|->` | List Cloudflare D1 SQLite Database IDs and names without saving a connection. |
+| `data source add --file <path\|->` | Add a remote connection and keep the current selection. |
+| `data source edit <id> --file <path\|->` | Rename Local SQLite or update a Cloudflare D1 SQLite Database connection. |
+| `data source test <id>` | Check Local SQLite or a saved Cloudflare D1 SQLite Database connection. |
+| `data source test --file <path\|->` | Check a proposed remote connection without saving it or initializing the database. |
+| `data source switch <id>` | Switch all clients on the server without copying data. |
+| `data source remove <id> --confirm` | Forget an inactive remote connection. |
+| `data source repair --confirm` | Save a copy of malformed config.json and restore the Local default. |
 | `data backup [--file <path>]` | Save an encrypted backup. The output file must be new. |
 | `data inspect <file>` | Verify a backup and compare it with the current workspace without writing. |
 | `data restore <file> --confirm` | Replace all providers and saved settings with the backup. |
@@ -37,7 +47,7 @@ server on `11112`. The built and installed CLI use `11111`.
 | `providers edit <id> --file <path>` | Update the fields in a JSON file or stdin. Arrays replace the previous list. |
 | `providers enable <id>` | Enable one provider. |
 | `providers disable <id>` | Disable one provider. |
-| `providers delete <id> --confirm` | Soft-delete one provider, retaining its encrypted key. |
+| `providers delete <id> --confirm` | Soft-delete one provider, retaining its API key. |
 | `providers models <id>` | Discover live models with custom names taking precedence. |
 | `settings list` | List all settings with their effective values. |
 | `settings fonts` | List installed font families for both font settings. |
@@ -47,6 +57,10 @@ server on `11112`. The built and installed CLI use `11111`.
 
 Data, provider and settings commands reuse a running server or start one for
 the duration of the command. The saved values persist after that process exits.
+
+For `data source remove`, `data source repair`, `data restore` and `providers delete`,
+pass `--confirm` once as a standalone flag. Omit it to decline. The CLI rejects
+values such as `--confirm false` and `--confirm=0` before making changes.
 
 Use `system` for the platform default or pass an exact family name from
 `settings fonts`. Quote names containing spaces. The example assumes
@@ -99,6 +113,65 @@ pnpm dev:cli settings set workspace.language-region.region.time-zone Asia/Singap
 pnpm dev:cli settings set workspace.language-region.region.time-format 'DD/MM/YYYY HH:mm:ss' --json
 pnpm dev:cli settings reset workspace.language-region.region.time-zone --json
 ```
+
+## Data sources
+
+Run `foundry data source list --json` for saved connection IDs. The built-in ID is `local`.
+Use `foundry data source get <id>` to read one connection. For a remote
+connection, both plain and JSON output include the saved API token. Keep
+this output out of shared logs. Lists and action results omit tokens.
+
+Use `test` with either a saved ID or a proposed connection file. The file
+uses the same JSON format as `add`. Neither test changes the active source.
+The Local SQLite check opens the existing database read-only and verifies
+its compatibility without applying migrations. If the CLI starts a server
+with Local SQLite active, normal startup can initialize or migrate the
+database before the check runs.
+
+```sh
+foundry data source test local
+foundry data source test "$source_id" --json
+foundry data source test --file connection.json
+foundry data source test --file - --json < connection.json
+```
+
+To find a Cloudflare D1 SQLite Database ID, pass a JSON object containing only
+`accountId` and `apiToken` in a file or via stdin. This read-only lookup returns each
+database's `id` and `name`. It leaves saved connections and the active source
+unchanged. Use the returned `id` as `databaseId` when adding a connection.
+
+```sh
+foundry data source d1-databases --file - --json < credentials.json
+```
+
+To add a connection, pass a JSON object with `name`, `from` set to `cloudflare-d1`, and a `config`
+object containing `accountId`, `databaseId` and `apiToken`.
+Use `--file -` to read JSON from stdin. Keep secrets out of shell history.
+Adding a connection runs a fresh read-only check before initializing a
+dedicated empty database or opening an existing compatible database.
+Each device can use its own API token. Protect the local `config.json`,
+which contains the API token in plaintext.
+
+To edit a connection, pass a JSON object with `name`. Local SQLite accepts
+only that field. For Cloudflare D1 SQLite Database, you can also supply
+`accountId`, `databaseId` and `apiToken` at the top level. Foundry keeps
+omitted values and tests the resulting connection before saving it. Set
+`source_id` to the ID from `foundry data source list` and pass the edits
+from a file or stdin.
+
+```sh
+foundry data source edit "$source_id" --file - --json < changes.json
+```
+
+Edits preserve the source ID, even when you change the account or database.
+Reuse `$source_id` for subsequent commands. Connected windows reload when
+you change the active source's account, database or token. Editing an
+inactive source leaves it inactive.
+
+Use `foundry data source switch <id>` to select the [data source](../web/README.md#data-sources)
+for subsequent commands. Selecting the current source again skips the reconnect
+and window reload unless the server has recorded a connection problem.
+Backup and restore act on the selected source.
 
 ## Backups
 

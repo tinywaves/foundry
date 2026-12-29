@@ -43,6 +43,7 @@ it('updates the typography heading and copy action when the system language chan
 it('applies each font independently and restores system fonts', async () => {
   const save = mockSettings();
   await mount(appearance);
+  const menu = page.getByRole('listbox');
   await expect.element(face).toBeEnabled();
   expect(bodyFont()).toContain('system-ui');
   expect(codeFont()).toContain('ui-monospace');
@@ -51,6 +52,7 @@ it('applies each font independently and restores system fonts', async () => {
   expect(getComputedStyle(option('System').getByText('System').element()).fontFamily).toContain('system-ui');
   expect(getComputedStyle(option('Example Sans').getByText('Example Sans').element()).fontFamily).toContain('Example Sans');
   await option('Example Sans').click();
+  await expect.element(menu).not.toBeInTheDocument();
   await expect.poll(bodyFont).toContain('Example Sans');
   expect(save).toHaveBeenCalledWith({ key: interfaceFont, value: 'Example Sans' });
   expect(codeFont()).toContain('ui-monospace');
@@ -66,12 +68,14 @@ it('applies each font independently and restores system fonts', async () => {
   await userEvent.keyboard('{ArrowDown}');
   await expect.element(option('Example Mono')).toHaveFocus();
   await userEvent.keyboard('{Enter}');
+  await expect.element(menu).not.toBeInTheDocument();
   await expect.poll(codeFont).toContain('Example Mono');
   expect(getComputedStyle(mono.getByText('Example Mono').element()).fontFamily).toContain('Example Mono');
   expect(bodyFont()).toContain('Example Sans');
   expect(save).toHaveBeenCalledWith({ key: monospaceFont, value: 'Example Mono' });
   await face.click();
   await option('System').click();
+  await expect.element(menu).not.toBeInTheDocument();
   await expect.poll(bodyFont).toContain('system-ui');
   expect(codeFont()).toContain('Example Mono');
   await mono.click();

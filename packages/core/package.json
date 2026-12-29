@@ -10,6 +10,7 @@
     "@foundry/contracts": "workspace:*",
     "@foundry/logging": "workspace:*",
     "better-sqlite3": "catalog:database",
+    "cloudflare": "catalog:network",
     "drizzle-orm": "catalog:database",
     "undici": "catalog:network"
   },

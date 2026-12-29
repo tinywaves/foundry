@@ -2,19 +2,24 @@ import { Buffer } from 'node:buffer';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
 import { createServer } from 'node:net';
 import path from 'node:path';
 import process from 'node:process';
+import { text } from 'node:stream/consumers';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 import type { TestContext } from 'vitest';
 import {
   betaUpdates,
+  d1DatabasesPath,
+  dataSourcesPath,
   inAppDuration,
   inAppPosition,
   interfaceFont,
   language,
   monospaceFont,
+  serverIdentity,
   settingKey,
   sitesModel,
   systemProxy,
@@ -51,8 +56,175 @@ async function openCli({ onTestFinished, signal }: TestContext) {
     const result = await run(...args);
     return JSON.parse(result.stdout) as unknown;
   }
-  return { options, run, cli };
+  return { options, port, run, cli };
 }
+
+it('manages the single local connection through the server and guards removal', async (context) => {
+  const { options, cli, run } = await openCli(context);
+  const command = ['data', 'source'];
+  expect(await cli(...command, 'list', '--json')).toMatchObject({ data: { active: 'local', sources: [{ id: 'local', name: 'Local SQLite' }] } });
+  const file = path.join(options.root, 'rename.json');
+  writeFileSync(file, JSON.stringify({ name: 'Home' }));
+  await cli(...command, 'edit', 'local', '--file', file, '--json');
+  expect(await cli(...command, 'list', '--json')).toMatchObject({ data: { sources: [{ name: 'Home' }] } });
+  const local = { id: 'local', name: 'Home', from: 'local-sqlite', config: {} };
+  expect(await cli(...command, 'get', 'local', '--json')).toEqual({ data: local });
+  expect(await cli(...command, 'test', 'local', '--json')).toEqual({ data: { active: 'local', sources: [local], problem: null } });
+  await expect(run(...command, 'remove', 'local', '--json')).rejects.toMatchObject({ stdout: expect.stringContaining('CONFIRMATION_REQUIRED') });
+}, cliTimeout);
+
+it('returns the saved token only for explicit source details and tests saved or draft connections', async (context) => {
+  const { options, port, run } = await openCli(context);
+  const id = 'ead5d1e4-3510-42d7-9bf4-5689c20a2efa';
+  const address = { accountId: 'account', databaseId: 'database' };
+  const source = { name: 'Remote', from: 'cloudflare-d1', config: { ...address, apiToken: 'private-saved-token' } };
+  const draft = { ...source, config: { ...address, apiToken: 'private-draft-token' } };
+  const status = { active: id, sources: [{ ...source, id, config: address }], problem: null };
+  const requests: unknown[] = [];
+  const server = createHttpServer(async (req, res) => {
+    if (req.method === 'HEAD') {
+      res.writeHead(200, { Server: serverIdentity }).end();
+      return;
+    }
+    const body = req.method === 'POST' ? JSON.parse(await text(req)) : undefined;
+    requests.push({ method: req.method, url: req.url, body });
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(req.url === `${dataSourcesPath}/${id}` ? { ...source, id } : status));
+  });
+  context.onTestFinished(() => {
+    server.close();
+  });
+  server.listen(Number(port), '127.0.0.1');
+  await once(server, 'listening');
+  const command = ['data', 'source'];
+  const plain = await run(...command, 'get', id);
+  const json = await run(...command, 'get', id, '--json');
+  expect(JSON.parse(plain.stdout)).toEqual({ ...source, id });
+  expect(JSON.parse(json.stdout)).toEqual({ data: { ...source, id } });
+  const saved = await run(...command, 'test', id, '--json');
+  const file = path.join(options.root, 'draft.json');
+  writeFileSync(file, JSON.stringify(draft));
+  const fromFile = await run(...command, 'test', '--file', file);
+  const fromStdin = run(...command, 'test', '--file', '-', '--json');
+  fromStdin.child.stdin!.end(JSON.stringify(draft));
+  const piped = await fromStdin;
+  expect(JSON.parse(saved.stdout)).toEqual({ data: status });
+  expect(JSON.parse(fromFile.stdout)).toEqual(status);
+  expect(JSON.parse(piped.stdout)).toEqual({ data: status });
+  expect(requests).toEqual([
+    { method: 'GET', url: `${dataSourcesPath}/${id}` },
+    { method: 'GET', url: `${dataSourcesPath}/${id}` },
+    { method: 'POST', url: dataSourcesPath, body: { action: 'test', id } },
+    { method: 'POST', url: dataSourcesPath, body: { action: 'test-config', source: draft } },
+    { method: 'POST', url: dataSourcesPath, body: { action: 'test-config', source: draft } },
+  ]);
+  for (const output of [plain.stderr, json.stderr, saved.stdout, fromFile.stdout, piped.stdout, readFileSync(logFile(options.logs), 'utf8')]) {
+    expect(output).not.toMatch(/private-saved-token|private-draft-token/);
+  }
+}, cliTimeout);
+
+it('rejects invalid source IDs and ambiguous test inputs before reading a file or connecting', async (context) => {
+  const { run } = await openCli(context);
+  for (const args of [['get', 'bad-id'], ['test'], ['test', 'local', 'local'], ['test', 'local', '--file', 'missing.json']]) {
+    await expect(run('data', 'source', ...args, '--json')).rejects.toMatchObject({
+      code: 1,
+      stdout: expect.stringContaining('INVALID_SOURCE'),
+      stderr: '',
+    });
+  }
+}, cliTimeout);
+
+it('lists Cloudflare D1 SQLite Database names and IDs from stdin or a file without exposing credentials', async (context) => {
+  const { options, port, run } = await openCli(context);
+  const credentials = { accountId: 'a'.repeat(32), apiToken: 'private-list-token' };
+  const databases = [{ id: '0c323e8e-20ed-46a1-a853-bdb43f676b93', name: 'Cloud' }];
+  const requests: unknown[] = [];
+  const authError = { code: 'SOURCE_AUTH', message: 'Check the API token' };
+  const server = createHttpServer(async (req, res) => {
+    if (req.method === 'HEAD') {
+      res.writeHead(200, { Server: serverIdentity }).end();
+      return;
+    }
+    const body = JSON.parse(await text(req));
+    requests.push({ method: req.method, url: req.url, body });
+    const isPermitted = body.apiToken === credentials.apiToken;
+    res.writeHead(isPermitted ? 200 : 400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(isPermitted ? databases : { error: authError }));
+  });
+  context.onTestFinished(() => {
+    server.close();
+  });
+  server.listen(Number(port), '127.0.0.1');
+  await once(server, 'listening');
+  const command = ['data', 'source', 'd1-databases', '--file'];
+  const lookup = (input: unknown) => {
+    const result = run(...command, '-', '--json');
+    result.child.stdin!.end(JSON.stringify(input));
+    return result;
+  };
+  const listed = await lookup(credentials);
+  expect(JSON.parse(listed.stdout)).toEqual({ data: databases });
+  const file = path.join(options.root, 'credentials.json');
+  writeFileSync(file, JSON.stringify(credentials));
+  const plain = await run(...command, file);
+  expect(JSON.parse(plain.stdout)).toEqual(databases);
+  await expect(lookup({ ...credentials, databaseId: databases[0].id })).rejects.toMatchObject({
+    code: 1,
+    stdout: expect.stringContaining('INVALID_SOURCE'),
+  });
+  const invalid = { ...credentials, apiToken: 'invalid-list-token' };
+  await expect(lookup(invalid)).rejects.toMatchObject({
+    code: 1,
+    stdout: `${JSON.stringify({ error: authError })}\n`,
+    stderr: '',
+  });
+  expect(requests).toEqual([credentials, credentials, invalid].map((body) => ({ method: 'POST', url: d1DatabasesPath, body })));
+  for (const output of [listed.stderr, plain.stderr, readFileSync(logFile(options.logs), 'utf8')]) {
+    expect(output).not.toMatch(/private-list-token|invalid-list-token/);
+  }
+}, cliTimeout);
+
+it('sends only the supplied Cloudflare D1 SQLite Database edits and keeps tokens out of output and logs', async (context) => {
+  const { options, port, run } = await openCli(context);
+  const id = 'ead5d1e4-3510-42d7-9bf4-5689c20a2efa';
+  const address = { accountId: 'a'.repeat(32), databaseId: '0c323e8e-20ed-46a1-a853-bdb43f676b93' };
+  const apiToken = 'private-d1-token';
+  const changes = { name: 'Remote', ...address, apiToken };
+  const local = { id: 'local', name: 'Local', from: 'local-sqlite', config: {} };
+  const remote = { id, name: changes.name, from: 'cloudflare-d1', config: address };
+  const requests: unknown[] = [];
+  const server = createHttpServer(async (req, res) => {
+    if (req.method === 'HEAD') {
+      res.writeHead(200, { Server: serverIdentity }).end();
+      return;
+    }
+    const body = JSON.parse(await text(req));
+    requests.push({ method: req.method, url: req.url, body });
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ active: local.id, sources: [local, { ...remote, name: body.changes.name }], problem: null }));
+  });
+  context.onTestFinished(() => {
+    server.close();
+  });
+  server.listen(Number(port), '127.0.0.1');
+  await once(server, 'listening');
+  const edit = run('data', 'source', 'edit', id, '--file', '-', '--json');
+  edit.child.stdin!.end(JSON.stringify(changes));
+  const edited = await edit;
+  expect(JSON.parse(edited.stdout).data).toMatchObject({ active: local.id, sources: [local, remote] });
+  const file = path.join(options.root, 'changes.json');
+  const name = 'Remote workspace';
+  writeFileSync(file, JSON.stringify({ name }));
+  const renamed = await run('data', 'source', 'edit', id, '--file', file);
+  expect(JSON.parse(renamed.stdout).sources).toContainEqual({ ...remote, name });
+  expect(requests).toEqual([
+    { method: 'POST', url: dataSourcesPath, body: { action: 'edit', id, changes } },
+    { method: 'POST', url: dataSourcesPath, body: { action: 'edit', id, changes: { name } } },
+  ]);
+  for (const output of [edited.stdout, edited.stderr, renamed.stdout, renamed.stderr, readFileSync(logFile(options.logs), 'utf8')]) {
+    expect(output).not.toContain(apiToken);
+  }
+}, cliTimeout);
 
 it('discovers supported commands offline and rejects removed commands', async (context) => {
   const { options, run, cli } = await openCli(context);
@@ -63,6 +235,23 @@ it('discovers supported commands offline and rejects removed commands', async (c
   }
   const schema = await cli('settings', '--schema');
   const manifest = await cli('--llms');
+  expect(manifest).toMatchObject({
+    commands: expect.arrayContaining([
+      'data source get <id>',
+      'data source switch <id>',
+      'data source d1-databases --file <path|->',
+      'data source edit <id> --file <path|->',
+      'data source test <id>',
+      'data source test --file <path|->',
+    ]),
+    sourceAdapters: expect.arrayContaining([
+      expect.objectContaining({ id: 'cloudflare-d1', name: 'Cloudflare D1 SQLite Database', fields: ['accountId', 'databaseId', 'apiToken'] }),
+    ]),
+    sourceUsage: expect.not.stringContaining('password'),
+  });
+  expect(manifest).toHaveProperty('sourceUsage', expect.stringContaining('{accountId,apiToken}'));
+  expect(manifest).toHaveProperty('sourceUsage', expect.stringContaining('{name,accountId?,databaseId?,apiToken?}'));
+  expect(manifest).toHaveProperty('sourceUsage', expect.stringContaining('Edits preserve the source ID'));
   expect(language).toBe('workspace.language-region.language.language');
   expect(timeZone).toBe('workspace.language-region.region.time-zone');
   expect(timeFormat).toBe('workspace.language-region.region.time-format');

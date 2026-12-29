@@ -23,6 +23,7 @@ catalogs:
     pino: 10.4.0
 
   network:
+    cloudflare: 7.5.0
     undici: 7.30.5
 
   react:

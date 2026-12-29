@@ -12,6 +12,9 @@ The [launcher](../runtime/README.md#server-lifecycle) uses
 
 The optional second argument to `createClient` accepts `{ client: 'cli', traceId }`
 for a whole command or `{ client: 'web', report }` for browser diagnostics.
+Web passes the page's `foundry-source` meta value as `source`. The CLI
+reuses the first `X-Foundry-Source` response header within the command.
+Both values bind requests to the connection ID and its database address.
 The [transport](src/transport.ts) validates responses and reports browser-only
 failures with [safe request metadata](../logging/README.md). An EventSource
 uses a trace ID in the query string across reconnects.
@@ -35,12 +38,16 @@ handles [server startup](../runtime/README.md#server-lifecycle).
 
 | Method | Result |
 | --- | --- |
+| `sources.list()` | Active ID and saved connections without secrets |
+| `sources.get(id)` | One connection for editing, including the saved API token for Cloudflare D1 SQLite Database |
+| `sources.d1Databases({ accountId, apiToken }, signal?)` | For Cloudflare D1 SQLite Database, list the account's database names and IDs without saving a connection. |
+| `sources.execute(action)` | Test, add, edit, switch, remove or repair a connection |
 | `backup.summary()` | Provider and saved setting counts |
 | `backup.create(password)` | Encrypted archive, timestamp, app version and counts |
 | `backup.inspect({ archive, password })` | Comparison, removed providers and a revision for restore |
 | `backup.restore({ archive, password, revision })` | Restored counts and the recovery file path or null |
 | `providers.list()` | [Provider summaries](../contracts/README.md#providers) with icons, connection settings, custom model counts and the read-only `inUse` flag |
-| `providers.get(id)` | Provider details including the decrypted API key or null |
+| `providers.get(id)` | Provider details including the saved API key or null |
 | `providers.create(input)`, `providers.update(id, input)` | Saved provider without secrets |
 | `providers.setEnabled(id, isEnabled)` | Provider ID and enabled state |
 | `providers.delete(id)` | ID of the soft-deleted provider |
@@ -62,7 +69,7 @@ saved value again.
 In a browser, `client.subscribe(refresh)` opens an `EventSource` and
 returns a function that closes it. The [subscription](src/events.ts)
 calls `refresh` on initial connection, on reconnect, and on each valid
-`settings.changed`, `providers.changed` or `backup.restored` event. The callback receives the event
+`sources.changed`, `settings.changed`, `providers.changed` or `backup.restored` event. The callback receives the event
 on changes and no arguments on connection.
 
 EventSource handles transient disconnects. If a proxy closes the stream
@@ -72,8 +79,8 @@ and provider queries on each connection.
 
 ## Errors
 
-The [transport](src/transport.ts) rejects redirects and sets a five-second
-default timeout. Model discovery allows 20 seconds and backup POST requests allow 60 seconds. A structured API error becomes an `ApiError`
+The [transport](src/transport.ts) rejects redirects and sets a 30-second
+default timeout. Model discovery allows 20 seconds and source and backup POST requests allow 60 seconds. A structured API error becomes an `ApiError`
 with `code` and `message`. A non-JSON HTTP failure uses `HTTP_ERROR`.
 Network errors and response validation failures can also reject the call.
 See the [connectivity tests](../../tests/connectivity.test.ts) for examples.

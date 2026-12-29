@@ -12,7 +12,14 @@ import { Button } from '#components/ui/button';
 import { DialogFooter } from '#components/ui/dialog';
 import { Field } from '#components/ui/field';
 import { Input } from '#components/ui/input';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '#components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#components/ui/select';
 import { Textarea } from '#components/ui/textarea';
 import { client, queryClient } from '#app/data/client';
 import type { MessageKey } from '#app/i18n';
@@ -24,7 +31,10 @@ import { createModelDraft } from './model-draft';
 import { Models } from './models';
 import { validateProvider } from './validation';
 
-const protocolOptions = providerProtocol.options.map((value) => ({ value, label: protocols[value].label }));
+const protocolOptions = providerProtocol.options.map((value) => ({
+  value,
+  label: protocols[value].label,
+}));
 
 export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
   nameRef: Ref<HTMLInputElement>;
@@ -43,7 +53,9 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
   const [website, setWebsite] = useState(provider?.website ?? '');
   const [description, setDescription] = useState(provider?.description ?? '');
   const [icon, setIcon] = useState(provider?.icon ?? null);
-  const [models, setModels] = useState(() => provider?.models.map((model) => createModelDraft(model)) ?? []);
+  const [models, setModels] = useState(
+    () => provider?.models.map((model) => createModelDraft(model)) ?? [],
+  );
   const [activeModel, setActiveModel] = useState<string>();
   const iconErrorId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -90,7 +102,7 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
     setBusy('save');
     try {
       if (provider) {
-        await client.providers.update(provider.id, input.data);
+        await client.providers.update(provider.id, input.data, provider.updatedAt);
       } else {
         await client.providers.create(input.data);
       }
@@ -113,7 +125,11 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
       } else {
         notifications.inApp({
           type: 'error',
-          body: t('providers.saveError'),
+          body: t(
+            error_ instanceof ApiError && error_.code === 'PROVIDER_CHANGED'
+              ? 'sources.providerChanged'
+              : 'providers.saveError',
+          ),
           id: 'provider-save',
         });
       }
@@ -150,8 +166,17 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
             {t(iconMessage)}
           </p>
         )}
-        <Field label={t('providers.name')} required error={validation?.invalid.has('name') ? t('providers.invalidName') : undefined}>
-          <Input ref={nameRef} required value={name} onChange={(event) => setName(event.target.value)} />
+        <Field
+          label={t('providers.name')}
+          required
+          error={validation?.invalid.has('name') ? t('providers.invalidName') : undefined}
+        >
+          <Input
+            ref={nameRef}
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
         </Field>
         <Field label={t('providers.protocol')} required>
           <Select
@@ -169,7 +194,14 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {protocolOptions.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                {protocolOptions.map(({ value, label }) => (
+                  <SelectItem
+                    key={value}
+                    value={value}
+                  >
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectGroup>
             </SelectContent>
           </Select>
@@ -177,7 +209,11 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
         <Field
           label={t('providers.baseUrl')}
           required
-          error={validation?.invalid.has('baseUrl') ? t('providers.invalidUrl') : (requiresNewKey ? t('providers.reenter') : undefined)}
+          error={
+            validation?.invalid.has('baseUrl')
+              ? t('providers.invalidUrl')
+              : (requiresNewKey ? t('providers.reenter') : undefined)
+          }
         >
           <Input
             required
@@ -190,7 +226,10 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
             }}
           />
         </Field>
-        <Field label={t('providers.apiKey')} error={validation?.invalid.has('apiKey') ? t('providers.invalidKey') : undefined}>
+        <Field
+          label={t('providers.apiKey')}
+          error={validation?.invalid.has('apiKey') ? t('providers.invalidKey') : undefined}
+        >
           <PasswordInput
             value={displayedKey ?? ''}
             disabled={isBusy}
@@ -202,7 +241,10 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
             }}
           />
         </Field>
-        <Field label={t('providers.website')} error={validation?.invalid.has('website') ? t('providers.invalidWebsite') : undefined}>
+        <Field
+          label={t('providers.website')}
+          error={validation?.invalid.has('website') ? t('providers.invalidWebsite') : undefined}
+        >
           <Input type="url" value={website} onChange={(event) => setWebsite(event.target.value)} />
         </Field>
         <Field label={t('providers.description')}>
@@ -223,7 +265,14 @@ export function ProviderForm({ nameRef, provider, onClose, busy, setBusy }: {
         />
       </div>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose} disabled={isBusy}>{t('providers.cancel')}</Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={isBusy}
+        >
+          {t('providers.cancel')}
+        </Button>
         <Button type="submit" disabled={isBusy} aria-busy={busy === 'save'}>
           {busy === 'save' && (
             <HugeiconsIcon

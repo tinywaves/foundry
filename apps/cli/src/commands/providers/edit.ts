@@ -9,7 +9,7 @@ export function edit(run: RunProviders) {
     args: { ...common, id, file },
     run: ({ args }) => run(args, async (client) => {
       const current = await client.get(parseId(args.id));
-      return client.update(current.id, await readProvider(args.file, current));
+      return client.update(current.id, await readProvider(args.file, current), current.updatedAt);
     }),
   });
 }

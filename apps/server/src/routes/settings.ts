@@ -12,11 +12,11 @@ function requireKey(c: Context) {
   return key.data;
 }
 
-export function settingsRoutes(service: Core['settings']) {
+export function settingsRoutes(core: Core) {
   const routes = new Hono();
-  routes.get('/', (c) => c.json(service.list()));
-  routes.get('/fonts', async (c) => c.json(await service.fonts()));
-  routes.get('/:key', (c) => c.json(service.get(requireKey(c))));
+  routes.get('/', async (c) => c.json(await core.settings.list()));
+  routes.get('/fonts', async (c) => c.json(await core.settings.fonts()));
+  routes.get('/:key', async (c) => c.json(await core.settings.get(requireKey(c))));
   routes.put('/:key', async (c) => {
     const key = requireKey(c);
     let body: unknown;
@@ -27,12 +27,12 @@ export function settingsRoutes(service: Core['settings']) {
     }
     const value = settingValue.safeParse(body);
     const change = settingChange.safeParse({ key, value: value.data?.value });
-    const saved = change.success ? await service.set(change.data) : null;
+    const saved = change.success ? await core.settings.set(change.data) : null;
     if (!saved) {
       throw new ServiceError('INVALID_SETTING', 'Invalid value for this setting', 400);
     }
     return c.json(saved);
   });
-  routes.delete('/:key', (c) => c.json(service.reset(requireKey(c))));
+  routes.delete('/:key', async (c) => c.json(await core.settings.reset(requireKey(c))));
   return routes;
 }

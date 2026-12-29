@@ -11,7 +11,7 @@ export interface WebRoot {
   mode: 'development' | 'production';
 }
 
-export function webRoutes({ root, mode }: WebRoot, settings: Core['settings']) {
+export function webRoutes({ root, mode }: WebRoot, core: Core) {
   const routes = new Hono();
   routes.on('GET', [...webPages, '/settings/*'], async (c) => {
     let html;
@@ -29,7 +29,15 @@ export function webRoutes({ root, mode }: WebRoot, settings: Core['settings']) {
         '<head>\n    <script type="module" src="/@vite/client"></script>',
       );
     }
-    const theme = settings.get(colorTheme).value;
+    const { active, problem } = core.sources.status();
+    html = html.replace(
+      '<head>',
+      () => `<head><meta name="foundry-source" content="${core.sources.target}">`,
+    );
+    const setting = active === 'local' && !problem
+      ? await core.settings.get(colorTheme)
+      : undefined;
+    const theme = setting?.value;
     if (theme === 'dark' || theme === 'light') {
       html = html.replace(
         'name="color-scheme" content="light dark"',

@@ -61,7 +61,7 @@ it('logs one safe warning for a failed model lookup and preserves the fallback',
     apiKey: 'private-token',
     models: [{ modelId: 'manual' }],
   });
-  const { id } = core.providers.create(input);
+  const { id } = await core.providers.create(input);
   const failure = new TypeError('private-token', { cause: Object.assign(new Error('private-route'), { code: 'UND_ERR_CONNECT_TIMEOUT' }) });
   vi.stubGlobal('fetch', (url: URL, init: RequestInit) => (
     url.origin === options.url ? app.request(url.href, init) : Promise.reject(failure)
@@ -242,7 +242,7 @@ it('preserves a committed write when the log directory is unavailable', async ()
     core.close();
   });
   await core.settings.set({ key: systemProxy, value: 'on' });
-  expect(core.settings.get(systemProxy).value).toBe('on');
+  expect(await core.settings.get(systemProxy)).toMatchObject({ value: 'on' });
   expect(written).toContain('settings.changed');
   expect(written).not.toContain('"on"');
 });
@@ -252,11 +252,13 @@ it('reports client failures using only route templates and correlates invalid re
   const report = vi.fn();
   const fetch = vi.fn()
     .mockRejectedValueOnce(new TypeError('private-path'))
-    .mockResolvedValueOnce(Response.json({ name: 'private-name' }, { headers: { [requestHeader]: requestId } }));
+    .mockResolvedValueOnce(Response.json({ name: 'private-name' }, { headers: { [requestHeader]: requestId } }))
+    .mockResolvedValueOnce(Response.json({ config: { apiToken: 'private-token' } }));
   vi.stubGlobal('fetch', fetch);
   const client = createClient('http://127.0.0.1', { client: 'web', report });
   await expect(client.providers.models('private-id')).rejects.toThrow();
   await expect(client.settings.list()).rejects.toThrow();
+  await expect(client.sources.get('private-id')).rejects.toThrow();
   expect(report.mock.calls[0][0]).toMatchObject({
     event: 'web.request.failed',
     traceId: fetch.mock.calls[0][1].headers.get(traceHeader),
@@ -270,6 +272,7 @@ it('reports client failures using only route templates and correlates invalid re
     errorType: 'ZodError',
     status: 200,
   });
+  expect(report.mock.calls[2][0]).toMatchObject({ event: 'web.response.invalid', method: 'GET', route: '/api/v1/data-sources/:id' });
   expect(JSON.stringify(report.mock.calls)).not.toContain('private');
 });
 

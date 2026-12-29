@@ -1,4 +1,11 @@
-import { clientHeader, errorResponse, requestHeader, traceHeader, traceId } from '@foundry/contracts';
+import {
+  dataSourceHeader,
+  clientHeader,
+  errorResponse,
+  requestHeader,
+  traceHeader,
+  traceId,
+} from '@foundry/contracts';
 import type { WebDiagnostic } from '@foundry/contracts';
 import { elapsed, errorType, requestDetails, resolveTraceId } from '@foundry/logging';
 
@@ -9,10 +16,11 @@ export class ApiError extends Error {
 }
 
 export type Diagnostics =
-  | { client: 'web'; report: (entry: WebDiagnostic) => void }
+  | { client: 'web'; source?: string; report: (entry: WebDiagnostic) => void }
   | { client: 'cli'; traceId: string };
 
 export function transport(base: string, diagnostics?: Diagnostics) {
+  let source = diagnostics?.client === 'web' ? diagnostics.source : undefined;
   return async function request<T>(path: string, schema: { parse: (data: unknown) => T }, options?: RequestInit): Promise<T> {
     const started = performance.now();
     const trace = diagnostics?.client === 'cli' ? diagnostics.traceId : resolveTraceId();
@@ -20,13 +28,16 @@ export function transport(base: string, diagnostics?: Diagnostics) {
     headers.set(traceHeader, trace);
     if (diagnostics) {
       headers.set(clientHeader, diagnostics.client);
+      if (source) {
+        headers.set(dataSourceHeader, source);
+      }
     }
     let response;
     try {
       response = await fetch(new URL(path, base), {
         cache: 'no-store',
         redirect: 'error',
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(30_000),
         ...options,
         headers,
       });
@@ -39,6 +50,9 @@ export function transport(base: string, diagnostics?: Diagnostics) {
           }
         }
         throw new ApiError('HTTP_ERROR', `Server returned HTTP ${response.status}`);
+      }
+      if (diagnostics?.client === 'cli') {
+        source ??= response.headers.get(dataSourceHeader) ?? undefined;
       }
       return schema.parse(await response.json());
     } catch (error) {

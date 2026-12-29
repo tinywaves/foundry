@@ -37,16 +37,20 @@ The default base URL is `http://127.0.0.1:11112` in development and
 
 | Method | Path | Result |
 | --- | --- | --- |
+| GET | `/api/v1/data-sources` | Active ID, saved connections without secrets, and startup status |
+| GET | `/api/v1/data-sources/:id` | One connection for editing, including its saved API token when applicable. The response uses `Cache-Control: no-store`. |
+| POST | `/api/v1/data-sources/d1/databases` | For Cloudflare D1 SQLite Database, send `{ accountId, apiToken }` in the JSON body to list the account's databases as `{ id, name }` pairs. No connection is saved or opened. |
+| POST | `/api/v1/data-sources` | Execute a [source action](../../packages/contracts/src/data-sources.ts) and return updated status. |
 | GET | `/api/v1/backup` | Counts of providers and saved settings |
 | POST | `/api/v1/backup/create` | Send `{ password }` to receive an encrypted archive and metadata. |
 | POST | `/api/v1/backup/inspect` | Send `{ archive, password }` to get the comparison, removed provider names and revision. |
 | POST | `/api/v1/backup/restore` | Send `{ archive, password, revision }` to replace all data and get the restored counts and optional recovery path. |
 | GET | `/api/v1/providers` | List [provider summaries](../../packages/contracts/README.md#providers) without credentials |
 | POST | `/api/v1/providers` | Create a provider and return its redacted configuration (201) |
-| GET | `/api/v1/providers/:id` | Read the configuration including the decrypted API key or null. The response uses `Cache-Control: no-store`. |
+| GET | `/api/v1/providers/:id` | Read the configuration including the saved API key or null. The response uses `Cache-Control: no-store`. |
 | PUT | `/api/v1/providers/:id` | Replace the configuration using the [provider input](../../packages/contracts/README.md#providers) |
 | PUT | `/api/v1/providers/:id/enabled` | Send only `{"enabled":false}` or `{"enabled":true}`. Returns `{ id, enabled }`. |
-| DELETE | `/api/v1/providers/:id` | Soft-delete the provider and return `{ id }`. The encrypted key stays in SQLite. |
+| DELETE | `/api/v1/providers/:id` | Soft-delete the provider and return `{ id }`. The API key stays in the selected database. |
 | POST | `/api/v1/providers/models` | Preview remote models for a [draft connection](../../packages/contracts/README.md#providers) without saving or publishing events. |
 | GET | `/api/v1/providers/:id/models` | Merge custom and live models. A failed lookup returns custom models with `remoteAvailable: false`. |
 | GET | `/api/v1/settings` | All effective settings, including defaults |
@@ -56,6 +60,39 @@ The default base URL is `http://127.0.0.1:11112` in development and
 | DELETE | `/api/v1/settings/:key` | Default value with `updatedAt: null` |
 | GET | `/api/v1/events` | Server-sent events for committed changes |
 | POST | `/api/v1/diagnostics` | Submit [Web diagnostics](#logs) from the same origin |
+
+Source management stays available while the remote database is offline. Business requests can
+pin a source by echoing the `X-Foundry-Source` response header. Its value
+identifies the connection and the database address. A stale selection returns 409
+(`SOURCE_CHANGED`). `sources.changed` tells clients to refresh connections or
+reload the workspace when `reload` is true. Only Backup and Restore move data
+between databases.
+
+Use `test` with a saved connection ID, including `local`, or `test-config`
+with a proposed Cloudflare D1 SQLite Database connection. Both are read-only.
+Switching to the current source does not publish an event or reopen the
+connection unless the server is recovering from a connection problem.
+
+An `edit` action takes an `id` and `changes` with a required `name`. Remote
+connections also accept `accountId`, `databaseId` and `apiToken`. The server
+tests the resulting connection before saving it under the same source ID.
+Changing the account or database invalidates requests and restore previews
+for the old address. List and action responses omit API tokens.
+
+Database discovery, `test`, `test-config`, `add` and `edit` requests map common [Cloudflare errors](https://developers.cloudflare.com/d1/observability/debug-d1/#api-error-codes)
+to the following codes.
+
+| Cloudflare error | Foundry code |
+| --- | --- |
+| Invalid token or insufficient permissions | `SOURCE_AUTH` |
+| 7003 (no matching route) | `SOURCE_D1_ROUTE` |
+| 7404 (database not found) | `SOURCE_D1_NOT_FOUND` |
+| 7406 (database limit reached) | `SOURCE_D1_LIMIT` |
+| 7429 (database overloaded) | `SOURCE_D1_OVERLOADED` |
+
+For other Cloudflare errors, `SOURCE_D1_ERROR` carries the provider's
+message with the API token redacted.
+Network failures without a provider message return `SOURCE_UNAVAILABLE`.
 
 [Backup requests](src/routes/backup.ts) use JSON and carry the encrypted
 file as a string. Use the revision from inspection for the same archive.

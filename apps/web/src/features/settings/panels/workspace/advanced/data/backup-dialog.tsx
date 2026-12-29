@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { client } from '#app/data/client';
 import { refreshWorkspace } from '#app/data/live-updates';
+import { useSources } from '#app/data/sources';
 import { useSetting } from '#app/data/settings';
 import type { MessageKey } from '#app/i18n';
 import { PasswordInput } from '#components/password-input/index';
@@ -32,6 +33,7 @@ const errors: Record<string, MessageKey | undefined> = {
 export function BackupDialog({ file, onClose }: { file?: File; onClose: () => void }) {
   type Preview = BackupPreview & { archive: string };
   const { t } = useTranslation();
+  const { current } = useSources();
   const notifications = useNotifications();
   const id = file ? 'backup-restore' : 'backup-create';
   const zone = useSetting(timeZone);
@@ -137,6 +139,13 @@ export function BackupDialog({ file, onClose }: { file?: File; onClose: () => vo
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
+          {current && (
+            <p
+              className="text-xs wrap-anywhere text-muted-foreground"
+            >
+              {t('sources.target', { name: current.name })}
+            </p>
+          )}
         </DialogHeader>
         <div className="-m-1 flex min-w-0 flex-col gap-3 overflow-y-auto p-1">
           <div

@@ -161,7 +161,7 @@ it('recovers from invalid files and stale previews and requires an explicit repl
   await replace.click();
   expect(restore).toHaveBeenCalledOnce();
   expect(inspect).toHaveBeenCalledTimes(2);
-  await expect.element(notifications.getByRole('alert')).toHaveTextContent('Local data changed. Preview the backup again before restoring.');
+  await expect.element(notifications.getByRole('alert')).toHaveTextContent('Data changed. Preview the backup again before restoring.');
   await expect.element(replace).not.toBeInTheDocument();
   await preview.click();
   await replace.click();
@@ -206,7 +206,7 @@ it('previews a fresh setup without a destructive action and allows cancelling wi
   await expect.element(password).toHaveFocus();
   await password.fill('test');
   await userEvent.keyboard('{Enter}');
-  await expect.element(page.getByRole('heading', { name: 'Set up this device?' })).toBeVisible();
+  await expect.element(page.getByRole('heading', { name: 'Restore to this data source?' })).toBeVisible();
   await expect.element(page.getByText(resources.en.translation.settings.advanced.data.setupHint)).toBeVisible();
   await expect.element(replace).not.toBeInTheDocument();
   await expect.element(button('Cancel')).toHaveFocus();

@@ -1,8 +1,18 @@
 import { Hono } from 'hono';
-import { backupPath, diagnosticsPath, eventsPath, providersPath, serverIdentity, settingsPath } from '@foundry/contracts';
+import {
+  dataSourceHeader,
+  dataSourcesPath,
+  backupPath,
+  diagnosticsPath,
+  eventsPath,
+  providersPath,
+  serverIdentity,
+  settingsPath,
+} from '@foundry/contracts';
 import type { Core } from '@foundry/core';
 import type { Logger } from '@foundry/logging/node';
 import { ServiceError } from '@foundry/core';
+import { dataSourceRoutes } from './routes/data-sources';
 import { backupRoutes } from './routes/backup';
 import { providersRoutes } from './routes/providers';
 import { localRequests } from './middleware/local';
@@ -21,16 +31,29 @@ export function createApp(core: Core, logger?: Logger) {
     await next();
   });
   app.use('/api/*', localRequests);
-  app.onError((error, c) => error instanceof ServiceError
-    ? c.json({ error: { code: error.code, message: error.message } }, error.status)
-    : c.json({ error: { code: 'INTERNAL_ERROR', message: 'Request failed' } }, 500));
+  app.onError((error, c) => {
+    const cause = error.cause instanceof ServiceError ? error.cause : error;
+    return cause instanceof ServiceError
+      ? c.json({ error: { code: cause.code, message: cause.message } }, cause.status)
+      : c.json({ error: { code: 'INTERNAL_ERROR', message: 'Request failed' } }, 500);
+  });
   if (logger) {
     app.route(diagnosticsPath, diagnosticsRoutes(logger));
   }
   app.get(eventsPath, (c) => eventStream(c, core, logger));
-  app.route(backupPath, backupRoutes(core.backup));
-  app.route(providersPath, providersRoutes(core.providers));
-  app.route(settingsPath, settingsRoutes(core.settings));
+  app.route(dataSourcesPath, dataSourceRoutes(core.sources));
+  for (const path of [backupPath, providersPath, settingsPath]) {
+    app.use(
+      `${path}/*`,
+      (c, next) => core.sources.access(c.req.header(dataSourceHeader), async () => {
+        c.header(dataSourceHeader, core.sources.target);
+        await next();
+      }),
+    );
+  }
+  app.route(backupPath, backupRoutes(core));
+  app.route(providersPath, providersRoutes(core));
+  app.route(settingsPath, settingsRoutes(core));
   app.all('/api/*', (c) => c.json(
     {
       error: {

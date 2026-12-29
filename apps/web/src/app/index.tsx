@@ -1,4 +1,5 @@
 import { WindowGuard } from '#components/shell/window-guard';
+import { SourceBoundary } from '../features/data-sources';
 import { UpdateProvider } from '../features/updates';
 import { NotificationToaster } from '../features/notifications';
 import { useLiveUpdates } from './data/live-updates';
@@ -15,7 +16,9 @@ export function App() {
       <LanguageProvider>
         <WindowGuard>
           <UpdateProvider>
-            <AppRoutes />
+            <SourceBoundary>
+              <AppRoutes />
+            </SourceBoundary>
           </UpdateProvider>
           <NotificationToaster />
         </WindowGuard>

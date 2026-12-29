@@ -33,8 +33,8 @@ at startup.
 
 | Path | Contents |
 | --- | --- |
+| `config.json` | Active source ID and saved connections. API tokens for Cloudflare D1 SQLite Database are stored in plaintext. |
 | `data/foundry.db` | SQLite settings, providers, and migration history |
-| `data/providers.key` | Local encryption key created on the first provider credential write |
 | `backups/` | [Database backups](../core/README.md#database-migrations) before upgrades and encrypted [recovery copies](../core/README.md#portable-backups) before restore |
 | `logs/foundry-YYYY-MM-DD.log` | [Shared application logs](../logging/README.md) by UTC date |
 | `runtime/server-<port>.json` | Process ID, URL, and start time of a running server |

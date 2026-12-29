@@ -9,20 +9,51 @@ these operations through the [HTTP client](../client/README.md).
 ## Service lifecycle
 
 [createCore](src/create-core.ts) receives the database, backup and migration
-paths and an optional [`log` function](../logging/README.md#adding-diagnostics). It opens the database and exposes `backup`, `providers`,
+paths and an optional [`log` function](../logging/README.md#adding-diagnostics). It exposes `sources`, `backup`, `providers`,
 `settings`, `subscribe` and `close`. The server calls `close()` on shutdown.
 
 Keep each feature's service and repository together in [biz](src/biz).
 Shared [database code](src/infra/database) and [events](src/infra/events)
 live in `infra`.
 
+## Data sources
+
+The [source service](src/biz/data-sources/service.ts) reads the local connection
+catalog and opens the selected database. Existing installations without a
+configuration keep using the original local file until they save a connection.
+Server routes call `sources.access` to open Cloudflare D1 SQLite Database lazily and drain in-flight calls
+before switching. An unavailable remote leaves the management API usable.
+Selecting the current source again skips reconnecting, saving and notifying
+clients. After a failed open, selecting that source retries the connection.
+
+Testing Local SQLite opens the existing file read-only and checks the migration
+history. A current database must also support the settings and providers queries.
+The test never creates a database, runs migrations or switches the active source.
+
+The [Local SQLite](src/infra/database/adapters/local-sqlite) and
+[Cloudflare D1 SQLite Database](src/infra/database/adapters/cloudflare-d1-sqlite-database)
+adapters share Drizzle tables, repositories and released migrations.
+The [remote transport](src/infra/database/adapters/cloudflare-d1-sqlite-database/transport.ts)
+uses the [Cloudflare TypeScript SDK](https://github.com/cloudflare/cloudflare-typescript)
+to list databases and execute single or batched queries through Drizzle's
+SQLite proxy. SDK retries are disabled to avoid repeating writes. Listing
+databases uses the supplied credentials without opening the selected source.
+Both adapters use the Drizzle migration journal.
+Cloudflare D1 SQLite Database requires an account ID, database ID and API token. Foundry stores the
+token in plaintext in the local `config.json`. Only `sources.get(id)` returns
+the saved token. Protect the data home and any copies of the configuration.
+Remote edits test the proposed configuration before saving it under the same
+source ID. Changing the account or database checks for duplicates, initializes
+an empty target and invalidates requests and restore previews for the old address.
+A remote database with encrypted credentials from the beta requires conversion
+before it can be opened with this format.
+
 ## Providers
 
 The [provider service](src/biz/providers/service.ts) saves custom models and
-encoded icons in SQLite. It encrypts API keys with AES-256-GCM
-using a local key in `data/providers.key`. Keep the key available when restoring
-the database. A database backup alone cannot decrypt the API keys. Access to
-both files allows recovery of the secrets.
+encoded icons in SQLite. Local SQLite and Cloudflare D1 SQLite Database both store API keys
+as plaintext in `providers.api_key`. Anyone with read access to the database
+or a raw database copy can read those keys.
 
 The [provider repository](src/biz/providers/repository.ts) reads list summaries
 in creation order. SQLite counts each provider's saved custom models in the same
@@ -33,9 +64,8 @@ when an edit would disable it. Rejected writes emit no events.
 
 Switching a provider updates only `enabled` and `updated_at`. Setting the
 same value skips the write and event. Deletion sets `deleted_at` and
-`updated_at` together, keeping the encrypted key and configuration in SQLite.
-All provider lookups and writes exclude deleted rows. Neither operation
-decrypts the stored key.
+`updated_at` together, keeping the key and configuration in SQLite.
+All provider lookups and writes exclude deleted rows.
 
 The provider service checks the size and [image format](../contracts/README.md#providers)
 when saving an icon. It checks raster signatures and the root element and namespace of SVG
@@ -45,14 +75,15 @@ files. The original bytes are preserved.
 
 The [backup service](src/biz/backup/service.ts) reads active providers and saved
 settings in one transaction. Explicitly saved defaults count as settings.
-Reset and deleted rows, logs, caches and the local credential key stay out of
-the archive. Provider IDs, custom models, icons, credentials and timestamps
-travel together. Restore encrypts credentials with the destination's local key.
+Reset and deleted rows, logs, caches and connection details such as the API
+token stay out of the archive. Provider IDs, custom models, icons, API keys
+and timestamps travel together. Restore writes them to the selected source.
 
 The [archive](src/biz/backup/archive.ts) uses a versioned header, scrypt and
 AES-256-GCM. Inspection authenticates and validates the snapshot offline.
-The preview revision binds it to the current records. Restore checks that
-revision again under the SQLite write lock before replacing both tables.
+Restore checks the selected source and its current records against the preview.
+Local SQLite repeats the check under the write lock. Cloudflare D1 SQLite Database replaces the records
+in a single batch. A concurrent change after the final read can be overwritten.
 
 For a nonempty workspace, restore first writes an encrypted copy to
 `backups/before-restore-*.foundry` using the incoming backup's password.
@@ -106,11 +137,16 @@ macOS, Windows PowerShell and PresentationCore on Windows, or Fontconfig's
 
 ## Database migrations
 
-At startup, [Core checks the migration history](src/infra/database/migrate.ts)
-against the bundled Drizzle migrations. It initializes an empty database,
-backs up a recognized database before an upgrade, and rejects an unknown
-history. The [connection](src/infra/database/connection.ts) enables SQLite
-write-ahead logging.
+When opening a local database, the [Local SQLite adapter](src/infra/database/adapters/local-sqlite/migrate.ts)
+checks its migration history against the bundled Drizzle migrations. It initializes
+an empty database, backs up a recognized database before an upgrade, and rejects
+an unknown history. The [local connection](src/infra/database/adapters/local-sqlite/connection.ts)
+enables SQLite write-ahead logging.
+
+The [Cloudflare D1 SQLite Database adapter](src/infra/database/adapters/cloudflare-d1-sqlite-database/schema.ts)
+checks the same migration history and applies pending migrations when opening
+a recognized database. It initializes an empty database when you add a connection
+or change its target. Connection tests are read-only for both adapters.
 
 For a table change, work from the repository root.
 

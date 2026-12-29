@@ -23,7 +23,7 @@ it(
       reopened.close();
     });
     expect(db.pragma('journal_mode', { simple: true })).toBe('wal');
-    expect(reopened.settings.get(monospaceFont)).toEqual(saved);
+    expect(await reopened.settings.get(monospaceFont)).toEqual(saved);
     const select = db.prepare('SELECT * FROM settings');
     expect(saved.updatedAt).toBeGreaterThanOrEqual(before);
     expect(saved.updatedAt).toBeLessThanOrEqual(Date.now());
@@ -34,7 +34,7 @@ it(
       updated_at: saved.updatedAt,
       deleted_at: null,
     }]);
-    reopened.settings.reset(monospaceFont);
+    await reopened.settings.reset(monospaceFont);
     expect(select.get()).toMatchObject({ deleted_at: expect.any(Number) });
     const next = await reopened.settings.set({ key: monospaceFont, value: 'system' });
     assert.isNotNull(next);
@@ -48,7 +48,7 @@ it(
   },
 );
 
-it('retains the encrypted provider key across a switch change and soft deletion', async ({ onTestFinished }) => {
+it('stores a plaintext provider key across a switch change and soft deletion', async ({ onTestFinished }) => {
   const { options, dispose } = temporaryDatabase();
   onTestFinished(dispose);
   const core = await createCore(options);
@@ -63,18 +63,17 @@ it('retains the encrypted provider key across a switch change and soft deletion'
     baseUrl: 'http://localhost:11434',
     apiKey: 'test-key',
   });
-  const { id } = core.providers.create(input);
+  const { id } = await core.providers.create(input);
   const select = db.prepare<[string], { api_key: string; updated_at: number }>('SELECT * FROM providers WHERE id = ?');
   const saved = select.get(id);
   assert.isDefined(saved);
-  expect(saved.api_key).toBeTruthy();
-  expect(saved.api_key).not.toBe(input.apiKey);
-  core.providers.setEnabled(id, false);
+  expect(saved.api_key).toBe(input.apiKey);
+  await core.providers.setEnabled(id, false);
   const disabled = select.get(id);
   expect(disabled).toEqual({ ...saved, enabled: 0, updated_at: expect.any(Number) });
-  core.providers.setEnabled(id, false);
+  await core.providers.setEnabled(id, false);
   expect(select.get(id)).toEqual(disabled);
-  core.providers.delete(id);
+  await core.providers.delete(id);
   const deleted = select.get(id);
   assert.isDefined(deleted);
   expect(deleted).toEqual({ ...disabled, updated_at: expect.any(Number), deleted_at: deleted.updated_at });
@@ -92,21 +91,21 @@ it('rolls back both tables without publishing if a restore fails after replaceme
   const password = 'test password';
   await core.settings.set({ key: monospaceFont, value: 'system' });
   const { archive } = await core.backup.create(password);
-  core.settings.reset(monospaceFont);
-  const { id } = core.providers.create(providerInput.parse({
+  await core.settings.reset(monospaceFont);
+  const { id } = await core.providers.create(providerInput.parse({
     name: 'Local',
     protocol: 'ollama',
     baseUrl: 'http://localhost:11434',
     apiKey: 'local-key',
   }));
-  const before = core.providers.get(id);
+  const before = await core.providers.get(id);
   const { revision } = await core.backup.inspect({ archive, password });
   const changed = vi.fn();
   core.subscribe(changed);
   db.exec('CREATE TRIGGER fail_restore BEFORE INSERT ON settings BEGIN SELECT RAISE(ABORT, \'restore interrupted\'); END');
   await expect(core.backup.restore({ archive, password, revision })).rejects.toThrow(/restore interrupted|insert into "settings"/i);
-  expect(core.providers.get(id)).toEqual(before);
-  expect(core.settings.get(monospaceFont).updatedAt).toBeNull();
+  expect(await core.providers.get(id)).toEqual(before);
+  expect(await core.settings.get(monospaceFont)).toMatchObject({ updatedAt: null });
   expect(db.prepare('SELECT deleted_at FROM settings').get()).toEqual({ deleted_at: expect.any(Number) });
   expect(changed).not.toHaveBeenCalled();
 });

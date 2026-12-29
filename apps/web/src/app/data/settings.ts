@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { definitions, settingKey, sitesModel } from '@foundry/contracts';
 import type { SettingChange, SettingKey } from '@foundry/contracts';
-import { client, queryClient } from './client';
+import { client, pageSource, queryClient } from './client';
 import { providerList } from './provider-list';
 
 type Settings = {
@@ -24,6 +24,8 @@ export const settingsQuery = queryOptions({
     }
     return values as Settings;
   },
+  networkMode: 'always',
+  refetchOnWindowFocus: pageSource && pageSource !== 'local' ? 'always' : false,
   staleTime: Infinity,
   gcTime: Infinity,
   retry: false,

@@ -8,7 +8,7 @@ import { openTestApp } from './fixture';
 it.for(['development', 'production'] as const)('serves the latest theme on direct links in %s', async (mode, { onTestFinished }) => {
   const { app, core, options, close } = await openTestApp();
   onTestFinished(close);
-  app.route('/', webRoutes({ root: options.root, mode }, core.settings));
+  app.route('/', webRoutes({ root: options.root, mode }, core));
   const apiOnly = await app.request('/', { method: 'HEAD' });
   expect(apiOnly.status).toBe(404);
   copyFileSync(new URL('../apps/web/index.html', import.meta.url), path.join(options.root, 'index.html'));
@@ -28,7 +28,7 @@ it.for(['development', 'production'] as const)('serves the latest theme on direc
   await core.settings.set({ key: colorTheme, value: 'light' });
   const light = await app.request('/');
   expect(await light.text()).toContain('name="color-scheme" content="light"');
-  core.settings.reset(colorTheme);
+  await core.settings.reset(colorTheme);
   const system = await app.request('/');
   expect(await system.text()).toContain('name="color-scheme" content="light dark"');
   const missing = await app.request('/assets/missing.js');

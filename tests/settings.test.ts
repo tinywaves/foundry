@@ -146,7 +146,7 @@ it('uses the same installed families for both fonts and accepts system without d
   for (const key of [interfaceFont, monospaceFont] as const) {
     const missing = await put(key, 'Missing');
     expect(missing.status).toBe(400);
-    expect(core.settings.get(key).value).toBe('system');
+    expect(await core.settings.get(key)).toMatchObject({ value: 'system' });
     for (const value of families) {
       const saved = await put(key, value);
       expect(await saved.json()).toMatchObject({ key, value });
@@ -158,7 +158,7 @@ it('uses the same installed families for both fonts and accepts system without d
   expect(failed.status).toBe(500);
   const system = await put(interfaceFont, 'system');
   expect(await system.json()).toMatchObject({ value: 'system' });
-  expect(core.settings.reset(monospaceFont)).toMatchObject({ value: 'system', updatedAt: null });
+  expect(await core.settings.reset(monospaceFont)).toMatchObject({ value: 'system', updatedAt: null });
 });
 
 it('validates sidebar shortcuts and publishes changes for disable and reset', async ({ onTestFinished }) => {
@@ -177,7 +177,7 @@ it('validates sidebar shortcuts and publishes changes for disable and reset', as
   for (const value of ['mod+shift+b', 'mod+alt+shift+k', 'off']) {
     const response = await put(value);
     expect(await response.json()).toMatchObject({ key, value });
-    expect(core.settings.get(key).value).toBe(value);
+    expect(await core.settings.get(key)).toMatchObject({ value });
   }
   const reset = await app.request(url, { method: 'DELETE' });
   expect(await reset.json()).toEqual({ key, value: 'mod+b', updatedAt: null });
@@ -188,7 +188,7 @@ it('validates sidebar shortcuts and publishes changes for disable and reset', as
 it('validates the Sites model and releases its provider on reset', async ({ onTestFinished }) => {
   const { app, core, close } = await openTestApp();
   onTestFinished(close);
-  const { id } = core.providers.create(providerInput.parse({
+  const { id } = await core.providers.create(providerInput.parse({
     name: 'Local',
     protocol: 'ollama',
     baseUrl: 'http://localhost:11434',
@@ -218,13 +218,13 @@ it('validates the Sites model and releases its provider on reset', async ({ onTe
   remote.mockClear();
   await expect(put(`${id}:remote`)).resolves.toMatchObject({ status: 200 });
   expect(remote).not.toHaveBeenCalled();
-  expect(core.providers.list()[0].inUse).toBe(true);
+  expect(await core.providers.list()).toMatchObject([{ inUse: true }]);
   const reset = await app.request(url, { method: 'DELETE' });
   expect(await reset.json()).toEqual({ key: sitesModel, value: 'none', updatedAt: null });
-  expect(core.providers.list()[0].inUse).toBe(false);
-  core.providers.setEnabled(id, false);
+  expect(await core.providers.list()).toMatchObject([{ inUse: false }]);
+  await core.providers.setEnabled(id, false);
   await expect(put(value)).resolves.toMatchObject({ status: 400 });
-  core.providers.delete(id);
+  await core.providers.delete(id);
   await expect(put(value)).resolves.toMatchObject({ status: 400 });
-  expect(core.settings.get(sitesModel).value).toBe('none');
+  expect(await core.settings.get(sitesModel)).toMatchObject({ value: 'none' });
 });

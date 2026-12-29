@@ -14,18 +14,27 @@ async function input<T>(c: Context, schema: { safeParse: (value: unknown) => { d
   return data;
 }
 
-export function backupRoutes(service: Core['backup']) {
+export function backupRoutes(core: Core) {
   const routes = new Hono();
   routes.use('*', bodyLimit({
     maxSize: backupLimit + 8192,
-    onError: (c) => c.json({ error: { code: 'BACKUP_TOO_LARGE', message: 'The backup exceeds 64 MiB' } }, 413),
+    onError: (c) => c.json(
+      { error: { code: 'BACKUP_TOO_LARGE', message: 'The backup exceeds 64 MiB' } },
+      413,
+    ),
   }));
-  routes.get('/', (c) => c.json(service.summary()));
+  routes.get('/', async (c) => c.json(await core.backup.summary()));
   routes.post('/create', async (c) => {
     const { password } = await input(c, backupCreate);
-    return c.json(await service.create(password));
+    return c.json(await core.backup.create(password));
   });
-  routes.post('/inspect', async (c) => c.json(await service.inspect(await input(c, backupInspect))));
-  routes.post('/restore', async (c) => c.json(await service.restore(await input(c, backupRestore))));
+  routes.post(
+    '/inspect',
+    async (c) => c.json(await core.backup.inspect(await input(c, backupInspect))),
+  );
+  routes.post(
+    '/restore',
+    async (c) => c.json(await core.backup.restore(await input(c, backupRestore))),
+  );
   return routes;
 }

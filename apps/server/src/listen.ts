@@ -27,7 +27,7 @@ export async function listen(migrations: string, web: WebRoot) {
   logger.log('server.starting', { port });
   const core = await createCore({ ...paths, migrations, log: logger.log });
   const app = createApp(core, logger);
-  app.route('/', webRoutes(web, core.settings));
+  app.route('/', webRoutes(web, core));
   const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port }, () => {
     const info = { url, pid: process.pid, startedAt: Date.now() };
     try {

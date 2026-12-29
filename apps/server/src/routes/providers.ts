@@ -26,28 +26,35 @@ async function input(c: Context) {
   return parsed.data;
 }
 
-export function providersRoutes(service: Core['providers']) {
+export function providersRoutes(core: Core) {
   const routes = new Hono();
-  routes.get('/', (c) => c.json(service.list()));
-  routes.post('/', async (c) => c.json(service.create(await input(c)), 201));
-  routes.get('/:id', (c) => c.json(service.get(id(c))));
-  routes.put('/:id', async (c) => c.json(service.update(id(c), await input(c))));
+  routes.get('/', async (c) => c.json(await core.providers.list()));
+  routes.post('/', async (c) => c.json(await core.providers.create(await input(c)), 201));
+  routes.get('/:id', async (c) => c.json(await core.providers.get(id(c))));
+  routes.put('/:id', async (c) => {
+    const version = c.req.header('If-Unmodified-Version');
+    return c.json(await core.providers.update(
+      id(c),
+      await input(c),
+      version === undefined ? undefined : Number(version),
+    ));
+  });
   routes.put('/:id/enabled', async (c) => {
     const providerId = id(c);
     const change = providerEnabledInput.safeParse(await readJson(c));
     if (!change.success) {
       throw new ServiceError('INVALID_PROVIDER', 'Expected a boolean enabled flag', 400);
     }
-    return c.json(service.setEnabled(providerId, change.data.enabled));
+    return c.json(await core.providers.setEnabled(providerId, change.data.enabled));
   });
-  routes.delete('/:id', (c) => c.json(service.delete(id(c))));
-  routes.get('/:id/models', async (c) => c.json(await service.models(id(c))));
+  routes.delete('/:id', async (c) => c.json(await core.providers.delete(id(c))));
+  routes.get('/:id/models', async (c) => c.json(await core.providers.models(id(c))));
   routes.post('/models', async (c) => {
     const input = providerPreview.safeParse(await readJson(c));
     if (!input.success) {
       throw new ServiceError('INVALID_PROVIDER', 'Invalid provider connection', 400);
     }
-    return c.json(await service.previewModels(input.data, c.req.raw.signal));
+    return c.json(await core.providers.previewModels(input.data, c.req.raw.signal));
   });
   return routes;
 }

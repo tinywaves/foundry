@@ -285,7 +285,7 @@ it('keeps the draft and refreshes a stale enabled flag when another window start
   await expect.poll(() => get.mock.calls.length).toBe(2);
   await expect.element(name).toHaveValue('Renamed');
   await save.click();
-  expect(update).toHaveBeenLastCalledWith(provider.id, expect.objectContaining({ enabled: true, name: 'Renamed' }));
+  expect(update).toHaveBeenLastCalledWith(provider.id, expect.objectContaining({ enabled: true, name: 'Renamed' }), provider.updatedAt);
   await expect.element(page.getByRole('switch')).toBeDisabled();
 });
 
@@ -462,7 +462,7 @@ it('opens the local file input and only saves icon removal on confirmation', asy
   await choose.hover();
   await remove.click();
   await dialog.getByRole('button', { name: 'Save' }).click();
-  expect(update).toHaveBeenCalledExactlyOnceWith(provider.id, expect.objectContaining({ icon: null }));
+  expect(update).toHaveBeenCalledExactlyOnceWith(provider.id, expect.objectContaining({ icon: null }), provider.updatedAt);
 });
 
 it('retries an editor load and keeps the draft open until the save completes', async () => {
@@ -499,10 +499,10 @@ it('retries an editor load and keeps the draft open until the save completes', a
   await expect.element(dialog).toBeVisible();
   pending.resolve(provider);
   await expect.element(dialog).not.toBeInTheDocument();
-  expect(update).toHaveBeenCalledExactlyOnceWith(provider.id, expect.objectContaining({ name: 'Updated' }));
+  expect(update).toHaveBeenCalledExactlyOnceWith(provider.id, expect.objectContaining({ name: 'Updated' }), provider.updatedAt);
 });
 
-it('aligns the selected protocol with the displayed value when opening the menu', async () => {
+it('opens the protocol menu below the field and returns focus on Escape', async () => {
   await page.viewport(minimumWindowWidth, 600);
   mockSettings();
   vi.spyOn(client.providers, 'list').mockResolvedValue([]);
@@ -510,13 +510,14 @@ it('aligns the selected protocol with the displayed value when opening the menu'
   await page.getByRole('button', { name: 'Add provider' }).click();
   const protocol = page.getByRole('combobox', { name: /^API protocol/ });
   const label = 'OpenAI Chat Completions';
-  const value = protocol.getByText(label, { exact: true });
+  await expect.element(protocol).toHaveTextContent(label);
   await protocol.click();
-  const selected = page.getByRole('listbox').getByText(label, { exact: true });
-  await expect.element(selected).toBeVisible();
-  const field = value.element().getBoundingClientRect();
-  await expect.poll(() => selected.element().getBoundingClientRect().top).toBeCloseTo(field.top, 0);
-  expect(selected.element().getBoundingClientRect().left).toBeCloseTo(field.left, 0);
+  const menu = page.getByRole('listbox');
+  await expect.element(menu.getByRole('option', { name: label })).toHaveFocus();
+  await expect.poll(() => {
+    const field = protocol.element().getBoundingClientRect();
+    return menu.element().getBoundingClientRect().top - field.bottom;
+  }).toBeGreaterThan(0);
   await userEvent.keyboard('{Escape}');
   await expect.element(protocol).toHaveFocus();
 });
@@ -606,7 +607,7 @@ it('previews an SVG and keeps it when a replacement cannot be decoded', async ()
   await expect.element(picker).toHaveAccessibleDescription('Choose a PNG, JPEG, WebP, GIF or SVG up to 1 MiB.');
   expect(picker.element().querySelector('img')?.src).toBe(icon);
   await dialog.getByRole('button', { name: 'Save' }).click();
-  expect(update).toHaveBeenCalledWith(provider.id, expect.objectContaining({ icon }));
+  expect(update).toHaveBeenCalledWith(provider.id, expect.objectContaining({ icon }), provider.updatedAt);
 });
 
 it('shows errors under their fields and focuses the first invalid control', async () => {
@@ -769,7 +770,7 @@ it('refreshes only the current connection and saves only custom tokens', async (
   await expect.element(dialog.getByText('New model')).toBeVisible();
   expect(preview.mock.calls[3][0].baseUrl).toBe('https://example.com/next');
   await dialog.getByRole('button', { name: 'Save' }).click();
-  expect(update).toHaveBeenCalledWith(provider.id, expect.objectContaining({ models: provider.models }));
+  expect(update).toHaveBeenCalledWith(provider.id, expect.objectContaining({ models: provider.models }), provider.updatedAt);
 });
 
 it.each([false, true])('keeps a saved key unless explicitly cleared (clear: %s)', async (shouldClear) => {
@@ -859,28 +860,50 @@ it('edits the protocol and preserves disabled status when clearing a replacement
     protocol: 'anthropic',
     models: provider.models,
     baseUrl: provider.baseUrl,
-  }));
+  }), provider.updatedAt);
 });
 
-it.each([1280, minimumWindowWidth])('centers the empty state after retrying a failed read at %ipx', async (width) => {
+it.each([1280, minimumWindowWidth])('centers loading and the empty state after retrying a failed read at %ipx', async (width) => {
   await page.viewport(width, 800);
   mockSettings();
   const pending = Promise.withResolvers<never>();
   vi.spyOn(client.providers, 'list').mockReturnValueOnce(pending.promise).mockResolvedValue([]);
   await mount('/agents/providers');
-  await expect.element(page.getByText('Loading providers…')).toBeVisible();
+  const main = page.getByRole('main');
+  const loading = main.getByRole('status');
+  await expect.element(loading).toBeVisible();
+  await expect.element(loading).toHaveTextContent('Loading providers…');
+  const frame = main.element().getBoundingClientRect();
+  const center = frame.left + frame.width / 2;
+  function iconBox(state: Element) {
+    const media = state.querySelector('[data-slot="empty-icon"]')!;
+    expect(media.querySelector('svg[aria-hidden="true"]')).toBeVisible();
+    expect(getComputedStyle(media).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    const box = media.getBoundingClientRect();
+    expect(box.left + box.width / 2).toBeCloseTo(center, 0);
+    return box;
+  }
+  const spinner = iconBox(loading.element());
+  const label = loading.element().querySelector('[data-slot="empty-title"]')!.getBoundingClientRect();
+  expect(label.left + label.width / 2).toBeCloseTo(center, 0);
+  expect(spinner.top).toBeGreaterThan(frame.top + frame.height * 0.4);
+  expect(spinner.bottom).toBeLessThan(frame.top + frame.height * 0.6);
   pending.reject(new Error('Offline'));
   await page.getByRole('button', { name: 'Retry' }).click();
+  await expect.element(loading).not.toBeInTheDocument();
   const heading = page.getByRole('heading', { name: 'No providers yet' });
   await expect.element(heading).toBeVisible();
   const empty = heading.element().closest('[data-slot="empty"]')!;
-  expect(empty.querySelector('svg[aria-hidden="true"]')).toBeVisible();
+  const icon = iconBox(empty);
+  expect(icon.height).toBeCloseTo(spinner.height, 0);
+  expect(icon.top).toBeCloseTo(spinner.top, 0);
   expect(empty.textContent).toBe('No providers yet');
-  const main = page.getByRole('main').element().getBoundingClientRect();
   const title = heading.element().getBoundingClientRect();
-  expect(title.left + title.width / 2).toBeCloseTo(main.left + main.width / 2, 0);
-  expect(title.top).toBeGreaterThan(main.top + main.height * 0.4);
-  expect(title.bottom).toBeLessThan(main.top + main.height * 0.65);
+  expect(title.left + title.width / 2).toBeCloseTo(center, 0);
+  expect(title.height).toBeCloseTo(label.height, 0);
+  expect(title.top).toBeCloseTo(label.top, 0);
+  expect(title.top).toBeGreaterThan(frame.top + frame.height * 0.4);
+  expect(title.bottom).toBeLessThan(frame.top + frame.height * 0.65);
   const add = page.getByRole('button', { name: 'Add provider' });
   await expect.element(add).toHaveAttribute('aria-haspopup', 'dialog');
   add.element().focus();

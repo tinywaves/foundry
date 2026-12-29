@@ -4,8 +4,9 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Empty } from '#components/empty';
+import { Loading } from '#components/loading';
 import { Button } from '#components/ui/button';
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '#components/ui/empty';
 import { ItemGroup } from '#components/ui/item';
 import { providerList } from '#app/data/provider-list';
 import { PageLayout } from '../../../components/shell/page-layout';
@@ -22,18 +23,24 @@ export function ProvidersPage() {
       toolbar={{
         left: <h1 className="sr-only">{title}</h1>,
         right: (
-          <Button type="button" className="shadcn" aria-haspopup="dialog" onClick={() => setEditor({})}>
-            <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" strokeWidth={2} aria-hidden="true" />
+          <Button
+            type="button"
+            className="shadcn"
+            aria-haspopup="dialog"
+            onClick={() => setEditor({})}
+          >
+            <HugeiconsIcon
+              icon={PlusSignIcon}
+              data-icon="inline-start"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
             {t('providers.add')}
           </Button>
         ),
       }}
     >
-      {list.isPending && (
-        <p role="status" className="shadcn text-xs text-muted-foreground">
-          {t('providers.loading')}
-        </p>
-      )}
+      {list.isPending && <Loading title={t('providers.loading')} />}
       {list.isError && (
         <div className="shadcn mb-3 flex flex-col items-start gap-2 text-xs">
           <p role="alert" className="text-destructive">{t('providers.loadError')}</p>
@@ -43,14 +50,10 @@ export function ProvidersPage() {
         </div>
       )}
       {list.isSuccess && list.data.length === 0 && (
-        <Empty className="shadcn min-h-full">
-          <EmptyHeader className="gap-2">
-            <EmptyMedia variant="icon" className="size-12 rounded-xl">
-              <HugeiconsIcon icon={Layers01Icon} className="size-6" aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle role="heading" aria-level={2} className="text-lg">{t('providers.empty')}</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
+        <Empty
+          icon={Layers01Icon}
+          title={t('providers.empty')}
+        />
       )}
       {list.data && list.data.length > 0 && (
         <ItemGroup

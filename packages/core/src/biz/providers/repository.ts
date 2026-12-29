@@ -1,12 +1,12 @@
 import { and, eq, isNull, ne, sql } from 'drizzle-orm';
-import type { Database } from '../../infra/database/connection';
+import type { QueryDatabase } from '../../infra/database/connection';
 import { providers } from '../../infra/database/schema/providers';
 
 export type ProviderRow = typeof providers.$inferSelect;
 
 const active = (id: string) => and(eq(providers.id, id), isNull(providers.deletedAt));
 
-export function createProvidersRepository(db: Database) {
+export function createProvidersRepository(db: QueryDatabase) {
   return {
     list() {
       return db.select({
@@ -29,18 +29,18 @@ export function createProvidersRepository(db: Database) {
     insert(row: typeof providers.$inferInsert) {
       return db.insert(providers).values(row).returning().get();
     },
-    update(id: string, row: Partial<ProviderRow>) {
-      return db.update(providers).set({ ...row, updatedAt: Date.now() }).where(active(id)).returning().get();
+    update(id: string, row: Partial<ProviderRow>, version: number): ProviderRow | undefined | Promise<ProviderRow | undefined> {
+      return db.update(providers).set({ ...row, updatedAt: Math.max(Date.now(), version + 1) }).where(and(active(id), eq(providers.updatedAt, version))).returning().get();
     },
-    setEnabled(id: string, isEnabled: boolean) {
-      const result = db
+    async setEnabled(id: string, isEnabled: boolean): Promise<{ id: string } | undefined> {
+      return db
         .update(providers)
-        .set({ enabled: isEnabled, updatedAt: Date.now() })
+        .set({ enabled: isEnabled, updatedAt: sql`max(${providers.updatedAt} + 1, ${Date.now()})` })
         .where(and(active(id), ne(providers.enabled, isEnabled)))
-        .run();
-      return result.changes > 0;
+        .returning({ id: providers.id })
+        .get();
     },
-    remove(id: string) {
+    async remove(id: string): Promise<{ id: string } | undefined> {
       const now = Date.now();
       return db.update(providers)
         .set({ updatedAt: now, deletedAt: now })

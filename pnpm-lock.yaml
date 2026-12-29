@@ -247,6 +247,9 @@ catalogs:
       specifier: 10.4.0
       version: 10.4.0
   network:
+    cloudflare:
+      specifier: 7.5.0
+      version: 7.5.0
     undici:
       specifier: 7.30.5
       version: 7.30.5
@@ -397,6 +400,9 @@ importers:
       better-sqlite3:
         specifier: catalog:database
         version: 13.2.0
+      cloudflare:
+        specifier: catalog:network
+        version: 7.5.0
       hono:
         specifier: 5.0.2
         version: 5.0.2
@@ -427,6 +433,9 @@ importers:
       '@hugeicons/react':
         specifier: 1.1.11
         version: 1.1.11(react@19.3.1)
+      '@lobehub/icons-static-svg':
+        specifier: 1.107.0
+        version: 1.107.0
       '@tanstack/react-hotkeys':
         specifier: 0.38.0
         version: 0.38.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -512,6 +521,9 @@ importers:
       better-sqlite3:
         specifier: catalog:database
         version: 13.2.0
+      cloudflare:
+        specifier: catalog:network
+        version: 7.5.0
       drizzle-orm:
         specifier: catalog:database
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)
@@ -1709,6 +1721,9 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@lobehub/icons-static-svg@1.107.0':
+    resolution: {integrity: sha512-eCcev8PGmtOMm67S/bzLHM/XH9XOMbdv5PW8h2gfpT7O81DbD+dz+91+I5P9YPS1HdLXViXFsHZH/jUBBvJNcA==}
 
   '@malept/cross-spawn-promise@2.0.0':
     resolution: {integrity: sha512-1DpKU0Z5ThltBwjNySMC14g0CkbyhCaz9FkhxqNsZI6uAPJXFS8cMXlBKo26FJ8ZuW6S9GCMcR9IO5k2X5/9Fg==}
@@ -3109,6 +3124,10 @@ packages:
 
   clone-response@1.0.3:
     resolution: {integrity: sha512-ROoL94jJH2dUVML2Y/5PEDNaSHgeOdSDicUyS7izcF63G6sTc/FTjLub4b8Il9S8S0beOfYt0TaA5qvFK+w0wA==}
+
+  cloudflare@7.5.0:
+    resolution: {integrity: sha512-7r26p4k+FFZn766K/ItIV/XLZ40AUHcsgdMGfUeNvP81sVbIH69CNQE3q6Nwpt/+GBDomWANaYy0ctjnu+eKRg==}
+    hasBin: true
 
   clsx@2.1.1:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
@@ -7351,6 +7370,8 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
+  '@lobehub/icons-static-svg@1.107.0': {}
+
   '@malept/cross-spawn-promise@2.0.0':
     dependencies:
       cross-spawn: 7.0.6
@@ -8650,6 +8671,8 @@ snapshots:
   clone-response@1.0.3:
     dependencies:
       mimic-response: 1.0.1
+
+  cloudflare@7.5.0: {}
 
   clsx@2.1.1: {}
 

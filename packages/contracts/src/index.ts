@@ -1,4 +1,5 @@
 export * from './backup';
+export * from './data-sources';
 export * from './providers';
 export * from './server';
 export * from './settings';

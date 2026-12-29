@@ -28,6 +28,11 @@ export function mockLanguages(languages: string[]) {
 
 beforeEach(() => {
   mockLanguages(['en-US']);
+  vi.spyOn(client.sources, 'list').mockResolvedValue({
+    active: 'local',
+    problem: null,
+    sources: [{ id: 'local', name: 'Local SQLite', from: 'local-sqlite', config: {} }],
+  });
   vi.spyOn(client.settings, 'fonts').mockResolvedValue(['Example Sans', 'Example Mono']);
 });
 

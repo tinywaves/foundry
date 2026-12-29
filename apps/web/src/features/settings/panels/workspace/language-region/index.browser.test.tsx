@@ -112,8 +112,11 @@ it('switches languages in place using autonyms and preserves the current URL', a
   const locales = ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'] as const;
   const options = page.getByRole('option');
   await expect.element(options.first()).toBeVisible();
-  const triggerTop = selector.element().getBoundingClientRect().top;
-  await expect.poll(() => options.first().element().getBoundingClientRect().top).toBeCloseTo(triggerTop, 0);
+  const menu = page.getByRole('listbox');
+  await expect.poll(() => {
+    const field = selector.element().getBoundingClientRect();
+    return menu.element().getBoundingClientRect().top - field.bottom;
+  }).toBeGreaterThan(0);
   expect(options.all().map((option) => option.element().textContent)).toEqual([
     'System',
     ...locales.map((locale) => resources[locale].translation.settings.language.nativeName),
@@ -133,9 +136,8 @@ it('switches languages in place using autonyms and preserves the current URL', a
     await expect.element(control).toHaveTextContent(copy.nativeName);
     await control.click();
   }
-  const menu = page.getByRole('listbox');
-  await expect.poll(() => menu.element().scrollTop).toBeGreaterThan(0);
-  menu.element().scrollTop = 0;
+  await expect.element(options.last()).toHaveFocus();
+  expect(menu.element().scrollTop).toBe(0);
   await page.getByRole('option', { name: ko.common.system }).click();
   await expect.element(selector).toHaveTextContent('System');
   expect(setMenuLocale).toHaveBeenLastCalledWith('en');

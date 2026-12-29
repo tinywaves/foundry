@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { providerId, providerProtocol, providersPath, settingKey, settingsPath, traceId, webDiagnostic, webRequestRoute } from '@foundry/contracts';
+import { dataSourcesPath, providerId, providerProtocol, providersPath, settingKey, settingsPath, traceId, webDiagnostic, webRequestRoute } from '@foundry/contracts';
 import type { LogEvent } from './events';
 import { logErrorCode } from './errors';
 
@@ -20,6 +20,8 @@ export function requestDetails(path: string, method = 'GET') {
   if (!route && path.startsWith(`${providersPath}/`)) {
     const [, ...suffix] = path.slice(providersPath.length + 1).split('/');
     route = webRequestRoute.safeParse([providersPath, ':id', ...suffix].join('/')).data;
+  } else if (!route && path.startsWith(`${dataSourcesPath}/`)) {
+    route = `${dataSourcesPath}/:id`;
   } else if (!route && path.startsWith(`${settingsPath}/`)) {
     route = `${settingsPath}/:key`;
   }
@@ -48,8 +50,9 @@ const fields = {
   size: count,
   exitCode: z.int(),
   targetVersion: z.string().max(64).regex(/^\d+\.\d+\.\d+(?:-beta\.\d+)?$/),
-  action: z.enum(['create', 'update', 'delete', 'toggle', 'set', 'reset', 'read', 'seal', 'preview', 'discover']),
+  action: z.enum(['create', 'update', 'delete', 'toggle', 'set', 'reset', 'read', 'preview', 'discover']),
   command: z.enum([
+    'data source',
     'data backup',
     'data inspect',
     'data restore',
@@ -71,6 +74,21 @@ const fields = {
   client: z.enum(['cli', 'web', 'desktop']),
   connectionId: traceId,
   code: z.enum([
+    'SOURCE_AUTH',
+    'SOURCE_D1_ROUTE',
+    'SOURCE_D1_NOT_FOUND',
+    'SOURCE_D1_LIMIT',
+    'SOURCE_D1_OVERLOADED',
+    'SOURCE_D1_ERROR',
+    'SOURCE_SCHEMA',
+    'SOURCE_UNAVAILABLE',
+    'SOURCE_CHANGED',
+    'SOURCE_BUSY',
+    'INVALID_SOURCE',
+    'SOURCE_DUPLICATE',
+    'SOURCE_CONFIG',
+    'SOURCE_SAVE',
+    'PROVIDER_CHANGED',
     'INVALID_BACKUP',
     'BACKUP_TOO_LARGE',
     'UNSUPPORTED_BACKUP',

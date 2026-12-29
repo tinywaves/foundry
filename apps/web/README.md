@@ -44,7 +44,7 @@ Opening the list does not contact any model endpoints.
 New providers are enabled by default. Use the switch to enable or disable
 one without opening its editor. Select the trash icon and confirm **Delete**
 in the attached popover to remove it. **Cancel** and Escape leave it unchanged.
-Deletion retains the encrypted API key in local storage.
+Soft deletion retains the API key in the selected database.
 
 While Sites uses a provider, its switch and delete button are disabled.
 Hover over either control or focus it with the keyboard to see why.
@@ -60,7 +60,7 @@ appear in a toast and field errors appear under the affected controls.
 
 The 640px editor centers the icon above the form. **Name**, **API protocol**
 and **Base URL** each occupy a full row.
-The protocol menu opens with the selected option over the current value.
+The protocol menu opens below the field when space allows.
 The icon button opens a file input on the computer running Web or Desktop.
 Choose a PNG, JPEG, WebP, GIF, or [SVG](../../packages/contracts/README.md#providers)
 up to 1 MiB. The editor checks the size and previews the image locally.
@@ -290,6 +290,64 @@ In **Network**, turn on **Use system proxy** to apply the
 to Foundry's outbound HTTP and HTTPS requests. The switch defaults to off. Changing it in Web,
 Desktop or the CLI refreshes open model lists and draft previews.
 
+### Data sources
+
+In **Settings → Advanced → Data**, use **Data sources** to choose where
+Foundry reads and writes your data. The selector shows the active connection.
+Local SQLite is the default and works offline. You can
+rename it. Foundry keeps one local database per data home.
+
+1. In the selector, open **Add data source** and choose **Cloudflare D1 SQLite Database**.
+   In **Manage data sources**, you can also click **Add data source** at the
+   bottom of the list to expand the available types in place.
+   Enter a name, Cloudflare account ID and API token with read and write access to the database.
+   Once **Account ID** and **API Token** are both filled in, Foundry automatically
+   fetches the database list 500 ms after you stop editing either field.
+   Use **Refresh databases** next to the **Database ID** label to fetch it again.
+   If the lookup fails, the list stays empty and a red warning icon appears
+   beside the refresh button. Hover over the icon or focus it to see the message.
+   Foundry sends no notification and makes no automatic retries.
+2. Enter the **Database ID** manually at any time or open the dropdown with
+   the arrow button or **↓** to select a database by name and ID. Use a dedicated
+   empty database or a compatible database initialized by Foundry.
+   **Test connection** checks access without initializing the database.
+   **Add** runs the same check with the current values, initializes an empty
+   database if needed and saves the connection only on success. Your current
+   source stays active.
+   If either operation fails, the notification shows the reason. Correct
+   the form and try again.
+3. Select a saved name to switch all windows and CLI operations on this
+   Foundry server. Each source has its own providers and settings, including
+   language and appearance. Switching leaves the data in both databases in place.
+4. Select the gear to open **Manage data sources**. A circle with a slash
+   marks the active source. Select another row's checkmark to switch sources.
+   The database column shows `foundry.db` for Local SQLite or the last eight
+   characters of the database ID for Cloudflare D1 SQLite Database. Hover over
+   the ID or focus it with Tab to see the source type and full ID.
+   Choose **Test connection** on any row to check access without switching sources.
+   For Local SQLite this reads the existing database without creating or migrating it.
+5. Choose **Edit** to rename Local SQLite or change any of the four fields
+   for Cloudflare D1 SQLite Database. The saved API token is filled in and
+   hidden until you select the eye button. You can type a database ID or
+   select one from the list for the account. **Test connection** checks the
+   local file or the current remote settings without saving edits.
+   **Save** checks the remote connection again
+   and initializes an empty target just as **Add** does. If the check fails
+   or another connection already uses that database, the old connection stays in place.
+   Edits keep the connection ID and list position. Changing the active
+   connection's target or token reloads the workspace.
+   No data moves between databases.
+6. Switch away from a connection before choosing **Remove**. Confirm in the
+   popover beside the row or press Escape to cancel. Removing a connection
+   leaves the remote database intact.
+
+Cloudflare D1 SQLite Database requires network access and receives queries directly from the Foundry server.
+If the database is unreachable, retry or explicitly choose another source.
+Other devices connected to that database see changes on their next read.
+Both databases store provider API keys in plaintext. Anyone who can read
+the database can read the keys. Foundry saves the connection's API token in plaintext
+in the local `config.json`. Protect this file and only use trusted databases.
+
 ### Backup and restore
 
 In **Advanced → Data**, choose **Create backup…** to download an encrypted
@@ -304,9 +362,12 @@ On the same or a new device, choose **Choose backup…**, enter the password
 and select **Preview backup**. Check the counts and any providers that will
 be removed. Nothing changes until you confirm. Restore replaces the entire
 workspace, including settings that return to their defaults when absent
-from the file. A change in local data requires a new preview.
+from the file. Switching sources or changing the selected connection's
+account or database requires a new preview.
 
-If this device already has data, Foundry saves a [recovery copy](../../packages/core/README.md#portable-backups)
+To move data, create a backup, switch sources, then check the destination shown in the restore dialog. Connections and the active selection stay on this device.
+
+If the selected source already has data, Foundry saves a [recovery copy](../../packages/core/README.md#portable-backups)
 before replacing it. The in-app notification names the `backups` folder.
 Find the copy under `<FOUNDRY_HOME>/backups/` (by default, `~/.foundry/backups/`).
 To undo the replacement, restore that copy with the same password you just used.
@@ -387,6 +448,10 @@ for the toolbar, [provider rows](src/features/agents/providers/row/) and
 [editor](src/features/agents/providers/dialog/). When the list is empty,
 the page shows an icon and the **No providers yet** heading.
 The editor uses the same dialog and fields for adding and editing a provider.
+
+[SelectContent](src/components/ui/select.tsx) defaults to
+`alignItemWithTrigger={false}` so menus open below the field and can flip
+above it when space is limited. Preserve this default when regenerating Select.
 
 Import [Button](src/components/ui/button.tsx) from `#components/ui/button`
 and [cn](src/lib/utils.ts) from `#lib/utils`. Apply `className="shadcn"`

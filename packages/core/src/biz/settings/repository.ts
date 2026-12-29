@@ -2,7 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { parseModelSelection, settingAddress, sitesModel } from '@foundry/contracts';
 import type { SettingKey, SettingChange } from '@foundry/contracts';
 import { settings } from '../../infra/database/schema/settings';
-import type { Database } from '../../infra/database/connection';
+import type { QueryDatabase } from '../../infra/database/connection';
 
 function active(key: SettingKey) {
   const address = settingAddress(key);
@@ -15,21 +15,25 @@ function active(key: SettingKey) {
   );
 }
 
-export function createSettingsRepository(db: Database) {
+export function createSettingsRepository(db: QueryDatabase) {
   function get(key: SettingKey) {
     return db.select().from(settings).where(active(key)).get();
   }
-  function getSitesProviderId() {
-    const saved = get(sitesModel);
+  async function getSitesProviderId() {
+    const saved = await get(sitesModel);
     return saved && parseModelSelection(saved.value)?.providerId;
   }
   return {
     get,
     getSitesProviderId,
+    async list() {
+      const rows = await db.select().from(settings).where(isNull(settings.deletedAt)).all();
+      return new Map(rows.map((row) => [[row.module, row.panel, row.card, row.row].join('.'), row]));
+    },
     save({ key, value }: SettingChange) {
       const now = Date.now();
       const revision = { value, updatedAt: now, deletedAt: null };
-      db.insert(settings)
+      return db.insert(settings)
         .values({ ...settingAddress(key), ...revision, createdAt: now })
         .onConflictDoUpdate({
           target: [settings.module, settings.panel, settings.card, settings.row],
@@ -37,14 +41,14 @@ export function createSettingsRepository(db: Database) {
         })
         .run();
     },
-    reset(key: SettingKey) {
+    async reset(key: SettingKey): Promise<{ module: string } | undefined> {
       const now = Date.now();
       return db
         .update(settings)
         .set({ updatedAt: now, deletedAt: now })
         .where(active(key))
-        .run()
-        .changes > 0;
+        .returning({ module: settings.module })
+        .get();
     },
   };
 }

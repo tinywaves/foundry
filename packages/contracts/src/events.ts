@@ -8,6 +8,7 @@ export type SettingsEvent = z.infer<typeof settingsEvent>;
 export const providersEvent = z.object({ type: z.literal('providers.changed'), id: providerId });
 export const serverEvent = z.discriminatedUnion('type', [
   settingsEvent,
+  z.strictObject({ type: z.literal('sources.changed'), reload: z.boolean() }),
   providersEvent,
   z.strictObject({ type: z.literal('backup.restored') }),
 ]);

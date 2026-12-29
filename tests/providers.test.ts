@@ -1,5 +1,4 @@
 import { Buffer } from 'node:buffer';
-import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { createClient } from '../packages/client/src';
 import { iconLimit, providerInput, providersPath, sitesModel } from '../packages/contracts/src';
@@ -241,14 +240,13 @@ it('keeps custom models across restarts and discovers remote models on every req
     models: [{ modelId: 'one', name: 'Custom' }],
     apiKey: 'private-secret',
   });
-  const { id } = first.providers.create(input);
+  const { id } = await first.providers.create(input);
   first.close();
-  expect(readFileSync(options.database).includes('private-')).toBe(false);
   const core = await createCore(options);
   onTestFinished(() => {
     core.close();
   });
-  expect(core.providers.get(id).apiKey).toBe(input.apiKey);
+  expect(await core.providers.get(id)).toMatchObject({ apiKey: input.apiKey });
   const remote = vi.fn((url: URL, init: RequestInit) => {
     expect(url.href).toBe('https://example.com/v1/models');
     const headers = new Headers(init.headers);
@@ -262,7 +260,7 @@ it('keeps custom models across restarts and discovers remote models on every req
   });
   remote.mockResolvedValueOnce(new Response(null, { status: 401 }));
   expect(await core.providers.models(id)).toEqual({ models: input.models, remoteAvailable: false });
-  expect(core.providers.get(id).models).toEqual(input.models);
+  expect(await core.providers.get(id)).toMatchObject({ models: input.models });
   expect(remote).toHaveBeenCalledTimes(2);
 });
 
@@ -274,7 +272,7 @@ it.each([
 ])('uses the $protocol model list format', async ({ protocol, body, header }) => {
   const { core, close } = await openTestApp();
   onTestFinished(close);
-  const { id } = core.providers.create(providerInput.parse({ ...base, protocol, apiKey: 'test-token' }));
+  const { id } = await core.providers.create(providerInput.parse({ ...base, protocol, apiKey: 'test-token' }));
   const remote = vi.fn((_url: URL, _init: RequestInit) => Promise.resolve(Response.json(body)));
   vi.stubGlobal('fetch', remote);
   expect(await core.providers.models(id)).toMatchObject({ remoteAvailable: true, models: [{ modelId: 'one' }] });

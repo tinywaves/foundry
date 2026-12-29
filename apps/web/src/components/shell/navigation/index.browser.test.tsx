@@ -184,9 +184,10 @@ it.each([1280, minimumWindowWidth])('aligns the sidebar controls with the compac
   const logo = sidebar.getByRole('img', { name: 'Foundry' });
   const trigger = sidebar.getByRole('button', { name: 'Collapse sidebar' });
   const add = main.getByRole('button', { name: 'Add provider' });
-  const content = main.getByText('Loading providers…', { exact: true });
+  const content = main.getByRole('status');
   await expect.element(add).toBeEnabled();
   await expect.element(content).toBeVisible();
+  await expect.element(content).toHaveTextContent('Loading providers…');
   const bounds = main.element().getBoundingClientRect();
   const header = add.element().closest('header')!.getBoundingClientRect();
   const button = add.element().getBoundingClientRect();
@@ -339,28 +340,31 @@ it('keeps the provider editor below the macOS title bar at minimum window size',
   expect(dialog.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(toolbar.getBoundingClientRect().bottom);
 });
 
-it('keeps System clickable when a long font menu scrolls over the macOS title bar', async ({ onTestFinished }) => {
+it('keeps System clickable when a long font menu opens upward over the macOS title bar', async ({ onTestFinished }) => {
   await page.viewport(minimumWindowWidth, 600);
   onTestFinished(enableMacTitlebar());
   mockSettings();
   const fonts = Array.from({ length: 80 }, (_, index) => `Font ${index}`);
   vi.spyOn(client.settings, 'fonts').mockResolvedValue(fonts);
   await mount('/settings/workspace/appearance');
-  const trigger = page.getByRole('combobox', { name: 'Interface font' });
+  const trigger = page.getByRole('combobox', { name: 'Monospace font' });
   await trigger.click();
   await page.getByRole('option', { name: 'Font 78', exact: true }).click();
   await expect.element(trigger).toHaveTextContent('Font 78');
   await trigger.click();
-  const list = page.getByRole('listbox');
-  await expect.poll(() => list.element().scrollTop).toBeGreaterThan(0);
-  list.element().scrollTop = 0;
   const system = page.getByRole('option', { name: 'System', exact: true });
-  const toolbar = document.querySelector('[data-slot="page-toolbar"]')!;
-  const bounds = system.element().getBoundingClientRect();
-  expect(bounds.top).toBeGreaterThanOrEqual(0);
-  expect(bounds.top + bounds.height / 2).toBeLessThan(toolbar.getBoundingClientRect().bottom);
-  // Browser clicks bypass Electron's native draggable region.
+  await expect.element(page.getByRole('option', { name: 'Font 78', exact: true })).toHaveFocus();
   const popup = system.element().closest('[data-slot="select-content"]')!;
+  await expect.poll(() => popup.scrollTop).toBeGreaterThan(0);
+  await userEvent.keyboard('{Home}');
+  await expect.element(system).toHaveFocus();
+  const toolbar = document.querySelector('[data-slot="page-toolbar"]')!;
+  await expect.poll(() => {
+    const bounds = system.element().getBoundingClientRect();
+    return bounds.top >= 0 && bounds.top + bounds.height / 2 < toolbar.getBoundingClientRect().bottom;
+  }).toBe(true);
+  expect(popup.getBoundingClientRect().bottom).toBeLessThan(trigger.element().getBoundingClientRect().top);
+  // Browser clicks bypass Electron's native draggable region.
   expect(getComputedStyle(popup).getPropertyValue('app-region')).toBe('no-drag');
   await system.click();
   await expect.element(trigger).toHaveTextContent('System');

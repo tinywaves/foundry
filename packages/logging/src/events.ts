@@ -52,7 +52,6 @@ export const levels = {
   'providers.read': 'debug',
   'providers.unchanged': 'info',
   'providers.changed': 'info',
-  'providers.credentials': 'debug',
   'models.cache.hit': 'debug',
   'models.cache.miss': 'debug',
   'models.started': 'info',

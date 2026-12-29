@@ -96,7 +96,7 @@ it('uses one proxy per paginated preview or saved lookup and honors live changes
   }));
   const read = vi.spyOn(settings, 'readProxySettings').mockResolvedValue({ http, bypass: [] });
   const draft = { protocol: 'google', baseUrl: 'http://models.invalid/v1', apiKey: 'test-key' } as const;
-  const { id } = core.providers.create(providerInput.parse({ ...draft, name: 'Test' }));
+  const { id } = await core.providers.create(providerInput.parse({ ...draft, name: 'Test' }));
   const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Offline'));
   expect(await core.providers.models(id)).toMatchObject({ remoteAvailable: false });
   expect(read).not.toHaveBeenCalled();
@@ -111,7 +111,7 @@ it('uses one proxy per paginated preview or saved lookup and honors live changes
   const local = await listen(createServer((_req, res) => res.end('{"models":[]}')));
   expect(await core.providers.previewModels({ ...draft, baseUrl: local })).toEqual({ remoteAvailable: true, models: [] });
   expect(read).toHaveBeenCalledTimes(2);
-  core.settings.reset(systemProxy);
+  await core.settings.reset(systemProxy);
   fetch.mockRejectedValueOnce(new Error('Offline'));
   expect(await core.providers.hasModel(id, 'one')).toBe(false);
   expect(read).toHaveBeenCalledTimes(2);
